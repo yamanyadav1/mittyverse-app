@@ -1,0 +1,15 @@
+{
+  "name": "mittyverse",
+  "private": true,
+  "description": "Mittyverse Makerspace LMS: mobile app (Expo) + REST API (Express + Prisma)",
+  "scripts": {
+    "install:all": "npm --prefix apps/api install && npm --prefix apps/mobile install",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "api": "npm --prefix apps/api run dev",
+    "mobile": "npm --prefix apps/mobile run start",
+    "lint": "npm --prefix apps/api run lint && npm --prefix apps/mobile run lint",
+    "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/mobile run typecheck",
+    "test": "npm --prefix apps/api test"
+  }
+}

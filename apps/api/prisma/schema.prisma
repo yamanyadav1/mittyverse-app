@@ -1,0 +1,212 @@
+// Mittyverse Makerspace LMS – data model
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+/// Who can see a project on the student's profile.
+enum Visibility {
+  PUBLIC // everyone in the app
+  MENTORS // only the student and mentors
+  PRIVATE // only the student
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+model Batch {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  startDate DateTime?
+  createdAt DateTime @default(now())
+
+  students User[]
+  videos   Video[]
+  lessons  Lesson[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  avatarUrl    String?
+  coverUrl     String?
+  // LinkedIn-style profile
+  headline     String?
+  bio          String?
+  location     String?
+  skills       String[] @default([])
+  linkedinUrl  String?
+  githubUrl    String?
+  websiteUrl   String?
+
+  // Student onboarding quiz
+  dateOfBirth    DateTime? @db.Date
+  grade          String?
+  school         String?
+  interests      String[]  @default([])
+  topInterest    String?
+  learningFormat String?
+  /// Private: only the student and mentors can see this.
+  learningNeeds  String[]  @default([])
+  /// e.g. { "preset": "AFTER_SCHOOL", "days": { "MON": ["EVENING"] } }
+  availability   Json?
+
+  batchId String?
+  batch   Batch?  @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendance       Attendance[]  @relation("StudentAttendance")
+  attendanceMarked Attendance[]  @relation("MarkedBy")
+  fees             Fee[]
+  gallery          GalleryItem[]
+  projects         Project[]
+  videos           Video[]
+  lessons          Lesson[]
+
+  @@index([role])
+  @@index([batchId])
+}
+
+model Attendance {
+  id         String           @id @default(cuid())
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  note       String?
+  studentId  String
+  student    User             @relation("StudentAttendance", fields: [studentId], references: [id], onDelete: Cascade)
+  markedById String
+  markedBy   User             @relation("MarkedBy", fields: [markedById], references: [id])
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  // One record per student per day; re-uploading updates it.
+  @@unique([studentId, date])
+  @@index([date])
+}
+
+model Fee {
+  id        String    @id @default(cuid())
+  title     String
+  amount    Int // stored in paise to avoid floating point errors
+  currency  String    @default("INR")
+  dueDate   DateTime
+  status    FeeStatus @default(PENDING)
+  paidAt    DateTime?
+  reference String?
+  studentId String
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([studentId, status])
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+model GalleryItem {
+  id        String    @id @default(cuid())
+  url       String
+  mediaType MediaType @default(IMAGE)
+  caption   String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  techStack   String[]      @default([])
+  coverUrl    String?
+  repoUrl     String?
+  demoUrl     String?
+  visibility  Visibility    @default(PUBLIC)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images      GalleryItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model Video {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  url          String
+  thumbnailUrl String?
+  mentorId     String
+  mentor       User     @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  batchId      String?
+  batch        Batch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  lessonId     String?
+  lesson       Lesson?  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([batchId, createdAt])
+  @@index([lessonId])
+}
+
+/// "Today's work": what the class did on a given day, posted by a mentor.
+model Lesson {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  title     String
+  summary   String // one-liner shown on the card
+  content   String? // full details shown on the lesson page
+  topics    String[] @default([])
+  mentorId  String
+  mentor    User     @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  batchId   String?
+  batch     Batch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  videos    Video[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([batchId, date])
+}
+
+/// Makerspace closed days, shown on the attendance calendar.
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  name      String
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,166 @@
+/** Shapes returned by the Mittyverse API (apps/api). */
+export type Role = 'STUDENT' | 'MENTOR' | 'ADMIN';
+export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+export type Visibility = 'PUBLIC' | 'MENTORS' | 'PRIVATE';
+export type FeeStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'WAIVED';
+
+export interface Batch {
+  id: string;
+  name: string;
+}
+
+export interface UserSummary {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  headline: string | null;
+  role: Role;
+}
+
+export interface User extends UserSummary {
+  email: string;
+  coverUrl: string | null;
+  bio: string | null;
+  location: string | null;
+  skills: string[];
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  websiteUrl: string | null;
+  batch: Batch | null;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  user: User;
+  accessToken: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  description: string;
+  techStack: string[];
+  coverUrl: string | null;
+  repoUrl: string | null;
+  demoUrl: string | null;
+  visibility: Visibility;
+  userId: string;
+  createdAt: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  url: string;
+  mediaType: 'IMAGE' | 'VIDEO';
+  caption: string | null;
+  userId: string;
+  user?: UserSummary;
+  createdAt: string;
+}
+
+export interface RecentClass {
+  id: string;
+  date: string;
+  title: string;
+  summary: string;
+  mentor: UserSummary;
+}
+
+export interface Profile extends User {
+  projects: Project[];
+  gallery: GalleryItem[];
+  _count: { projects: number; gallery: number };
+  stats: { memberSince: string; classesAttended: number };
+  recentClasses: RecentClass[];
+  mentors: UserSummary[];
+}
+
+export interface AttendanceRecord {
+  id: string;
+  date: string;
+  status: AttendanceStatus;
+  note: string | null;
+}
+
+export interface AttendanceReport {
+  summary: {
+    total: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    percentage: number;
+  };
+  records: AttendanceRecord[];
+}
+
+export interface DailyAttendanceRow {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  status: AttendanceStatus | null;
+  note: string | null;
+}
+
+export interface Fee {
+  id: string;
+  title: string;
+  amount: number;
+  currency: string;
+  dueDate: string;
+  status: FeeStatus;
+  paidAt: string | null;
+}
+
+export interface FeesReport {
+  summary: { total: number; paid: number; due: number; currency: string };
+  items: Fee[];
+}
+
+export interface Video {
+  id: string;
+  title: string;
+  description: string | null;
+  url: string;
+  thumbnailUrl: string | null;
+  mentor?: UserSummary;
+  createdAt: string;
+}
+
+export interface StudentListItem {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  batch: Batch | null;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface Lesson {
+  id: string;
+  date: string;
+  title: string;
+  summary: string;
+  content: string | null;
+  topics: string[];
+  mentor: UserSummary;
+  batch: Batch | null;
+  _count: { videos: number };
+  /** Only for students: their attendance on the lesson day. */
+  myAttendance: AttendanceStatus | null;
+  createdAt: string;
+}
+
+export interface LessonDetail extends Lesson {
+  videos: Video[];
+}
+
+export interface Holiday {
+  id: string;
+  date: string;
+  name: string;
+}

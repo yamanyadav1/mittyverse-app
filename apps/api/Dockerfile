@@ -1,0 +1,23 @@
+# Production image for the Mittyverse API.
+# Build:  docker build -t mittyverse-api apps/api
+# Run:    docker run -p 4000:4000 --env-file apps/api/.env mittyverse-api
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package*.json prisma.config.ts ./
+COPY prisma ./prisma
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+FROM node:22-slim
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/prisma.config.ts /app/package.json ./
+RUN mkdir -p uploads && chown -R node:node /app
+USER node
+EXPOSE 4000
+# Apply pending migrations, then start the server.
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]

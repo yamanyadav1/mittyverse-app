@@ -1,0 +1,51 @@
+import { z } from 'zod';
+
+const email = z.email().trim().toLowerCase();
+const password = z.string().min(8).max(128);
+
+const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
+const slot = z.enum(['MORNING', 'AFTERNOON', 'EVENING']);
+const tags = z.array(z.string().trim().min(1).max(60)).max(20);
+
+/** Answers from the student sign-up quiz. Everything is optional. */
+export const onboardingSchema = z.object({
+  dateOfBirth: z.iso.date().optional(),
+  grade: z.string().trim().max(20).optional(),
+  school: z.string().trim().max(120).optional(),
+  location: z.string().trim().max(80).optional(),
+  interests: tags.optional(),
+  topInterest: z.string().trim().max(60).optional(),
+  learningFormat: z.enum(['IN_PERSON', 'ONLINE', 'BOTH']).optional(),
+  learningNeeds: tags.optional(),
+  availability: z
+    .object({
+      preset: z.enum(['ANYTIME', 'WEEKDAYS', 'WEEKENDS', 'CUSTOM']),
+      days: z.partialRecord(day, z.array(slot).max(3)).default({}),
+    })
+    .optional(),
+});
+
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    email,
+    password,
+    role: z.enum(['STUDENT', 'MENTOR']).default('STUDENT'),
+    inviteCode: z.string().optional(),
+    batchId: z.string().optional(),
+    onboarding: onboardingSchema.optional(),
+  })
+  .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
+    message: 'Mentor invite code is required',
+    path: ['inviteCode'],
+  });
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1),
+  /** The role tab the user picked on the login screen. */
+  role: z.enum(['STUDENT', 'MENTOR']),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

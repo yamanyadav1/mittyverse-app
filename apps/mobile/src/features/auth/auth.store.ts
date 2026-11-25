@@ -1,0 +1,52 @@
+import { create } from 'zustand';
+
+import { tokenStorage } from '@/services/storage/tokenStorage';
+import type { AuthResponse, User } from '@/types/models';
+
+import { authApi } from './auth.api';
+
+type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
+
+interface AuthState {
+  status: AuthStatus;
+  user: User | null;
+  /** Restore session from secure storage on app start. */
+  bootstrap: () => Promise<void>;
+  setSession: (res: AuthResponse) => Promise<void>;
+  setUser: (user: User) => void;
+  signOut: () => Promise<void>;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  status: 'idle',
+  user: null,
+
+  bootstrap: async () => {
+    set({ status: 'loading' });
+    const token = await tokenStorage.getAccessToken();
+    if (!token) return set({ status: 'unauthenticated' });
+    try {
+      const user = await authApi.me();
+      set({ user, status: 'authenticated' });
+    } catch {
+      await tokenStorage.clear();
+      set({ user: null, status: 'unauthenticated' });
+    }
+  },
+
+  setSession: async ({ user, accessToken }) => {
+    await tokenStorage.setAccessToken(accessToken);
+    set({ user, status: 'authenticated' });
+  },
+
+  setUser: (user) => set({ user }),
+
+  signOut: async () => {
+    await tokenStorage.clear();
+    set({ user: null, status: 'unauthenticated' });
+  },
+}));
+
+/** Convenience: role of the logged-in user (mentor UI is also used by admins). */
+export const useRole = () =>
+  useAuthStore((s) => (s.user?.role === 'STUDENT' ? 'STUDENT' : s.user ? 'MENTOR' : null));

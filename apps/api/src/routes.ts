@@ -1,0 +1,27 @@
+import { Router } from 'express';
+
+import { attendanceRoutes } from './modules/attendance/attendance.routes.ts';
+import { authRoutes } from './modules/auth/auth.routes.ts';
+import { batchesRoutes } from './modules/batches/batches.routes.ts';
+import { feesRoutes } from './modules/fees/fees.routes.ts';
+import { lessonsRoutes } from './modules/lessons/lessons.routes.ts';
+import { holidaysRoutes } from './modules/holidays/holidays.routes.ts';
+import { galleryRoutes } from './modules/gallery/gallery.routes.ts';
+import { projectsRoutes } from './modules/projects/projects.routes.ts';
+import { usersRoutes } from './modules/users/users.routes.ts';
+import { videosRoutes } from './modules/videos/videos.routes.ts';
+
+export const apiRouter = Router()
+  .get('/health', (_req, res) => {
+    res.json({ data: { status: 'ok', time: new Date().toISOString() } });
+  })
+  .use('/auth', authRoutes)
+  .use('/users', usersRoutes)
+  .use('/batches', batchesRoutes)
+  .use('/attendance', attendanceRoutes)
+  .use('/fees', feesRoutes)
+  .use('/gallery', galleryRoutes)
+  .use('/projects', projectsRoutes)
+  .use('/holidays', holidaysRoutes)
+  .use('/lessons', lessonsRoutes)
+  .use('/videos', videosRoutes);
