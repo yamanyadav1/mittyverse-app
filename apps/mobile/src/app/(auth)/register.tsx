@@ -20,6 +20,7 @@ import {
 } from '@/features/onboarding/onboarding.data';
 import { fonts, useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
+import { maskDate } from '@/utils/maskInput';
 
 const TOTAL = 5;
 const HERO = require('../../../assets/brand/innovator.jpg');
@@ -34,10 +35,6 @@ function parseDob(text: string) {
   const iso = `${m[3]}-${m[2]}-${m[1]}`;
   return Number.isNaN(Date.parse(iso)) ? undefined : iso;
 }
-const formatDobInput = (raw: string) => {
-  const d = raw.replace(/\D/g, '').slice(0, 8);
-  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
-};
 
 /** Small rounded-square chip used for interests (selected = filled purple). */
 function Tag({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
@@ -210,7 +207,7 @@ export default function StudentRegisterScreen() {
           placeholder="Date of Birth (DD/MM/YYYY)"
           keyboardType="number-pad"
           value={dob}
-          onChangeText={(t) => setDob(formatDobInput(t))}
+          onChangeText={(t) => setDob((prev) => maskDate(t, prev))}
           error={dob.length === 10 && !isoDob ? 'Please enter a valid date' : undefined}
         />
         <TextField

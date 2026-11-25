@@ -11,6 +11,7 @@ import {
 } from '@/features/users/profileSections.api';
 import { useProfile } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
+import { maskMonthYear } from '@/utils/maskInput';
 
 const EMPLOYMENT = ['Full-time', 'Part-time', 'Internship', 'Freelance', 'Volunteer'];
 const WORK_MODE = ['On-site', 'Hybrid', 'Remote'];
@@ -22,10 +23,6 @@ const toIsoMonth = (v: string) => {
   return `${m[2]}-${m[1]}-01`;
 };
 const fromIsoMonth = (iso?: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
-const formatMonthInput = (raw: string) => {
-  const d = raw.replace(/\D/g, '').slice(0, 6);
-  return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
-};
 const toYear = (v: string) => (/^\d{4}$/.test(v.trim()) ? Number(v.trim()) : null);
 const orNull = (v: string) => v.trim() || null;
 
@@ -202,7 +199,7 @@ export default function SectionItemScreen() {
                   placeholder="06/2026"
                   keyboardType="number-pad"
                   value={f.start}
-                  onChangeText={(t) => set('start')(formatMonthInput(t))}
+                  onChangeText={(t) => set('start')(maskMonthYear(t, f.start))}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -212,7 +209,7 @@ export default function SectionItemScreen() {
                   keyboardType="number-pad"
                   editable={!f.current}
                   value={f.current ? '' : f.end}
-                  onChangeText={(t) => set('end')(formatMonthInput(t))}
+                  onChangeText={(t) => set('end')(maskMonthYear(t, f.end))}
                 />
               </View>
             </View>
@@ -304,7 +301,7 @@ export default function SectionItemScreen() {
               placeholder="01/2026"
               keyboardType="number-pad"
               value={f.date}
-              onChangeText={(t) => set('date')(formatMonthInput(t))}
+              onChangeText={(t) => set('date')(maskMonthYear(t, f.date))}
             />
             <TextField
               label="Certificate link (optional)"

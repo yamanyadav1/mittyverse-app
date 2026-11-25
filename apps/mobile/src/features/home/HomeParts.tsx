@@ -101,11 +101,13 @@ export function Greeting({ headline }: { headline: string }) {
   const { colors } = useAppTheme();
   const { isTablet } = useResponsive();
   const user = useAuthStore((s) => s.user);
+  // Re-renders every minute, so the greeting changes while the app stays open.
+  const now = useNow();
   return (
     <View style={styles.hello}>
       <Image source={MARK} style={styles.helloMark} contentFit="contain" />
       <AppText muted style={{ fontSize: 16 }}>
-        {greeting()}, {firstName(user?.name)} 👋
+        {greeting(now)}, {firstName(user?.name)} 👋
       </AppText>
       <AppText
         style={{

@@ -6,14 +6,9 @@ import { Button, Screen, ScreenHeader, SegmentedControl, TextField } from '@/com
 import { useCreateLesson } from '@/features/lessons/lessons.api';
 import { useAppTheme } from '@/theme';
 import { shiftDate, toIsoDate } from '@/utils/format';
+import { maskTime } from '@/utils/maskInput';
 
 type Day = 'today' | 'yesterday';
-
-/** "1630" -> "16:30" while typing. */
-const formatTime = (raw: string) => {
-  const d = raw.replace(/\D/g, '').slice(0, 4);
-  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
-};
 
 /** Local date + "HH:MM" -> Date, or undefined when empty/invalid. */
 function toDateTime(date: string, time: string) {
@@ -101,7 +96,7 @@ export default function NewLessonScreen() {
               placeholder="16:00"
               keyboardType="numbers-and-punctuation"
               value={startTime}
-              onChangeText={(t) => setStartTime(formatTime(t))}
+              onChangeText={(t) => setStartTime((prev) => maskTime(t, prev))}
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -111,7 +106,7 @@ export default function NewLessonScreen() {
               placeholder="19:00"
               keyboardType="numbers-and-punctuation"
               value={endTime}
-              onChangeText={(t) => setEndTime(formatTime(t))}
+              onChangeText={(t) => setEndTime((prev) => maskTime(t, prev))}
               error={timeError}
             />
           </View>
