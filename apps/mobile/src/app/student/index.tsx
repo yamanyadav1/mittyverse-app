@@ -111,12 +111,7 @@ function TodaysWork({ lesson }: { lesson: Lesson | null }) {
           ]}
         >
           {lesson.tasks.length ? (
-            <TaskChecklist
-              lessonId={lesson.id}
-              tasks={lesson.tasks}
-              mode="student"
-              compact={sideBySide}
-            />
+            <TaskChecklist tasks={lesson.tasks} compact={sideBySide} />
           ) : (
             <AppText muted>{lesson.summary}</AppText>
           )}

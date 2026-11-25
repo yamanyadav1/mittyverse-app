@@ -18,26 +18,19 @@ import { useLesson } from './lessons.api';
 type Status = { label: string; color: string; done: boolean };
 
 /** "Completed 🎉" once every task is ticked; otherwise progress or attendance. */
-/** Mentors: where the class is in time (Live / Upcoming / Completed / Posted). */
-function mentorStatusOf(
+/** Where the class is in time: Live / Upcoming / Completed, or attended for students. */
+function statusOf(
   lesson: Lesson,
+  isMentor: boolean,
   colors: { success: string; danger: string; primary: string; textMuted: string },
-) {
+): Status {
   const state = classState(lesson);
   if (state.kind === 'live') return { label: 'Live now', color: colors.danger, done: false };
   if (state.kind === 'upcoming') return { label: 'Upcoming', color: colors.primary, done: false };
+  if (!isMentor && (lesson.myAttendance === 'PRESENT' || lesson.myAttendance === 'LATE'))
+    return { label: 'Attended', color: colors.success, done: true };
   if (state.kind === 'ended') return { label: 'Completed', color: colors.success, done: true };
   return { label: 'Posted', color: colors.textMuted, done: true };
-}
-
-function statusOf(lesson: Lesson, colors: { success: string; warning: string; textMuted: string }) {
-  const total = lesson.tasks.length;
-  const done = lesson.tasks.filter((t) => t.done).length;
-  if (total && done === total) return { label: 'Completed 🎉', color: colors.success, done: true };
-  if (done > 0) return { label: 'In progress', color: colors.warning, done: false };
-  if (!total && (lesson.myAttendance === 'PRESENT' || lesson.myAttendance === 'LATE'))
-    return { label: 'Attended', color: colors.success, done: true };
-  return { label: 'Not started', color: colors.textMuted, done: false };
 }
 
 /** Videos load only when the card is opened. */
@@ -97,9 +90,8 @@ export function SessionCard({ lesson, number, defaultOpen = false }: SessionCard
   const { colors, spacing, radius } = useAppTheme();
   const [open, setOpen] = useState(defaultOpen);
   const isMentor = useRole() === 'MENTOR';
-  const status: Status = isMentor ? mentorStatusOf(lesson, colors) : statusOf(lesson, colors);
+  const status = statusOf(lesson, isMentor, colors);
   const total = lesson.tasks.length;
-  const done = lesson.tasks.filter((t) => t.done).length;
 
   return (
     <View
@@ -136,11 +128,7 @@ export function SessionCard({ lesson, number, defaultOpen = false }: SessionCard
         <View style={[styles.row, { gap: spacing.sm, flexWrap: 'wrap', marginTop: 2 }]}>
           <View style={[styles.pill, { borderColor: colors.border, borderRadius: radius.sm }]}>
             <AppText variant="caption">
-              {isMentor
-                ? `${total} task${total === 1 ? '' : 's'} · ${lesson._count.videos} video${lesson._count.videos === 1 ? '' : 's'}`
-                : total
-                  ? `Tasks: ${done}/${total} done`
-                  : 'Tasks: none'}
+              {`${total} task${total === 1 ? '' : 's'} · ${lesson._count.videos} video${lesson._count.videos === 1 ? '' : 's'}`}
             </AppText>
           </View>
           <AppText variant="label" color={status.color}>
@@ -159,13 +147,7 @@ export function SessionCard({ lesson, number, defaultOpen = false }: SessionCard
               ))}
             </View>
           ) : null}
-          {total ? (
-            <TaskChecklist
-              lessonId={lesson.id}
-              tasks={lesson.tasks}
-              mode={isMentor ? 'mentor' : 'student'}
-            />
-          ) : null}
+          {total ? <TaskChecklist tasks={lesson.tasks} /> : null}
           {lesson._count.videos ? <SessionVideos lessonId={lesson.id} /> : null}
           <Pressable
             onPress={() => router.push({ pathname: '/lessons/[id]', params: { id: lesson.id } })}

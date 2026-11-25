@@ -241,11 +241,7 @@ export default function LessonDetailScreen() {
             ]}
           >
             <SectionHeader title="Tasks" />
-            <TaskChecklist
-              lessonId={lesson.id}
-              tasks={lesson.tasks}
-              mode={isMentor ? 'mentor' : 'student'}
-            />
+            <TaskChecklist tasks={lesson.tasks} />
           </View>
         ) : null}
 
