@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import {
-  EmptyState,
-  ErrorView,
-  Fab,
-  LoadingView,
-  Screen,
-  ScreenHeader,
-  SegmentedControl,
-} from '@/components/ui';
+import { EmptyState, ErrorView, Fab, LoadingView, Screen, ScreenHeader } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
 import { MediaViewer } from '@/features/gallery/MediaViewer';
 import { PhotoGrid } from '@/features/gallery/PhotoGrid';
@@ -19,15 +11,15 @@ import { useAppTheme } from '@/theme';
 import type { GalleryItem } from '@/types/models';
 import { pickMedia } from '@/utils/media';
 
-type Scope = 'mine' | 'all';
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** The student's own photos and videos; only they upload here. */
 export default function StudentGallery() {
   const { spacing } = useAppTheme();
   const { isTablet } = useResponsive();
   const userId = useAuthStore((s) => s.user?.id);
-  const [scope, setScope] = useState<Scope>('mine');
   const [preview, setPreview] = useState<GalleryItem | null>(null);
-  const q = useGallery(scope === 'mine' ? userId : undefined);
+  const q = useGallery(userId);
   const upload = useUploadMedia();
 
   // One tap: open picker (photos + videos) -> upload. No extra form in the way.
@@ -37,6 +29,10 @@ export default function StudentGallery() {
     upload.mutate({ file }, { onError: (e) => Alert.alert('Upload failed', e.message) });
   };
 
+  const items = q.data ?? [];
+  const photos = items.filter((g) => g.mediaType === 'IMAGE').length;
+  const videos = items.length - photos;
+
   return (
     <View style={{ flex: 1 }}>
       <Screen
@@ -45,21 +41,20 @@ export default function StudentGallery() {
         refreshing={q.isRefetching}
         style={{ gap: spacing.md, paddingBottom: 96 }}
       >
-        <ScreenHeader title="Gallery" />
-        <SegmentedControl
-          options={[
-            { value: 'mine', label: 'My Work' },
-            { value: 'all', label: 'Makerspace' },
-          ]}
-          value={scope}
-          onChange={setScope}
+        <ScreenHeader
+          title="My Gallery"
+          subtitle={
+            items.length
+              ? `${plural(photos, 'photo')} · ${plural(videos, 'video')}`
+              : 'Photos and videos of your work'
+          }
         />
         {q.isPending ? (
           <LoadingView />
         ) : q.isError ? (
           <ErrorView error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.data.length ? (
-          <PhotoGrid items={q.data} onPressItem={setPreview} columns={isTablet ? 4 : 2} />
+        ) : items.length ? (
+          <PhotoGrid items={items} onPressItem={setPreview} columns={isTablet ? 4 : 2} />
         ) : (
           <EmptyState
             icon="images-outline"

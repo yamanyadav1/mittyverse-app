@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { LoadingView } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
+import { UpdateBanner } from '@/features/updates/UpdateBanner';
 import { AppProviders } from '@/providers/AppProviders';
 import { colors } from '@/theme';
 
@@ -67,6 +68,7 @@ export default function RootLayout() {
           </Stack.Protected>
         </Stack>
       )}
+      <UpdateBanner />
     </AppProviders>
   );
 }
