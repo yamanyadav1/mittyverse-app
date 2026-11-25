@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tabIcon, tabScreenOptions } from '@/components/navigation/tabOptions';
+import { CenterTabButton, tabIcon, tabScreenOptions } from '@/components/navigation/tabOptions';
 import { useResponsive } from '@/hooks/useResponsive';
 
 export default function MentorTabs() {
@@ -12,10 +12,14 @@ export default function MentorTabs() {
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
       <Tabs.Screen name="students" options={{ title: 'Students', tabBarIcon: tabIcon('people') }} />
       <Tabs.Screen
+        name="profile"
+        options={{ title: 'Profile', tabBarButton: (props) => <CenterTabButton {...props} /> }}
+      />
+      <Tabs.Screen
         name="attendance"
         options={{ title: 'Attendance', tabBarIcon: tabIcon('calendar') }}
       />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person') }} />
+      <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: tabIcon('grid') }} />
     </Tabs>
   );
 }

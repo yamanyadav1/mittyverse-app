@@ -7,6 +7,7 @@ import { AttendanceReportView } from '@/features/attendance/AttendanceReportView
 import { useRole } from '@/features/auth';
 import { FeeList } from '@/features/fees/FeeList';
 import { useStudentFees } from '@/features/fees/fees.api';
+import { ProfileTopBar } from '@/features/users/ProfileTopBar';
 import { ProfileView } from '@/features/users/ProfileView';
 import { useBatches, useProfile, useSetStudentBatch } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
@@ -53,6 +54,7 @@ export default function UserProfileScreen() {
 
   return (
     <Screen scroll style={{ gap: spacing.md }}>
+      <ProfileTopBar />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (
@@ -61,7 +63,6 @@ export default function UserProfileScreen() {
         <ProfileView
           profile={q.data}
           isOwn={false}
-          showBack
           extra={
             role === 'MENTOR' && q.data.role === 'STUDENT' ? (
               <MentorExtras studentId={q.data.id} batchId={q.data.batch?.id} />

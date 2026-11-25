@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tabIcon, tabScreenOptions } from '@/components/navigation/tabOptions';
+import { CenterTabButton, tabIcon, tabScreenOptions } from '@/components/navigation/tabOptions';
 import { useResponsive } from '@/hooks/useResponsive';
 
 export default function StudentTabs() {
@@ -14,8 +14,12 @@ export default function StudentTabs() {
         name="attendance"
         options={{ title: 'Attendance', tabBarIcon: tabIcon('calendar') }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{ title: 'Profile', tabBarButton: (props) => <CenterTabButton {...props} /> }}
+      />
       <Tabs.Screen name="gallery" options={{ title: 'Gallery', tabBarIcon: tabIcon('images') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person') }} />
+      <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: tabIcon('grid') }} />
     </Tabs>
   );
 }

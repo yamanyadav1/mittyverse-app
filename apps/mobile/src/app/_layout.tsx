@@ -55,6 +55,11 @@ export default function RootLayout() {
             <Stack.Screen name="search" />
             <Stack.Screen name="notifications" />
             <Stack.Screen name="sessions" />
+            <Stack.Screen name="fees" />
+            <Stack.Screen name="mentors" />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="projects/all" />
+            <Stack.Screen name="profile/section" options={{ presentation: 'modal' }} />
             <Stack.Screen name="videos/[id]" />
             <Stack.Screen name="users/[id]" />
             <Stack.Screen name="profile/edit" options={{ presentation: 'modal' }} />

@@ -38,10 +38,10 @@ enum FeeStatus {
 }
 
 model Batch {
-  id        String   @id @default(cuid())
-  name      String   @unique
+  id        String    @id @default(cuid())
+  name      String    @unique
   startDate DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   students User[]
   videos   Video[]
@@ -83,14 +83,17 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  attendance       Attendance[]  @relation("StudentAttendance")
-  attendanceMarked Attendance[]  @relation("MarkedBy")
+  attendance       Attendance[]     @relation("StudentAttendance")
+  attendanceMarked Attendance[]     @relation("MarkedBy")
   fees             Fee[]
   gallery          GalleryItem[]
   projects         Project[]
   videos           Video[]
   lessons          Lesson[]
   taskCompletions  TaskCompletion[]
+  experiences      Experience[]
+  educations       Education[]
+  achievements     Achievement[]
 
   @@index([role])
   @@index([batchId])
@@ -141,10 +144,10 @@ model GalleryItem {
   mediaType MediaType @default(IMAGE)
   caption   String?
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projectId String?
-  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  createdAt DateTime @default(now())
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
 }
@@ -189,23 +192,23 @@ model Video {
 
 /// "Today's work": what the class did on a given day, posted by a mentor.
 model Lesson {
-  id        String   @id @default(cuid())
-  date      DateTime @db.Date
+  id        String       @id @default(cuid())
+  date      DateTime     @db.Date
   title     String
   summary   String // one-liner shown on the card
   content   String? // full details shown on the lesson page
-  topics    String[] @default([])
+  topics    String[]     @default([])
   /// Optional class timing, used for "Live Now" / "Starts at" on the student home.
   startsAt  DateTime?
   endsAt    DateTime?
   mentorId  String
-  mentor    User     @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  mentor    User         @relation(fields: [mentorId], references: [id], onDelete: Cascade)
   batchId   String?
-  batch     Batch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  batch     Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
   videos    Video[]
   tasks     LessonTask[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   @@index([batchId, date])
 }
@@ -241,4 +244,53 @@ model Holiday {
   date      DateTime @unique @db.Date
   name      String
   createdAt DateTime @default(now())
+}
+
+/// A role on the profile ("Developer · Mittyverse · Internship").
+model Experience {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  company        String
+  employmentType String?
+  location       String?
+  workMode       String?
+  startDate      DateTime  @db.Date
+  /// Null while the role is current.
+  endDate        DateTime? @db.Date
+  description    String?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A school or university on the profile.
+model Education {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school     String
+  degree     String?
+  field      String?
+  startYear  Int?
+  endYear    Int?
+  activities String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// An achievement or certificate on the profile.
+model Achievement {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  issuer    String?
+  date      DateTime? @db.Date
+  url       String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

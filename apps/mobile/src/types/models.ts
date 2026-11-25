@@ -68,7 +68,41 @@ export interface RecentClass {
   mentor: UserSummary;
 }
 
+export interface Experience {
+  id: string;
+  title: string;
+  company: string;
+  employmentType: string | null;
+  location: string | null;
+  workMode: string | null;
+  startDate: string;
+  /** Null while current. */
+  endDate: string | null;
+  description: string | null;
+}
+
+export interface Education {
+  id: string;
+  school: string;
+  degree: string | null;
+  field: string | null;
+  startYear: number | null;
+  endYear: number | null;
+  activities: string | null;
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  issuer: string | null;
+  date: string | null;
+  url: string | null;
+}
+
 export interface Profile extends User {
+  experiences: Experience[];
+  educations: Education[];
+  achievements: Achievement[];
   projects: Project[];
   gallery: GalleryItem[];
   _count: { projects: number; gallery: number };

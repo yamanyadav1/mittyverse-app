@@ -89,6 +89,42 @@ export function buildProfileHtml(p: Profile) {
     }
     ${publicProjects.length ? `<h2>Projects (${publicProjects.length})</h2>${projects}` : ''}
     ${
+      p.experiences.length
+        ? `<h2>Experience</h2>${p.experiences
+            .map(
+              (x) =>
+                `<p><b>${esc(x.title)}</b> · ${esc(x.company)}${x.employmentType ? ` · ${esc(x.employmentType)}` : ''}<br/><span class="muted">${formatDate(x.startDate, { day: undefined })} – ${x.endDate ? formatDate(x.endDate, { day: undefined }) : 'Present'}${x.location ? ` · ${esc(x.location)}` : ''}</span>${x.description ? `<br/>${esc(x.description)}` : ''}</p>`,
+            )
+            .join('')}`
+        : ''
+    }
+    ${
+      p.educations.length
+        ? `<h2>Education</h2>${p.educations
+            .map(
+              (x) =>
+                `<p><b>${esc(x.school)}</b>${x.degree || x.field ? ` · ${esc([x.degree, x.field].filter(Boolean).join(', '))}` : ''}<br/><span class="muted">${[x.startYear, x.endYear].filter(Boolean).join(' – ')}</span></p>`,
+            )
+            .join('')}`
+        : ''
+    }
+    ${
+      p.achievements.length
+        ? `<h2>Achievements &amp; Certificates</h2>${p.achievements
+            .map(
+              (x) =>
+                `<p><b>${esc(x.title)}</b> <span class="muted">${[
+                  x.issuer,
+                  x.date ? formatDate(x.date, { day: undefined }) : null,
+                ]
+                  .filter(Boolean)
+                  .map((v) => esc(String(v)))
+                  .join(' · ')}</span></p>`,
+            )
+            .join('')}`
+        : ''
+    }
+    ${
       p.recentClasses.length
         ? `<h2>Recent classes</h2>${p.recentClasses.map((c) => `<p><b>${esc(c.title)}</b> <span class="muted">· ${formatDate(c.date)} · with ${esc(c.mentor.name)}</span></p>`).join('')}`
         : ''

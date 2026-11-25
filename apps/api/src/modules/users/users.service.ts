@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma.ts';
 import { projectVisibilityFilter } from '../projects/projects.service.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import type { ListStudentsQuery, UpdateProfileInput } from './users.schema.ts';
+import { profileSectionsSelect } from './profileSections.ts';
 import { privateUserSelect, publicUserSelect, userSummarySelect } from './users.select.ts';
 
 export const usersService = {
@@ -30,6 +31,7 @@ export const usersService = {
         projects: { where: projectWhere, orderBy: { createdAt: 'desc' } },
         gallery: { orderBy: { createdAt: 'desc' }, take: 12 },
         _count: { select: { projects: { where: projectWhere }, gallery: true } },
+        ...profileSectionsSelect,
       },
     });
     if (!user) throw ApiError.notFound('User');

@@ -1,263 +1,317 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Button, Chip } from '@/components/ui';
-import { useMyAttendance } from '@/features/attendance/attendance.api';
-import { FeeList } from '@/features/fees/FeeList';
-import { useMyFees } from '@/features/fees/fees.api';
-import { PhotoGrid } from '@/features/gallery/PhotoGrid';
+import { AppText, Avatar } from '@/components/ui';
 import { VISIBILITY_META } from '@/features/projects/projects.api';
-import { useAppTheme } from '@/theme';
-import type { Profile, Project } from '@/types/models';
-import { formatDate, formatMoney } from '@/utils/format';
+import { useResponsive } from '@/hooks/useResponsive';
+import { fonts, useAppTheme } from '@/theme';
+import type { Achievement, Education, Experience, Profile, Project } from '@/types/models';
 import { pickMedia } from '@/utils/media';
 
-import { downloadProfilePdf } from './profilePdf';
+import type { SectionKind } from './profileSections.api';
 import { useUploadAvatar, useUploadCover } from './users.api';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const MARK = require('../../../assets/brand/mark-white.png');
+const PROJECT_FALLBACK = require('../../../assets/brand/robotics-pro.jpg');
 
 interface ProfileViewProps {
   profile: Profile;
   isOwn: boolean;
   /** Extra sections (e.g. attendance + fees when a mentor views a student). */
   extra?: ReactNode;
-  /** Shows a back button on the cover (when opened from another screen). */
-  showBack?: boolean;
 }
 
-function RoundIcon({
-  icon,
-  onPress,
-  label,
-  loading,
-  style,
-}: {
-  icon: IconName;
-  onPress: () => void;
-  label: string;
-  loading?: boolean;
-  style?: object;
-}) {
+const editSection = (kind: SectionKind, id?: string) =>
+  router.push({ pathname: '/profile/section', params: { kind, ...(id ? { id } : {}) } });
+
+const monthYear = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** "6 mos", "2 yrs 1 mo" between two dates (end = today when current). */
+function span(startIso: string, endIso: string | null) {
+  const s = new Date(startIso);
+  const e = endIso ? new Date(endIso) : new Date();
+  const months = Math.max(
+    1,
+    (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + e.getUTCMonth() - s.getUTCMonth() + 1,
+  );
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return [y ? `${y} yr${y > 1 ? 's' : ''}` : '', m ? `${m} mo${m > 1 ? 's' : ''}` : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+function IconBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useAppTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
-      style={({ pressed }) => [styles.roundIcon, { opacity: pressed ? 0.7 : 1 }, style]}
+      hitSlop={8}
+      style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.5 : 1 }]}
     >
-      {loading ? (
-        <ActivityIndicator color={colors.text} />
-      ) : (
-        <Ionicons name={icon} size={20} color={colors.text} />
-      )}
+      <Ionicons name={icon} size={22} color={colors.text} />
     </Pressable>
   );
 }
 
-/** A row with icon, title and chevron that opens its content right below (one tap). */
-function Row({
-  icon,
+/** White card section: serif title, optional + / edit / View All on the right. */
+function Section({
   title,
-  badge,
-  open,
-  onToggle,
+  onAdd,
+  onEdit,
+  action,
+  onAction,
   children,
-  last,
 }: PropsWithChildren<{
-  icon: IconName;
   title: string;
-  badge?: string;
-  open: boolean;
-  onToggle: () => void;
-  last?: boolean;
+  onAdd?: () => void;
+  onEdit?: () => void;
+  action?: string;
+  onAction?: () => void;
 }>) {
   const { colors, spacing, radius } = useAppTheme();
   return (
-    <View style={!last && { borderBottomWidth: 1, borderBottomColor: colors.border }}>
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={title}
-        style={({ pressed }) => [
-          styles.rowBtn,
-          { gap: spacing.md, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' },
-        ]}
-      >
-        <Ionicons name={icon} size={20} color={colors.text} />
-        <AppText variant="label" style={{ flex: 1 }}>
+    <View
+      style={[
+        styles.card,
+        {
+          borderColor: colors.border,
+          borderRadius: radius.lg,
+          padding: spacing.md,
+          gap: spacing.md,
+        },
+      ]}
+    >
+      <View style={[styles.row, { gap: 4 }]}>
+        <AppText
+          style={{
+            flex: 1,
+            fontFamily: fonts.display,
+            fontWeight: '700',
+            fontSize: 22,
+            lineHeight: 27,
+          }}
+        >
           {title}
         </AppText>
-        {badge ? (
-          <View
-            style={[
-              styles.badge,
-              { backgroundColor: colors.primarySoft, borderRadius: radius.pill },
-            ]}
+        {onAdd ? <IconBtn icon="add" label={`Add to ${title}`} onPress={onAdd} /> : null}
+        {onEdit ? <IconBtn icon="pencil-outline" label={`Edit ${title}`} onPress={onEdit} /> : null}
+        {action && onAction ? (
+          <Pressable
+            onPress={onAction}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={[styles.row, { gap: 4, marginLeft: 6 }]}
           >
-            <AppText variant="caption" color={colors.primary} style={{ fontWeight: '700' }}>
-              {badge}
+            <AppText variant="label" color={colors.primary}>
+              {action}
             </AppText>
-          </View>
+            <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+          </Pressable>
         ) : null}
-        <Ionicons
-          name={open ? 'chevron-down' : 'chevron-forward'}
-          size={18}
-          color={colors.textMuted}
-        />
-      </Pressable>
-      {open ? (
-        <View style={{ gap: spacing.md, paddingBottom: spacing.md, paddingHorizontal: 4 }}>
-          {children}
-        </View>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Text clamped to a few lines with "…more" / "Show less". */
+function MoreText({ text, lines = 4 }: { text: string; lines?: number }) {
+  const { colors } = useAppTheme();
+  const [open, setOpen] = useState(false);
+  const long = text.length > lines * 45;
+  return (
+    <View style={{ gap: 2 }}>
+      <AppText numberOfLines={open || !long ? undefined : lines} style={{ lineHeight: 22 }}>
+        {text}
+      </AppText>
+      {long ? (
+        <AppText color={colors.textMuted} onPress={() => setOpen((o) => !o)}>
+          {open ? 'Show less' : '…more'}
+        </AppText>
       ) : null}
     </View>
   );
 }
 
-function ProjectItem({ project }: { project: Project }) {
-  const { colors, spacing, radius } = useAppTheme();
+function OrgBadge({ name }: { name: string }) {
+  const { colors } = useAppTheme();
   return (
-    <View style={[styles.row, { gap: spacing.md, alignItems: 'flex-start' }]}>
-      {project.coverUrl ? (
+    <View style={[styles.org, { backgroundColor: colors.primarySoft }]}>
+      <AppText variant="label" color={colors.primary} style={{ fontSize: 18 }}>
+        {name.trim().charAt(0).toUpperCase()}
+      </AppText>
+    </View>
+  );
+}
+
+function ProjectCard({ project, width }: { project: Project; width: number }) {
+  const { colors, radius } = useAppTheme();
+  const vis = VISIBILITY_META[project.visibility];
+  const link = project.demoUrl ?? project.repoUrl;
+  return (
+    <Pressable
+      disabled={!link}
+      onPress={() => link && void Linking.openURL(link)}
+      accessibilityRole={link ? 'link' : undefined}
+      style={[
+        styles.project,
+        {
+          width,
+          borderRadius: radius.lg,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+        },
+      ]}
+    >
+      <View style={styles.projectImg}>
         <Image
-          source={{ uri: project.coverUrl }}
-          style={[styles.thumb, { borderRadius: radius.sm }]}
+          source={project.coverUrl ? { uri: project.coverUrl } : PROJECT_FALLBACK}
+          style={StyleSheet.absoluteFill}
           contentFit="cover"
         />
-      ) : (
-        <View
-          style={[
-            styles.thumb,
-            styles.center,
-            { borderRadius: radius.sm, backgroundColor: colors.primarySoft },
-          ]}
-        >
-          <Ionicons name="construct" size={24} color={colors.primary} />
-        </View>
-      )}
-      <View style={{ flex: 1, gap: 3 }}>
-        <AppText variant="label">{project.title}</AppText>
-        <AppText variant="caption" muted>
-          {formatDate(project.createdAt, { day: undefined })}
-          {project.techStack.length ? ` · ${project.techStack.join(', ')}` : ''}
-        </AppText>
-        <View style={[styles.row, { gap: 4 }]}>
-          <Ionicons
-            name={VISIBILITY_META[project.visibility].icon}
-            size={13}
-            color={colors.textMuted}
-          />
-          <AppText variant="caption" muted>
-            {VISIBILITY_META[project.visibility].label}
+        <View style={[styles.visPill, { backgroundColor: '#fff' }]}>
+          <Ionicons name={vis.icon} size={13} color={colors.text} />
+          <AppText variant="caption" style={{ fontWeight: '600' }}>
+            {vis.label}
           </AppText>
         </View>
-        <AppText numberOfLines={3}>{project.description}</AppText>
-        {project.demoUrl || project.repoUrl ? (
-          <View style={[styles.row, { gap: spacing.md, marginTop: 2 }]}>
-            {project.demoUrl ? (
-              <AppText
-                variant="label"
-                color={colors.primary}
-                onPress={() => void Linking.openURL(project.demoUrl!)}
-              >
-                View demo ↗
-              </AppText>
-            ) : null}
-            {project.repoUrl ? (
-              <AppText
-                variant="label"
-                color={colors.primary}
-                onPress={() => void Linking.openURL(project.repoUrl!)}
-              >
-                Code ↗
-              </AppText>
-            ) : null}
+        {link ? (
+          <View style={styles.linkBadge}>
+            <Ionicons name="open-outline" size={13} color="#fff" />
           </View>
         ) : null}
       </View>
-    </View>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  const { colors, radius } = useAppTheme();
-  return (
-    <View
-      style={[
-        styles.stat,
-        { borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
-      ]}
-    >
-      <AppText variant="heading" style={{ fontSize: 20 }}>
-        {value}
-      </AppText>
-      <AppText variant="caption" muted>
-        {label}
-      </AppText>
-    </View>
-  );
-}
-
-/** Own attendance % (only the student can load their own report). */
-function OwnAttendanceStat() {
-  const q = useMyAttendance();
-  return <Stat value={q.data ? `${q.data.summary.percentage}%` : '–'} label="Attendance" />;
-}
-
-/** Fees live inside the student's own profile (never on the public view or the PDF). */
-function MyFees() {
-  const { colors, spacing } = useAppTheme();
-  const fees = useMyFees();
-  if (!fees.data) return <ActivityIndicator color={colors.primary} />;
-  const { summary, items } = fees.data;
-  return (
-    <View style={{ gap: spacing.md }}>
-      <View style={[styles.row, { gap: spacing.lg }]}>
-        <View>
-          <AppText variant="caption" muted>
-            Due
-          </AppText>
-          <AppText variant="heading" color={summary.due ? colors.danger : colors.success}>
-            {formatMoney(summary.due)}
-          </AppText>
-        </View>
-        <View>
-          <AppText variant="caption" muted>
-            Paid
-          </AppText>
-          <AppText variant="heading" color={colors.success}>
-            {formatMoney(summary.paid)}
-          </AppText>
-        </View>
+      <View style={{ padding: 12, gap: 6 }}>
+        <AppText variant="label" style={{ fontSize: 16 }} numberOfLines={1}>
+          {project.title}
+        </AppText>
+        <AppText variant="caption" muted numberOfLines={2} style={{ fontSize: 13, lineHeight: 18 }}>
+          {project.description}
+        </AppText>
+        {project.techStack.length ? (
+          <View style={[styles.row, { gap: 6, flexWrap: 'wrap' }]}>
+            {project.techStack.slice(0, 3).map((t) => (
+              <View key={t} style={[styles.tag, { backgroundColor: colors.primarySoft }]}>
+                <AppText variant="caption" color={colors.primary} style={{ fontWeight: '600' }}>
+                  {t}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
-      {items.length ? <FeeList items={items} /> : <AppText muted>No fee records.</AppText>}
-    </View>
+    </Pressable>
   );
 }
 
-/**
- * Profile: cover card with overlapping photo, name + verified badge, headline,
- * three stats, then one-tap rows (About, Skills, Projects, …) and the PDF download.
- */
-export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProps) {
+function ExperienceItem({ x, onEdit }: { x: Experience; onEdit?: () => void }) {
+  const { colors } = useAppTheme();
+  const current = !x.endDate;
+  return (
+    <Pressable disabled={!onEdit} onPress={onEdit} style={[styles.row, styles.item]}>
+      <OrgBadge name={x.company} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={[styles.row, { gap: 8 }]}>
+          <AppText variant="label" style={{ flex: 1, fontSize: 16 }}>
+            {x.title}
+          </AppText>
+          {current ? (
+            <View style={[styles.tag, { backgroundColor: colors.successSoft }]}>
+              <AppText variant="caption" color={colors.success} style={{ fontWeight: '700' }}>
+                Present
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+        <AppText>{[x.company, x.employmentType].filter(Boolean).join(' · ')}</AppText>
+        <AppText variant="caption" muted>
+          {monthYear(x.startDate)} – {x.endDate ? monthYear(x.endDate) : 'Present'} ·{' '}
+          {span(x.startDate, x.endDate)}
+        </AppText>
+        {x.location || x.workMode ? (
+          <AppText variant="caption" muted>
+            {[x.location, x.workMode].filter(Boolean).join(' · ')}
+          </AppText>
+        ) : null}
+        {x.description ? (
+          <View style={{ marginTop: 4 }}>
+            <MoreText text={`• ${x.description}`} lines={2} />
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+function EducationItem({ x, onEdit }: { x: Education; onEdit?: () => void }) {
+  const years = [x.startYear, x.endYear].filter(Boolean).join(' – ');
+  return (
+    <Pressable disabled={!onEdit} onPress={onEdit} style={[styles.row, styles.item]}>
+      <OrgBadge name={x.school} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="label" style={{ fontSize: 16 }}>
+          {x.school}
+        </AppText>
+        {x.degree || x.field ? (
+          <AppText>{[x.degree, x.field].filter(Boolean).join(', ')}</AppText>
+        ) : null}
+        {years ? (
+          <AppText variant="caption" muted>
+            {years}
+          </AppText>
+        ) : null}
+        {x.activities ? (
+          <AppText style={{ marginTop: 2 }}>Activities and societies: {x.activities}</AppText>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+function AchievementItem({ x, onEdit }: { x: Achievement; onEdit?: () => void }) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      onPress={onEdit ?? (() => x.url && void Linking.openURL(x.url))}
+      disabled={!onEdit && !x.url}
+      style={[styles.row, styles.item]}
+    >
+      <View style={[styles.org, { backgroundColor: colors.primarySoft }]}>
+        <Ionicons name="ribbon" size={22} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="label" style={{ fontSize: 16 }}>
+          {x.title}
+        </AppText>
+        <AppText variant="caption" muted>
+          {[x.issuer, x.date ? monthYear(x.date) : null].filter(Boolean).join(' · ')}
+        </AppText>
+      </View>
+      {x.url && !onEdit ? (
+        <Ionicons name="open-outline" size={16} color={colors.textMuted} />
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Profile in the LinkedIn-style layout: banner, identity, About, Projects, Experience… */
+export function ProfileView({ profile, isOwn, extra }: ProfileViewProps) {
   const { colors, spacing, radius } = useAppTheme();
+  const { contentWidth } = useResponsive();
   const uploadAvatar = useUploadAvatar();
   const uploadCover = useUploadCover();
-  const [downloading, setDownloading] = useState(false);
-  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [allSkills, setAllSkills] = useState(false);
   const isStudent = profile.role === 'STUDENT';
-  const toggle = (key: string) => () => setOpenRow((cur) => (cur === key ? null : key));
-  const publicProjects = profile.projects.filter((p) => p.visibility === 'PUBLIC').length;
 
   const changeImage = async (kind: 'avatar' | 'cover') => {
     const file = await pickMedia('images');
@@ -267,65 +321,173 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
     });
   };
 
-  const download = async () => {
-    setDownloading(true);
-    try {
-      await downloadProfilePdf(profile);
-    } catch (e) {
-      Alert.alert('Download failed', e instanceof Error ? e.message : 'Please try again');
-    } finally {
-      setDownloading(false);
-    }
-  };
+  const currentJob = profile.experiences.find((x) => !x.endDate) ?? profile.experiences[0];
+  const school = profile.educations[0];
+  const projectWidth = Math.min(320, contentWidth - spacing.md * 2 - 40);
+  const skills = allSkills ? profile.skills : profile.skills.slice(0, 6);
+  const divider = (i: number) =>
+    i > 0 ? [styles.divider, { borderTopColor: colors.border }] : null;
 
-  const addProject = () => router.push('/projects/new');
-
-  const rows: {
-    key: string;
-    icon: IconName;
-    title: string;
-    badge?: string;
-    content: ReactNode;
-  }[] = [];
-
-  if (profile.bio || isOwn)
-    rows.push({
-      key: 'about',
-      icon: 'person-outline',
-      title: 'About',
-      content: (
-        <AppText muted={!profile.bio}>
-          {profile.bio ?? 'Add a short bio: what you like to build and what you are learning.'}
-        </AppText>
-      ),
-    });
-
-  if (profile.skills.length || isOwn)
-    rows.push({
-      key: 'skills',
-      icon: 'ribbon-outline',
-      title: 'Skills',
-      content: profile.skills.length ? (
-        <View style={[styles.row, { flexWrap: 'wrap', gap: 6 }]}>
-          {profile.skills.map((s) => (
-            <Chip key={s} label={s} tone="primary" />
-          ))}
+  return (
+    <View style={{ gap: spacing.md }}>
+      {/* Banner + photo */}
+      <View>
+        <View style={[styles.cover, { marginHorizontal: -spacing.md }]}>
+          {profile.coverUrl ? (
+            <Image
+              source={{ uri: profile.coverUrl }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+            />
+          ) : (
+            <>
+              <LinearGradient
+                colors={['#120A2E', '#2A1452', colors.primary]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={[styles.glow, { backgroundColor: '#7C3AED' }]} />
+              <View style={styles.coverText}>
+                <AppText color="#fff" style={styles.coverLine}>
+                  Building Solutions.
+                </AppText>
+                <AppText color="#fff" style={styles.coverLine}>
+                  Creating{' '}
+                  <AppText color="#B794F6" style={styles.coverLine}>
+                    Impact.
+                  </AppText>
+                </AppText>
+              </View>
+            </>
+          )}
+          {isOwn ? (
+            <Pressable
+              onPress={() => void changeImage('cover')}
+              accessibilityRole="button"
+              accessibilityLabel="Change cover photo"
+              style={styles.coverEdit}
+            >
+              {uploadCover.isPending ? (
+                <ActivityIndicator color={colors.text} />
+              ) : (
+                <Ionicons name="pencil" size={18} color={colors.text} />
+              )}
+            </Pressable>
+          ) : null}
         </View>
-      ) : (
-        <AppText muted>Add your skills from Edit Profile.</AppText>
-      ),
-    });
+        <Pressable
+          onPress={isOwn ? () => void changeImage('avatar') : undefined}
+          disabled={!isOwn}
+          accessibilityLabel={isOwn ? 'Change profile photo' : profile.name}
+          style={[styles.avatarWrap, { borderColor: colors.background }]}
+        >
+          <Avatar name={profile.name} uri={profile.avatarUrl} size={128} />
+          {isOwn ? (
+            <View
+              style={[
+                styles.camera,
+                { backgroundColor: colors.primary, borderColor: colors.background },
+              ]}
+            >
+              {uploadAvatar.isPending ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Ionicons name="camera-outline" size={16} color="#fff" />
+              )}
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
 
-  if (isStudent) {
-    rows.push({
-      key: 'projects',
-      icon: 'briefcase-outline',
-      title: 'Projects',
-      badge: `Public (${publicProjects})`,
-      content: (
-        <>
+      {/* Identity */}
+      <View style={{ gap: 6, marginTop: -4 }}>
+        <View style={[styles.row, { gap: 8 }]}>
+          <AppText
+            style={{
+              fontFamily: fonts.display,
+              fontWeight: '700',
+              fontSize: 30,
+              lineHeight: 35,
+              flexShrink: 1,
+            }}
+          >
+            {profile.name}
+          </AppText>
+          <Ionicons
+            name="checkmark-circle"
+            size={24}
+            color={colors.primary}
+            accessibilityLabel="Verified"
+          />
+        </View>
+        <AppText style={{ fontSize: 17, lineHeight: 23 }}>
+          {profile.headline ??
+            (isStudent ? 'Young Maker @ Mittyverse Makerspace' : 'Mentor @ Mittyverse')}
+        </AppText>
+        <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+          <Ionicons name="briefcase-outline" size={17} color={colors.text} />
+          <AppText>{currentJob?.company ?? 'Mittyverse Makerspace'}</AppText>
+          {school ? (
+            <>
+              <AppText muted>·</AppText>
+              <Ionicons name="school-outline" size={17} color={colors.text} />
+              <AppText style={{ textTransform: 'uppercase' }}>{school.school}</AppText>
+            </>
+          ) : null}
+        </View>
+        {profile.location ? (
+          <View style={[styles.row, { gap: 8 }]}>
+            <Ionicons name="location-outline" size={17} color={colors.text} />
+            <AppText>{profile.location}</AppText>
+          </View>
+        ) : null}
+        <AppText variant="label" color={colors.primary}>
+          {[
+            `${profile._count.projects} project${profile._count.projects === 1 ? '' : 's'}`,
+            isStudent
+              ? `${profile.mentors.length} mentor${profile.mentors.length === 1 ? '' : 's'}`
+              : null,
+            isStudent ? `${profile.stats.classesAttended} classes attended` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </AppText>
+      </View>
+
+      {extra ? <View style={{ gap: spacing.md }}>{extra}</View> : null}
+
+      {profile.bio || isOwn ? (
+        <Section title="About" onEdit={isOwn ? () => router.push('/profile/edit') : undefined}>
+          {profile.bio ? (
+            <MoreText text={profile.bio} lines={5} />
+          ) : (
+            <AppText muted>
+              Add a short bio: what you like to build and what you are learning.
+            </AppText>
+          )}
+        </Section>
+      ) : null}
+
+      {isStudent || profile.projects.length ? (
+        <Section
+          title={`Projects (${profile._count.projects})`}
+          onAdd={isOwn ? () => router.push('/projects/new') : undefined}
+          action={profile.projects.length > 1 ? 'View All' : undefined}
+          onAction={() =>
+            router.push({ pathname: '/projects/all', params: { userId: profile.id } })
+          }
+        >
           {profile.projects.length ? (
-            profile.projects.map((p) => <ProjectItem key={p.id} project={p} />)
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.md, paddingBottom: 4 }}
+            >
+              {profile.projects.map((p) => (
+                <ProjectCard key={p.id} project={p} width={projectWidth} />
+              ))}
+            </ScrollView>
           ) : (
             <AppText muted>
               {isOwn
@@ -333,308 +495,187 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
                 : 'No projects yet.'}
             </AppText>
           )}
-          {isOwn ? (
-            <Button title="Add project" icon="add" variant="outline" onPress={addProject} />
-          ) : null}
-        </>
-      ),
-    });
+        </Section>
+      ) : null}
 
-    rows.push({
-      key: 'classes',
-      icon: 'calendar-outline',
-      title: 'Recent Classes',
-      content: profile.recentClasses.length ? (
-        profile.recentClasses.map((c) => (
-          <Pressable
-            key={c.id}
-            onPress={() => router.push({ pathname: '/lessons/[id]', params: { id: c.id } })}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.row, { gap: spacing.md, opacity: pressed ? 0.6 : 1 }]}
-          >
-            <View style={[styles.dateBox, { backgroundColor: colors.primarySoft }]}>
-              <AppText variant="label" color={colors.primary}>
-                {new Date(c.date).getUTCDate()}
-              </AppText>
-              <AppText variant="caption" color={colors.primary} style={{ fontSize: 11 }}>
-                {formatDate(c.date, { day: undefined, year: undefined })}
-              </AppText>
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppText variant="label">{c.title}</AppText>
-              <AppText variant="caption" muted numberOfLines={1}>
-                with {c.mentor.name}
-              </AppText>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Pressable>
-        ))
-      ) : (
-        <AppText muted>No classes attended yet.</AppText>
-      ),
-    });
-
-    rows.push({
-      key: 'mentors',
-      icon: 'people-outline',
-      title: 'My Mentors',
-      content: profile.mentors.length ? (
-        <View style={[styles.row, { gap: spacing.lg, flexWrap: 'wrap' }]}>
-          {profile.mentors.map((m) => (
-            <Pressable
-              key={m.id}
-              onPress={() => router.push({ pathname: '/users/[id]', params: { id: m.id } })}
-              style={{ alignItems: 'center', gap: 6, width: 84 }}
-              accessibilityRole="button"
-              accessibilityLabel={m.name}
-            >
-              <Avatar name={m.name} uri={m.avatarUrl} size={56} />
-              <AppText variant="caption" numberOfLines={2} style={{ textAlign: 'center' }}>
-                {m.name}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
-      ) : (
-        <AppText muted>No mentor assigned yet.</AppText>
-      ),
-    });
-
-    if (isOwn)
-      rows.push({
-        key: 'fees',
-        icon: 'wallet-outline',
-        title: 'Fees & Payments',
-        content: <MyFees />,
-      });
-
-    rows.push({
-      key: 'gallery',
-      icon: 'images-outline',
-      title: 'Gallery',
-      badge: profile._count.gallery ? String(profile._count.gallery) : undefined,
-      content: profile.gallery.length ? (
-        <PhotoGrid items={profile.gallery} />
-      ) : (
-        <AppText muted>No photos yet.</AppText>
-      ),
-    });
-  }
-
-  return (
-    <View style={{ gap: spacing.md }}>
-      {/* Cover card */}
-      <View style={[styles.cover, { backgroundColor: colors.primary, borderRadius: radius.lg }]}>
-        {profile.coverUrl ? (
-          <Image
-            source={{ uri: profile.coverUrl }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-          />
-        ) : (
-          <>
-            <View style={[styles.glow, { backgroundColor: colors.accent }]} />
-            <Image source={MARK} style={styles.coverMark} contentFit="contain" />
-          </>
-        )}
-        {showBack ? (
-          <RoundIcon
-            icon="arrow-back"
-            label="Go back"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-            style={styles.coverLeft}
-          />
-        ) : null}
-        {isOwn ? (
-          <RoundIcon
-            icon="camera-outline"
-            label="Change cover photo"
-            onPress={() => void changeImage('cover')}
-            loading={uploadCover.isPending}
-            style={styles.coverRight}
-          />
-        ) : null}
-      </View>
-
-      {/* Photo + identity */}
-      <View style={[styles.row, { gap: spacing.md, marginTop: -56, paddingHorizontal: 12 }]}>
-        <Pressable
-          onPress={isOwn ? () => void changeImage('avatar') : undefined}
-          disabled={!isOwn}
-          accessibilityLabel={isOwn ? 'Change profile photo' : profile.name}
-          style={[styles.avatarWrap, { borderColor: colors.background }]}
-        >
-          <Avatar name={profile.name} uri={profile.avatarUrl} size={100} />
-          {isOwn ? (
-            <View style={[styles.camera, { backgroundColor: colors.primary }]}>
-              {uploadAvatar.isPending ? (
-                <ActivityIndicator size="small" color={colors.onPrimary} />
-              ) : (
-                <Ionicons name="camera" size={14} color={colors.onPrimary} />
-              )}
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
-
-      <View style={{ gap: 4 }}>
-        <View style={[styles.row, { gap: 6 }]}>
-          <AppText variant="title" style={{ flexShrink: 1, fontSize: 22 }}>
-            {profile.name}
-          </AppText>
-          <Ionicons
-            name="checkmark-circle"
-            size={20}
-            color={colors.primary}
-            accessibilityLabel="Verified Mittyverse member"
-          />
-        </View>
-        <AppText>
-          {profile.headline ??
-            (isStudent ? 'Young Maker @ Mittyverse Makerspace' : 'Mentor @ Mittyverse')}
-        </AppText>
-        {profile.location || profile.batch ? (
-          <AppText muted>
-            {[isStudent ? profile.batch?.name : null, profile.location].filter(Boolean).join(' · ')}
-          </AppText>
-        ) : null}
-        <View
-          style={[
-            styles.orgPill,
-            { backgroundColor: colors.primarySoft, borderRadius: radius.pill },
-          ]}
-        >
-          <Ionicons name="school" size={13} color={colors.primary} />
-          <AppText variant="caption" color={colors.primary} style={{ fontWeight: '700' }}>
-            Mittyverse Makerspace
-          </AppText>
-        </View>
-        <View style={[styles.row, { gap: spacing.sm, marginTop: 4 }]}>
-          {profile.linkedinUrl ? (
-            <RoundIcon
-              icon="logo-linkedin"
-              label="LinkedIn"
-              onPress={() => void Linking.openURL(profile.linkedinUrl!)}
-              style={{ backgroundColor: colors.surfaceAlt }}
-            />
-          ) : null}
-          {profile.githubUrl ? (
-            <RoundIcon
-              icon="logo-github"
-              label="GitHub"
-              onPress={() => void Linking.openURL(profile.githubUrl!)}
-              style={{ backgroundColor: colors.surfaceAlt }}
-            />
-          ) : null}
-        </View>
-      </View>
-
-      {isStudent ? (
-        <View style={[styles.row, { gap: spacing.sm }]}>
-          <Stat value={String(profile._count.projects)} label="Projects" />
-          <Stat value={String(profile.mentors.length)} label="Mentors" />
-          {isOwn ? (
-            <OwnAttendanceStat />
+      {profile.experiences.length || isOwn ? (
+        <Section title="Experience" onAdd={isOwn ? () => editSection('experience') : undefined}>
+          {profile.experiences.length ? (
+            profile.experiences.map((x, i) => (
+              <View key={x.id} style={divider(i)}>
+                <ExperienceItem
+                  x={x}
+                  onEdit={isOwn ? () => editSection('experience', x.id) : undefined}
+                />
+              </View>
+            ))
           ) : (
-            <Stat value={String(profile.stats.classesAttended)} label="Classes" />
+            <AppText muted>Add internships, jobs or volunteering roles.</AppText>
           )}
-        </View>
+        </Section>
       ) : null}
 
-      {extra ? <View style={{ gap: spacing.md }}>{extra}</View> : null}
+      {profile.educations.length || isOwn ? (
+        <Section title="Education" onAdd={isOwn ? () => editSection('education') : undefined}>
+          {profile.educations.length ? (
+            profile.educations.map((x, i) => (
+              <View key={x.id} style={divider(i)}>
+                <EducationItem
+                  x={x}
+                  onEdit={isOwn ? () => editSection('education', x.id) : undefined}
+                />
+              </View>
+            ))
+          ) : (
+            <AppText muted>Add your school or university.</AppText>
+          )}
+        </Section>
+      ) : null}
 
-      {rows.length ? (
-        <View
-          style={[
-            styles.rows,
-            { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
-          ]}
+      {profile.skills.length || isOwn ? (
+        <Section
+          title={`Skills (${profile.skills.length})`}
+          onEdit={isOwn ? () => router.push('/profile/edit') : undefined}
         >
-          {rows.map((r, i) => (
-            <Row
-              key={r.key}
-              icon={r.icon}
-              title={r.title}
-              badge={r.badge}
-              open={openRow === r.key}
-              onToggle={toggle(r.key)}
-              last={i === rows.length - 1}
-            >
-              {r.content}
-            </Row>
-          ))}
-        </View>
+          {profile.skills.length ? (
+            <>
+              <View style={[styles.row, { flexWrap: 'wrap', gap: 8 }]}>
+                {skills.map((s) => (
+                  <View
+                    key={s}
+                    style={[
+                      styles.skill,
+                      { borderColor: colors.border, borderRadius: radius.pill },
+                    ]}
+                  >
+                    <AppText variant="label" style={{ fontSize: 14 }}>
+                      {s}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+              {profile.skills.length > 6 ? (
+                <Pressable
+                  onPress={() => setAllSkills((v) => !v)}
+                  style={[styles.row, { gap: 4, alignSelf: 'center' }]}
+                >
+                  <AppText variant="label" color={colors.primary}>
+                    {allSkills ? 'Show fewer skills' : 'Show all skills'}
+                  </AppText>
+                  <Ionicons
+                    name={allSkills ? 'chevron-up' : 'arrow-forward'}
+                    size={16}
+                    color={colors.primary}
+                  />
+                </Pressable>
+              ) : null}
+            </>
+          ) : (
+            <AppText muted>Add your skills from Edit Profile.</AppText>
+          )}
+        </Section>
       ) : null}
 
-      <Button
-        title="Download Profile (PDF)"
-        icon="download-outline"
-        size="lg"
-        onPress={() => void download()}
-        loading={downloading}
-      />
+      {profile.achievements.length || isOwn ? (
+        <Section
+          title="Achievements & Certificates"
+          onAdd={isOwn ? () => editSection('achievements') : undefined}
+        >
+          {profile.achievements.length ? (
+            profile.achievements.map((x, i) => (
+              <View key={x.id} style={divider(i)}>
+                <AchievementItem
+                  x={x}
+                  onEdit={isOwn ? () => editSection('achievements', x.id) : undefined}
+                />
+              </View>
+            ))
+          ) : (
+            <AppText muted>Add competitions, awards and certificates.</AppText>
+          )}
+        </Section>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  cover: { height: 140, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  card: {
+    borderWidth: 1,
+    backgroundColor: '#fff',
+    shadowColor: '#2E1065',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
+  },
+  cover: { height: 170, overflow: 'hidden' },
   glow: {
     position: 'absolute',
+    right: -60,
+    top: -40,
     width: 260,
     height: 260,
     borderRadius: 130,
-    right: -70,
-    top: -120,
-    opacity: 0.5,
+    opacity: 0.35,
   },
-  coverMark: { width: 150, height: 120, opacity: 0.2, marginLeft: 120, marginTop: 30 },
-  coverLeft: { position: 'absolute', left: 12, top: 12, backgroundColor: 'rgba(255,255,255,0.92)' },
-  coverRight: {
+  coverText: { position: 'absolute', left: 20, top: 22 },
+  coverLine: { fontSize: 24, lineHeight: 30, fontWeight: '800' },
+  coverEdit: {
     position: 'absolute',
-    right: 12,
-    top: 12,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-  },
-  roundIcon: {
+    right: 14,
+    top: 14,
     width: 40,
     height: 40,
     borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.95)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarWrap: { borderWidth: 4, borderRadius: 56 },
+  avatarWrap: {
+    marginTop: -70,
+    marginLeft: 4,
+    borderWidth: 4,
+    borderRadius: 70,
+    alignSelf: 'flex-start',
+  },
   camera: {
     position: 'absolute',
     right: 2,
-    bottom: 2,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    bottom: 6,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  orgPill: {
+  project: { borderWidth: 1, overflow: 'hidden' },
+  projectImg: { height: 150, overflow: 'hidden' },
+  visPill: {
+    position: 'absolute',
+    left: 10,
+    top: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    alignSelf: 'flex-start',
+    borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    marginTop: 4,
   },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderWidth: 1, gap: 2 },
-  rows: { borderWidth: 1 },
-  rowBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 54 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3 },
-  thumb: { width: 56, height: 56 },
-  dateBox: {
-    width: 50,
-    height: 50,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+  linkBadge: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: 6,
+    padding: 5,
   },
+  tag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  item: { alignItems: 'flex-start', gap: 12 },
+  org: { width: 48, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  divider: { borderTopWidth: 1, paddingTop: 14 },
+  skill: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 8 },
 });

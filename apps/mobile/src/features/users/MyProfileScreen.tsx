@@ -1,20 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, Share, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Share } from 'react-native';
 
-import { Button, ErrorView, LoadingView, Screen, ScreenHeader } from '@/components/ui';
-import { useAuthStore, useSignOut } from '@/features/auth';
+import { ErrorView, LoadingView, Screen } from '@/components/ui';
+import { useAuthStore } from '@/features/auth';
 import { useAppTheme } from '@/theme';
 
+import { ProfileTopBar } from './ProfileTopBar';
 import { ProfileView } from './ProfileView';
+import { downloadProfilePdf } from './profilePdf';
 import { useProfile } from './users.api';
 
-/** Shared by the student and mentor "Profile" tabs. */
+/** The signed-in user's own profile (centre tab for students and mentors). */
 export function MyProfileScreen() {
-  const { colors, spacing } = useAppTheme();
+  const { spacing } = useAppTheme();
   const userId = useAuthStore((s) => s.user?.id);
-  const signOut = useSignOut();
   const q = useProfile(userId);
+  const [busy, setBusy] = useState(false);
 
   const share = () => {
     if (!q.data) return;
@@ -24,28 +26,17 @@ export function MyProfileScreen() {
     });
   };
 
-  const actions = (
-    <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-      <Pressable
-        onPress={share}
-        accessibilityRole="button"
-        accessibilityLabel="Share profile"
-        hitSlop={8}
-        style={{ padding: 8 }}
-      >
-        <Ionicons name="share-social-outline" size={22} color={colors.text} />
-      </Pressable>
-      <Pressable
-        onPress={() => router.push('/profile/edit')}
-        accessibilityRole="button"
-        accessibilityLabel="Edit profile"
-        hitSlop={8}
-        style={{ padding: 8 }}
-      >
-        <Ionicons name="settings-outline" size={22} color={colors.text} />
-      </Pressable>
-    </View>
-  );
+  const download = async () => {
+    if (!q.data || busy) return;
+    setBusy(true);
+    try {
+      await downloadProfilePdf(q.data);
+    } catch (e) {
+      Alert.alert('Download failed', e instanceof Error ? e.message : 'Please try again');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen
@@ -54,7 +45,17 @@ export function MyProfileScreen() {
       refreshing={q.isRefetching}
       style={{ gap: spacing.md }}
     >
-      <ScreenHeader title="Profile" right={actions} />
+      <ProfileTopBar
+        menu={[
+          {
+            label: 'Edit Profile',
+            icon: 'create-outline',
+            onPress: () => router.push('/profile/edit'),
+          },
+          { label: 'Share Profile', icon: 'share-social-outline', onPress: share },
+          { label: 'Download as PDF', icon: 'download-outline', onPress: () => void download() },
+        ]}
+      />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (
@@ -62,13 +63,6 @@ export function MyProfileScreen() {
       ) : (
         <ProfileView profile={q.data} isOwn />
       )}
-      <Button
-        title="Logout"
-        icon="log-out-outline"
-        variant="ghost"
-        onPress={() => void signOut()}
-        style={{ marginTop: spacing.sm }}
-      />
     </Screen>
   );
 }
