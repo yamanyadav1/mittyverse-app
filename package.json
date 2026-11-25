@@ -11,5 +11,9 @@
     "lint": "npm --prefix apps/api run lint && npm --prefix apps/mobile run lint",
     "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/mobile run typecheck",
     "test": "npm --prefix apps/api test"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.7",
+    "@neon/env": "^2.1.10"
   }
 }
