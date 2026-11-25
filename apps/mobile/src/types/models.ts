@@ -7,6 +7,8 @@ export type FeeStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'WAIVED';
 export interface Batch {
   id: string;
   name: string;
+  /** Present on the batches list. */
+  _count?: { students: number };
 }
 
 export interface UserSummary {
@@ -140,6 +142,15 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
+export interface LessonTask {
+  id: string;
+  title: string;
+  /** Ticked by the signed-in student. */
+  done: boolean;
+  /** How many students finished it (useful for mentors). */
+  doneCount: number;
+}
+
 export interface Lesson {
   id: string;
   date: string;
@@ -150,6 +161,7 @@ export interface Lesson {
   mentor: UserSummary;
   batch: Batch | null;
   _count: { videos: number };
+  tasks: LessonTask[];
   /** Only for students: their attendance on the lesson day. */
   myAttendance: AttendanceStatus | null;
   createdAt: string;

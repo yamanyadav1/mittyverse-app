@@ -20,7 +20,12 @@ export function tabIcon(name: string) {
   return TabIcon;
 }
 
-export function tabScreenOptions(isTablet: boolean) {
+/**
+ * Shared tab bar look. The height is always set explicitly (bar + the phone's
+ * bottom gesture/nav area) so the tabs never slide under the system bar.
+ */
+export function tabScreenOptions(isTablet: boolean, bottomInset: number) {
+  const bottom = Math.max(bottomInset, 8);
   return {
     headerShown: false,
     tabBarActiveTintColor: colors.primary,
@@ -28,7 +33,9 @@ export function tabScreenOptions(isTablet: boolean) {
     tabBarStyle: {
       backgroundColor: colors.surface,
       borderTopColor: colors.border,
-      height: isTablet ? 64 : undefined,
+      height: (isTablet ? 64 : 58) + bottom,
+      paddingTop: 6,
+      paddingBottom: bottom,
     },
     tabBarLabelStyle: { fontWeight: '600' as const, fontSize: 12 },
     tabBarLabelPosition: isTablet ? ('beside-icon' as const) : ('below-icon' as const),

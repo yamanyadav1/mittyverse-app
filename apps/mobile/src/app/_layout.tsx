@@ -45,11 +45,14 @@ export default function RootLayout() {
           </Stack.Protected>
           <Stack.Protected guard={isMentor}>
             <Stack.Screen name="mentor" />
+            <Stack.Screen name="batches" />
             <Stack.Screen name="lessons/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="videos/new" options={{ presentation: 'modal' }} />
           </Stack.Protected>
           <Stack.Protected guard={isAuthed}>
             <Stack.Screen name="lessons/[id]" />
+            <Stack.Screen name="videos/all" />
+            <Stack.Screen name="videos/[id]" />
             <Stack.Screen name="users/[id]" />
             <Stack.Screen name="profile/edit" options={{ presentation: 'modal' }} />
             <Stack.Screen name="projects/new" options={{ presentation: 'modal' }} />

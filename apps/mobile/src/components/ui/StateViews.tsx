@@ -51,7 +51,7 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
   return (
     <EmptyState
       icon="cloud-offline-outline"
-      title="Kuch gadbad ho gayi"
+      title="Something went wrong"
       message={message}
       actionLabel={onRetry ? 'Try again' : undefined}
       onAction={onRetry}

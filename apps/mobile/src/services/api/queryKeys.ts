@@ -13,4 +13,5 @@ export const queryKeys = {
   studentFees: (id: string) => ['fees', 'student', id] as const,
   gallery: (userId?: string, type?: string) => ['gallery', userId ?? 'all', type ?? 'any'] as const,
   videos: ['videos'] as const,
+  videoList: (limit: number) => ['videos', 'list', limit] as const,
 };

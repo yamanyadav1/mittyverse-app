@@ -37,10 +37,10 @@ export default function ServerSettingsScreen() {
 
   return (
     <Screen scroll style={{ gap: spacing.lg, maxWidth: 520 }}>
-      <ScreenHeader back overline="Advanced" title="Server settings" />
+      <ScreenHeader back title="Server Settings" />
       <AppText muted>
-        Mittyverse API ka address. Laptop pe API chal raha ho toh same Wi-Fi pe laptop ka IP daalo,
-        jaise http://192.168.1.5:4000/api/v1
+        The address of the Mittyverse server. Only change this if your administrator asks you to,
+        for example http://192.168.1.5:4000/api/v1
       </AppText>
       <TextField
         label="API URL"
@@ -58,7 +58,7 @@ export default function ServerSettingsScreen() {
         <Chip
           tone="danger"
           icon="close-circle"
-          label="Server nahi mila. URL aur Wi-Fi check karo."
+          label="Could not reach the server. Check the URL and your connection."
         />
       ) : null}
       <View style={{ gap: spacing.sm }}>

@@ -1,0 +1,34 @@
+# Render Blueprint: free hosting for the Mittyverse API.
+# Render -> New -> Blueprint -> pick this repo. Fill in the values marked "sync: false".
+# Full guide: docs/DEPLOY.md
+services:
+  - type: web
+    name: mittyverse-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_EXPIRES_IN
+        value: 30d
+      - key: MAX_UPLOAD_MB
+        value: '100'
+      - key: JWT_SECRET
+        generateValue: true
+      # Neon "direct" connection string (not the pooled one), ends with ?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # cloudinary://<api_key>:<api_secret>@<cloud_name> (Cloudinary dashboard -> API Keys)
+      - key: CLOUDINARY_URL
+        sync: false
+      # Code mentors type when they sign up, e.g. MITTY-MENTOR-2026
+      - key: MENTOR_INVITE_CODE
+        sync: false
+      # This service's own address, e.g. https://mittyverse-api.onrender.com
+      - key: PUBLIC_BASE_URL
+        sync: false

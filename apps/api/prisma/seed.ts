@@ -110,22 +110,31 @@ async function main() {
         title: 'Building a Line Following Robot',
         summary: 'Wired IR sensors to the Arduino and tuned motor speeds.',
         topics: ['Arduino', 'IR Sensors', 'Motors'],
+        tasks: [
+          'Watch: Line Following Robot (class recording)',
+          'Calibrate both IR sensors',
+          'Upload a photo of your robot to the Gallery',
+          'Update your project progress',
+        ],
       },
       {
         title: 'Intro to Arduino',
         summary: 'Blinked our first LED and learnt about breadboards.',
         topics: ['Arduino', 'Breadboard', 'LEDs'],
+        tasks: ['Watch: Intro to Arduino', 'Blink two LEDs in turn'],
       },
       {
         title: '3D Printing Basics',
         summary: 'Designed a keychain in Tinkercad and sliced it for printing.',
         topics: ['Tinkercad', '3D Printing'],
+        tasks: ['Finish your keychain design', 'Export the STL file'],
       },
     ];
-    for (const [i, l] of lessons.entries()) {
+    for (const [i, { tasks, ...l }] of lessons.entries()) {
       await prisma.lesson.create({
         data: {
           ...l,
+          tasks: { create: tasks.map((title, position) => ({ title, position })) },
           date: day(i * 2),
           content: `${l.summary}\n\nSteps we followed in class, notes and homework go here.`,
           mentorId: mentor.id,

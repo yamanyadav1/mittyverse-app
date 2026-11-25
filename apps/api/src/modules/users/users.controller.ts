@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { publicUrl } from '../../middlewares/upload.ts';
+import { storeUpload } from '../../lib/storage.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { currentUser, ok, validated } from '../../utils/http.ts';
 import type { ListStudentsQuery, SetBatchInput, UpdateProfileInput } from './users.schema.ts';
@@ -18,11 +18,25 @@ export const usersController = {
   },
   async uploadAvatar(req: Request, res: Response) {
     if (!req.file) throw ApiError.badRequest('Image file is required (field "file")');
-    ok(res, await usersService.setImage(currentUser(req).sub, 'avatarUrl', publicUrl(req.file)));
+    ok(
+      res,
+      await usersService.setImage(
+        currentUser(req).sub,
+        'avatarUrl',
+        (await storeUpload(req.file)).url,
+      ),
+    );
   },
   async uploadCover(req: Request, res: Response) {
     if (!req.file) throw ApiError.badRequest('Image file is required (field "file")');
-    ok(res, await usersService.setImage(currentUser(req).sub, 'coverUrl', publicUrl(req.file)));
+    ok(
+      res,
+      await usersService.setImage(
+        currentUser(req).sub,
+        'coverUrl',
+        (await storeUpload(req.file)).url,
+      ),
+    );
   },
   async profile(req: Request, res: Response) {
     const { id } = validated<{ id: string }>(req, 'params');

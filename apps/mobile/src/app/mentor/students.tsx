@@ -43,7 +43,7 @@ export default function MentorStudents() {
       ) : q.isError ? (
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.length === 0 ? (
-        <EmptyState icon="search-outline" title="Koi student nahi mila" />
+        <EmptyState icon="search-outline" title="No students found" />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {q.data.map((s) => (

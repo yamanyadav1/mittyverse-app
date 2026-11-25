@@ -167,7 +167,7 @@ export function AttendanceCalendar() {
           <Chip icon="sunny" tone="primary" label={`Holiday · ${selectedInfo.holiday}`} />
         ) : null}
         {selectedInfo?.status ? <Chip {...ATTENDANCE_META[selectedInfo.status]} /> : null}
-        {!selectedInfo ? <AppText muted>Is din ka koi record nahi.</AppText> : null}
+        {!selectedInfo ? <AppText muted>No record for this day.</AppText> : null}
         {selectedInfo?.note ? <AppText muted>{selectedInfo.note}</AppText> : null}
       </Card>
 

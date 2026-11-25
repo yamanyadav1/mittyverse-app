@@ -211,14 +211,14 @@ export default function StudentRegisterScreen() {
           keyboardType="number-pad"
           value={dob}
           onChangeText={(t) => setDob(formatDobInput(t))}
-          error={dob.length === 10 && !isoDob ? 'Date sahi nahi hai' : undefined}
+          error={dob.length === 10 && !isoDob ? 'Please enter a valid date' : undefined}
         />
         <TextField
           icon="keypad-outline"
           placeholder="Age"
           value={age !== undefined ? `${age} years` : ''}
           editable={false}
-          hint={age === undefined ? 'Date of birth se apne aap bhar jayega' : undefined}
+          hint={age === undefined ? 'Calculated from your date of birth' : undefined}
         />
         <View style={{ gap: spacing.sm }}>
           <Pressable
@@ -277,7 +277,7 @@ export default function StudentRegisterScreen() {
             placeholder="Create password"
             secureTextEntry
             autoComplete="new-password"
-            hint="Kam se kam 8 characters"
+            hint="At least 8 characters"
             value={account.password}
             onChangeText={(password) => setAccount((a) => ({ ...a, password }))}
             error={errors.password}

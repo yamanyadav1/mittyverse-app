@@ -11,8 +11,8 @@ export const uploadRoot = path.resolve(env.UPLOAD_DIR);
 fs.mkdirSync(uploadRoot, { recursive: true });
 
 /**
- * Local disk storage for development.
- * In production swap this for S3 / Cloudinary / GCS (only `publicUrl` needs to change).
+ * Files land on disk first; `storeUpload` (lib/storage.ts) then keeps them here
+ * in development or moves them to Cloudinary in production.
  */
 const storage = multer.diskStorage({
   destination: uploadRoot,
@@ -39,6 +39,3 @@ export const uploadMedia = makeUploader(['image', 'video'], env.MAX_UPLOAD_MB);
 
 export const mediaTypeOf = (file: Express.Multer.File) =>
   file.mimetype.startsWith('video/') ? ('VIDEO' as const) : ('IMAGE' as const);
-
-export const publicUrl = (file: Express.Multer.File) =>
-  `${env.PUBLIC_BASE_URL}/uploads/${file.filename}`;

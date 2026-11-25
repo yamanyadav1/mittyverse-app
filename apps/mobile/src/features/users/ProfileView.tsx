@@ -240,7 +240,7 @@ function MyFees() {
           </AppText>
         </View>
       </View>
-      {items.length ? <FeeList items={items} /> : <AppText muted>Koi fees record nahi.</AppText>}
+      {items.length ? <FeeList items={items} /> : <AppText muted>No fee records.</AppText>}
     </View>
   );
 }
@@ -295,7 +295,7 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
       title: 'About',
       content: (
         <AppText muted={!profile.bio}>
-          {profile.bio ?? 'Apne baare mein likho: kya banana pasand hai, kya seekh rahe ho.'}
+          {profile.bio ?? 'Add a short bio: what you like to build and what you are learning.'}
         </AppText>
       ),
     });
@@ -312,7 +312,7 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
           ))}
         </View>
       ) : (
-        <AppText muted>Edit profile mein apni skills add karo.</AppText>
+        <AppText muted>Add your skills from Edit Profile.</AppText>
       ),
     });
 
@@ -329,8 +329,8 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
           ) : (
             <AppText muted>
               {isOwn
-                ? 'Apna pehla project add karo, sabko dikhao kya banaya!'
-                : 'Abhi koi project nahi.'}
+                ? 'Add your first project to showcase what you have built.'
+                : 'No projects yet.'}
             </AppText>
           )}
           {isOwn ? (
@@ -370,7 +370,7 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
           </Pressable>
         ))
       ) : (
-        <AppText muted>Abhi koi class attend nahi ki.</AppText>
+        <AppText muted>No classes attended yet.</AppText>
       ),
     });
 
@@ -396,7 +396,7 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
           ))}
         </View>
       ) : (
-        <AppText muted>Abhi koi mentor assign nahi hua.</AppText>
+        <AppText muted>No mentor assigned yet.</AppText>
       ),
     });
 
@@ -416,7 +416,7 @@ export function ProfileView({ profile, isOwn, extra, showBack }: ProfileViewProp
       content: profile.gallery.length ? (
         <PhotoGrid items={profile.gallery} />
       ) : (
-        <AppText muted>Abhi koi photo nahi.</AppText>
+        <AppText muted>No photos yet.</AppText>
       ),
     });
   }

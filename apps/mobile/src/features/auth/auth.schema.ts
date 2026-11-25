@@ -4,21 +4,21 @@ export const roleSchema = z.enum(['STUDENT', 'MENTOR']);
 export type LoginRole = z.infer<typeof roleSchema>;
 
 export const loginSchema = z.object({
-  email: z.email('Valid email daalo').trim().toLowerCase(),
-  password: z.string().min(1, 'Password daalo'),
+  email: z.email('Enter a valid email address').trim().toLowerCase(),
+  password: z.string().min(1, 'Enter your password'),
   role: roleSchema,
 });
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, 'Naam kam se kam 2 characters ka ho'),
-    email: z.email('Valid email daalo').trim().toLowerCase(),
-    password: z.string().min(8, 'Password kam se kam 8 characters ka ho'),
+    name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+    email: z.email('Enter a valid email address').trim().toLowerCase(),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
     role: roleSchema,
     inviteCode: z.string().trim().optional(),
   })
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
-    message: 'Mentor invite code zaroori hai',
+    message: 'A mentor invite code is required',
     path: ['inviteCode'],
   });
 

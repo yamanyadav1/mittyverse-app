@@ -54,7 +54,7 @@ export default function NewVideoScreen() {
 
   return (
     <Screen scroll style={{ gap: spacing.lg }} edges={['top', 'left', 'right', 'bottom']}>
-      <ScreenHeader back overline="Class video" title="Add video" />
+      <ScreenHeader back title="Add Video" />
       <SegmentedControl
         options={[
           { value: 'file', label: 'Upload file' },

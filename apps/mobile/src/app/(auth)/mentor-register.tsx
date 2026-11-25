@@ -68,7 +68,7 @@ export default function MentorRegisterScreen() {
             value={values.password}
             onChangeText={update('password')}
             error={errors.password}
-            hint="Kam se kam 8 characters"
+            hint="At least 8 characters"
           />
           <TextField
             icon="key-outline"
@@ -77,7 +77,7 @@ export default function MentorRegisterScreen() {
             value={values.inviteCode}
             onChangeText={update('inviteCode')}
             error={errors.inviteCode}
-            hint="Mittyverse admin se milega"
+            hint="Provided by the Mittyverse admin team"
           />
         </View>
 
@@ -93,7 +93,7 @@ export default function MentorRegisterScreen() {
 
         <Link href="/login" style={{ alignSelf: 'center', padding: spacing.sm }}>
           <AppText muted>
-            Pehle se account hai?{' '}
+            Already have an account?{' '}
             <AppText color={colors.primary} variant="label">
               Login
             </AppText>

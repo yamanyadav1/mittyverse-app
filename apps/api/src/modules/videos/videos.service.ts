@@ -1,3 +1,5 @@
+import type { TokenPayload } from '../../lib/jwt.ts';
+import type { StoredFile } from '../../lib/storage.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
@@ -5,10 +7,18 @@ import { userSummarySelect } from '../users/users.select.ts';
 import type { CreateVideoInput, ListVideosQuery } from './videos.schema.ts';
 
 export const videosService = {
-  async list({ batchId, ...page }: ListVideosQuery) {
+  async list(viewer: TokenPayload, { batchId, ...page }: ListVideosQuery) {
+    // Students only ever see their own batch; videos without a batch are for everyone.
+    if (viewer.role === 'STUDENT') {
+      const me = await prisma.user.findUnique({
+        where: { id: viewer.sub },
+        select: { batchId: true },
+      });
+      batchId = me?.batchId ?? undefined;
+    }
+    const scoped = viewer.role === 'STUDENT' || !!batchId;
     const rows = await prisma.video.findMany({
-      // Videos without a batch are visible to everyone.
-      where: batchId ? { OR: [{ batchId }, { batchId: null }] } : {},
+      where: scoped ? { OR: [{ batchId: batchId ?? null }, { batchId: null }] } : {},
       include: { mentor: { select: userSummarySelect } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...cursorArgs(page),
@@ -16,7 +26,7 @@ export const videosService = {
     return paginate(rows, page.limit);
   },
 
-  async create(mentorId: string, url: string, input: CreateVideoInput) {
+  async create(mentorId: string, { url, thumbnailUrl }: StoredFile, input: CreateVideoInput) {
     let { batchId } = input;
     if (input.lessonId) {
       const lesson = await prisma.lesson.findUnique({ where: { id: input.lessonId } });
@@ -25,7 +35,7 @@ export const videosService = {
     }
     const { title, description, lessonId } = input;
     return prisma.video.create({
-      data: { mentorId, url, title, description, batchId, lessonId },
+      data: { mentorId, url, thumbnailUrl, title, description, batchId, lessonId },
     });
   },
 

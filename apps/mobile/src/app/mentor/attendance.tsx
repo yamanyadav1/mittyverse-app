@@ -69,7 +69,7 @@ export default function MentorAttendance() {
       {
         onSuccess: (res) => {
           setEdits((e) => ({ ...e, [date]: {} }));
-          Alert.alert('Saved ✓', `${res.saved} students ki attendance save ho gayi.`);
+          Alert.alert('Attendance saved', `Saved attendance for ${res.saved} students.`);
         },
         onError: (e) => Alert.alert('Save failed', e.message),
       },
@@ -134,7 +134,7 @@ export default function MentorAttendance() {
       ) : q.isError ? (
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon="people-outline" title="Koi student nahi" />
+        <EmptyState icon="people-outline" title="No students yet" />
       ) : (
         <>
           <Button

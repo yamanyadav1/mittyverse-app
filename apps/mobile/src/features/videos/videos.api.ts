@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, apiUpload, type UploadFile } from '@/services/api/client';
 import { queryKeys } from '@/services/api/queryKeys';
-import type { Video } from '@/types/models';
+import type { Page, Video } from '@/types/models';
 
 export interface AddVideoInput {
   title: string;
@@ -13,6 +13,15 @@ export interface AddVideoInput {
   url?: string;
 }
 
+/** Latest videos from mentors (students only get their own batch's videos). */
+export function useVideos(limit = 20) {
+  return useQuery({
+    queryKey: queryKeys.videoList(limit),
+    queryFn: () => api.get<Page<Video>>(`/videos?limit=${limit}`),
+    select: (page) => page.items,
+  });
+}
+
 export function useAddVideo() {
   const qc = useQueryClient();
   return useMutation({
@@ -20,6 +29,7 @@ export function useAddVideo() {
       file ? apiUpload<Video>('/videos', file, fields) : api.post<Video>('/videos', fields),
     onSuccess: (_v, { lessonId }) => {
       void qc.invalidateQueries({ queryKey: queryKeys.lessons });
+      void qc.invalidateQueries({ queryKey: queryKeys.videos });
       if (lessonId) void qc.invalidateQueries({ queryKey: queryKeys.lesson(lessonId) });
     },
   });
@@ -28,3 +38,10 @@ export function useAddVideo() {
 /** YouTube / Vimeo / Drive links open in the browser; uploaded files play in-app. */
 export const isExternalVideo = (url: string) =>
   /youtube\.com|youtu\.be|vimeo\.com|drive\.google\.com/.test(url);
+
+/** Poster image for a video: its own thumbnail, or YouTube's for YouTube links. */
+export function videoThumbnail(video: Pick<Video, 'url' | 'thumbnailUrl'>) {
+  if (video.thumbnailUrl) return video.thumbnailUrl;
+  const id = /(?:youtu\.be\/|v=|\/shorts\/|\/embed\/)([\w-]{11})/.exec(video.url)?.[1];
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+}

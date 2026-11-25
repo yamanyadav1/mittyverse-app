@@ -1,12 +1,14 @@
 import { Tabs } from 'expo-router/js-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tabIcon, tabScreenOptions } from '@/components/navigation/tabOptions';
 import { useResponsive } from '@/hooks/useResponsive';
 
 export default function StudentTabs() {
   const { isTablet } = useResponsive();
+  const insets = useSafeAreaInsets();
   return (
-    <Tabs screenOptions={tabScreenOptions(isTablet)}>
+    <Tabs screenOptions={tabScreenOptions(isTablet, insets.bottom)}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
       <Tabs.Screen
         name="attendance"

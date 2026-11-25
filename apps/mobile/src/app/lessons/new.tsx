@@ -18,6 +18,7 @@ export default function NewLessonScreen() {
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [topics, setTopics] = useState('');
+  const [tasks, setTasks] = useState('');
 
   const today = toIsoDate(new Date());
   const canSave = title.trim().length >= 2 && summary.trim().length >= 2;
@@ -33,6 +34,11 @@ export default function NewLessonScreen() {
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
+        tasks: tasks
+          .split('\n')
+          .map((t) => t.trim())
+          .filter((t) => t.length >= 2)
+          .slice(0, 12),
       },
       {
         onSuccess: (lesson) =>
@@ -49,7 +55,7 @@ export default function NewLessonScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Screen scroll style={{ gap: spacing.lg }} edges={['top', 'left', 'right', 'bottom']}>
-        <ScreenHeader back overline="New class" title="Today's work" />
+        <ScreenHeader back title="Post Today's Work" />
         <SegmentedControl
           options={[
             { value: 'today', label: 'Today' },
@@ -66,7 +72,7 @@ export default function NewLessonScreen() {
         />
         <TextField
           label="Short summary"
-          placeholder="Aaj class mein kya kiya, ek line mein"
+          placeholder="What the class did today, in one line"
           value={summary}
           onChangeText={setSummary}
         />
@@ -80,9 +86,17 @@ export default function NewLessonScreen() {
         <TextField
           label="Topics (optional)"
           placeholder="Arduino, Sensors"
-          hint="Comma se alag karo"
+          hint="Separate topics with commas"
           value={topics}
           onChangeText={setTopics}
+        />
+        <TextField
+          label="Tasks for students (optional)"
+          placeholder={'Watch the class recording\nFinish the wiring\nUpload a photo of your build'}
+          hint="One task per line. Students tick them off on their Home screen."
+          multiline
+          value={tasks}
+          onChangeText={setTasks}
         />
         <View style={{ gap: spacing.sm }}>
           <Button

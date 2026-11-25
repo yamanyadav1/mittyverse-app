@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
@@ -19,17 +20,11 @@ export default function WelcomeScreen() {
     <View style={styles.root}>
       <StatusBar style="light" />
       <Image source={HERO} style={StyleSheet.absoluteFill} contentFit="cover" />
-      {/* Layered washes stand in for a gradient: light at the top, deep at the bottom. */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(42,20,82,0.62)' }]} />
-      {[0.7, 0.55, 0.4, 0.28].map((h) => (
-        <View
-          key={h}
-          style={[
-            styles.bottomWash,
-            { height: `${h * 100}%`, backgroundColor: 'rgba(30,12,60,0.2)' },
-          ]}
-        />
-      ))}
+      <LinearGradient
+        colors={['rgba(42,20,82,0.35)', 'rgba(42,20,82,0.72)', 'rgba(24,10,48,0.97)']}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
+      />
 
       <SafeAreaView style={styles.safe}>
         <View style={styles.top}>
@@ -78,7 +73,6 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.primaryDark },
-  bottomWash: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   safe: { flex: 1, paddingHorizontal: 28, paddingBottom: 24 },
   top: { alignItems: 'center', paddingTop: 36 },
   body: { flex: 1, justifyContent: 'flex-end', gap: 14, width: '100%', alignSelf: 'center' },

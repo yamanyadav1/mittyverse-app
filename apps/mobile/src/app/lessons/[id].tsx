@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { attendanceChip } from '@/features/attendance/attendance.ui';
 import { useRole } from '@/features/auth';
+import { TaskChecklist } from '@/features/lessons/TaskChecklist';
 import { useLesson } from '@/features/lessons/lessons.api';
 import { VideoItem } from '@/features/videos/VideoItem';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -52,6 +53,16 @@ export default function LessonDetailScreen() {
 
       <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: spacing.xl }}>
         <View style={{ flex: 1, gap: spacing.md }}>
+          {lesson.tasks.length ? (
+            <>
+              <SectionHeader title="Tasks" />
+              <TaskChecklist
+                lessonId={lesson.id}
+                tasks={lesson.tasks}
+                mode={role === 'STUDENT' ? 'student' : 'mentor'}
+              />
+            </>
+          ) : null}
           <SectionHeader title="What we did" />
           <AppText>{lesson.content ?? lesson.summary}</AppText>
           {lesson.topics.length ? (
@@ -66,7 +77,7 @@ export default function LessonDetailScreen() {
         <View style={{ flex: isTablet ? 1.2 : undefined, gap: spacing.md }}>
           <SectionHeader
             title={`Videos (${lesson.videos.length})`}
-            actionLabel={role === 'MENTOR' ? '+ Add' : undefined}
+            actionLabel={role === 'MENTOR' ? 'Add' : undefined}
             onAction={addVideo}
           />
           {lesson.videos.length ? (
@@ -79,7 +90,7 @@ export default function LessonDetailScreen() {
               onPress={addVideo}
             />
           ) : (
-            <AppText muted>Is class ki koi video abhi nahi hai.</AppText>
+            <AppText muted>No videos for this class yet.</AppText>
           )}
         </View>
       </View>

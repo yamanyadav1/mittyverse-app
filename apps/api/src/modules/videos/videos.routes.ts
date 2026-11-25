@@ -2,7 +2,8 @@ import type { Request, Response } from 'express';
 import { Router } from 'express';
 
 import { authenticate, authorize } from '../../middlewares/authenticate.ts';
-import { publicUrl, uploadVideo } from '../../middlewares/upload.ts';
+import { storeUpload } from '../../lib/storage.ts';
+import { uploadVideo } from '../../middlewares/upload.ts';
 import { validate } from '../../middlewares/validate.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { created, currentUser, ok, validated } from '../../utils/http.ts';
@@ -17,13 +18,13 @@ import { videosService } from './videos.service.ts';
 
 const controller = {
   async list(req: Request, res: Response) {
-    ok(res, await videosService.list(validated<ListVideosQuery>(req, 'query')));
+    ok(res, await videosService.list(currentUser(req), validated<ListVideosQuery>(req, 'query')));
   },
   async create(req: Request, res: Response) {
     const input = validated<CreateVideoInput>(req, 'body');
-    const url = req.file ? publicUrl(req.file) : input.url;
-    if (!url) throw ApiError.badRequest('Upload a video file or provide a video URL');
-    created(res, await videosService.create(currentUser(req).sub, url, input));
+    const stored = req.file ? await storeUpload(req.file) : input.url ? { url: input.url } : null;
+    if (!stored) throw ApiError.badRequest('Upload a video file or provide a video URL');
+    created(res, await videosService.create(currentUser(req).sub, stored, input));
   },
   async remove(req: Request, res: Response) {
     await videosService.remove(currentUser(req).sub, validated<{ id: string }>(req, 'params').id);

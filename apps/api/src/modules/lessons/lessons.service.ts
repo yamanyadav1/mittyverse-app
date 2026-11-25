@@ -28,45 +28,123 @@ async function withMyAttendance<T extends { date: Date }>(viewer: TokenPayload, 
   return lessons.map((l) => ({ ...l, myAttendance: byDay.get(l.date.toISOString()) ?? null }));
 }
 
-const listInclude = {
-  mentor: { select: userSummarySelect },
-  batch: { select: { id: true, name: true } },
-  _count: { select: { videos: true } },
-} satisfies Prisma.LessonInclude;
+/** Lesson fields shared by the list and detail views, incl. tasks with the viewer's ticks. */
+function lessonInclude(viewer: TokenPayload) {
+  return {
+    mentor: { select: userSummarySelect },
+    batch: { select: { id: true, name: true } },
+    _count: { select: { videos: true } },
+    tasks: {
+      orderBy: { position: 'asc' },
+      select: {
+        id: true,
+        title: true,
+        completions: { where: { studentId: viewer.sub }, select: { studentId: true } },
+        _count: { select: { completions: true } },
+      },
+    },
+  } satisfies Prisma.LessonInclude;
+}
+
+type TaskRow = {
+  id: string;
+  title: string;
+  completions: { studentId: string }[];
+  _count: { completions: number };
+};
+
+/** Students get `done`; mentors also see how many students finished each task. */
+const shapeTasks = <T extends { tasks: TaskRow[] }>(lesson: T) => ({
+  ...lesson,
+  tasks: lesson.tasks.map((t) => ({
+    id: t.id,
+    title: t.title,
+    done: t.completions.length > 0,
+    doneCount: t._count.completions,
+  })),
+});
 
 export const lessonsService = {
   async list(viewer: TokenPayload, { batchId, ...page }: ListLessonsQuery) {
     const rows = await prisma.lesson.findMany({
       where: await visibilityFilter(viewer, batchId),
-      include: listInclude,
+      include: lessonInclude(viewer),
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       ...cursorArgs(page),
     });
     const { items, nextCursor } = paginate(rows, page.limit);
-    return { items: await withMyAttendance(viewer, items), nextCursor };
+    return { items: await withMyAttendance(viewer, items.map(shapeTasks)), nextCursor };
   },
 
   async getById(viewer: TokenPayload, id: string) {
     const lesson = await prisma.lesson.findFirst({
       where: { id, ...(await visibilityFilter(viewer)) },
-      include: { ...listInclude, videos: { orderBy: { createdAt: 'asc' } } },
+      include: { ...lessonInclude(viewer), videos: { orderBy: { createdAt: 'asc' } } },
     });
     if (!lesson) throw ApiError.notFound('Lesson');
-    const [withAttendance] = await withMyAttendance(viewer, [lesson]);
+    const [withAttendance] = await withMyAttendance(viewer, [shapeTasks(lesson)]);
     return withAttendance;
   },
 
-  create(mentorId: string, { date, ...data }: CreateLessonInput) {
-    return prisma.lesson.create({ data: { ...data, date: toDate(date), mentorId } });
+  create(mentorId: string, { date, tasks, ...data }: CreateLessonInput) {
+    return prisma.lesson.create({
+      data: {
+        ...data,
+        date: toDate(date),
+        mentorId,
+        tasks: { create: tasks.map((title, position) => ({ title, position })) },
+      },
+    });
   },
 
-  async update(mentorId: string, id: string, { date, ...data }: UpdateLessonInput) {
-    const { count } = await prisma.lesson.updateMany({
-      where: { id, mentorId },
-      data: { ...data, ...(date ? { date: toDate(date) } : {}) },
+  async update(mentorId: string, id: string, { date, tasks, ...data }: UpdateLessonInput) {
+    return prisma.$transaction(async (tx) => {
+      const { count } = await tx.lesson.updateMany({
+        where: { id, mentorId },
+        data: { ...data, ...(date ? { date: toDate(date) } : {}) },
+      });
+      if (!count) throw ApiError.notFound('Lesson');
+      if (tasks) {
+        // Keep students' ticks on tasks whose title did not change; replace the rest.
+        const existing = await tx.lessonTask.findMany({ where: { lessonId: id } });
+        const keep = existing.filter((t) => tasks.includes(t.title));
+        const keepTitles = new Set(keep.map((t) => t.title));
+        await tx.lessonTask.deleteMany({
+          where: { lessonId: id, id: { notIn: keep.map((t) => t.id) } },
+        });
+        await tx.lessonTask.createMany({
+          data: tasks
+            .map((title, position) => ({ lessonId: id, title, position }))
+            .filter((t) => !keepTitles.has(t.title)),
+        });
+        for (const t of keep) {
+          await tx.lessonTask.update({
+            where: { id: t.id },
+            data: { position: tasks.indexOf(t.title) },
+          });
+        }
+      }
+      return tx.lesson.findUniqueOrThrow({ where: { id } });
     });
-    if (!count) throw ApiError.notFound('Lesson');
-    return prisma.lesson.findUniqueOrThrow({ where: { id } });
+  },
+
+  /** A student ticks or unticks a task on a lesson they are allowed to see. */
+  async setTaskDone(viewer: TokenPayload, taskId: string, done: boolean) {
+    const task = await prisma.lessonTask.findFirst({
+      where: { id: taskId, lesson: await visibilityFilter(viewer) },
+      select: { id: true },
+    });
+    if (!task) throw ApiError.notFound('Task');
+    if (done) {
+      await prisma.taskCompletion.upsert({
+        where: { taskId_studentId: { taskId, studentId: viewer.sub } },
+        create: { taskId, studentId: viewer.sub },
+        update: {},
+      });
+    } else {
+      await prisma.taskCompletion.deleteMany({ where: { taskId, studentId: viewer.sub } });
+    }
+    return { taskId, done };
   },
 
   async remove(mentorId: string, id: string) {

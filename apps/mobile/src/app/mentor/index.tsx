@@ -181,7 +181,7 @@ function Dashboard() {
             icon="layers-outline"
             title="Batches"
             hint="Manage & add students"
-            onPress={() => router.push('/mentor/students')}
+            onPress={() => router.push('/batches')}
           />
         </View>
       </View>
@@ -236,7 +236,7 @@ function Dashboard() {
             ))}
           </View>
         ) : (
-          <AppText muted>Aaj abhi tak kisi student ne kuch upload nahi kiya.</AppText>
+          <AppText muted>No student uploads yet today.</AppText>
         )}
       </View>
     </View>

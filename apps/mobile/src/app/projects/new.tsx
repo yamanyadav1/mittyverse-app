@@ -71,7 +71,7 @@ export default function NewProjectScreen() {
           />
         }
       >
-        <ScreenHeader back overline="Portfolio" title="New project" />
+        <ScreenHeader back title="New Project" />
         <Pressable
           onPress={async () => setCover((await pickMedia('images')) ?? cover)}
           accessibilityRole="button"
@@ -107,7 +107,7 @@ export default function NewProjectScreen() {
         <TextField
           label="Tech used"
           placeholder="Arduino, Python, 3D Printing"
-          hint="Comma se alag karo"
+          hint="Separate with commas"
           value={tech}
           onChangeText={setTech}
         />

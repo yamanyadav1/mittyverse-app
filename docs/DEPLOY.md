@@ -1,0 +1,61 @@
+# Deploying the Mittyverse API (free tier)
+
+The API runs on **Render** (free web service), the database on **Neon** (free Postgres),
+photos and videos on **Cloudinary** (free, 25 GB), and **cron-job.org** pings the API every
+10 minutes so Render's free server never goes to sleep.
+
+| Service       | What it does                         | Cost |
+| ------------- | ------------------------------------ | ---- |
+| Render        | Runs `apps/api` from this repo       | Free |
+| Neon          | PostgreSQL database                  | Free |
+| Cloudinary    | Stores uploaded photos and videos    | Free |
+| cron-job.org  | Keeps the API awake (ping /health)   | Free |
+
+## 1. Neon (database)
+
+1. Sign up at https://neon.tech and create a project (region: Singapore).
+2. On the dashboard, open **Connect**, turn **Connection pooling off**, and copy the
+   connection string. It looks like
+   `postgresql://user:password@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
+
+## 2. Cloudinary (photos and videos)
+
+1. Sign up at https://cloudinary.com.
+2. Dashboard → **API Keys** → copy the **API environment variable**
+   (`cloudinary://<key>:<secret>@<cloud_name>`).
+
+## 3. Render (API server)
+
+1. Sign up at https://render.com with GitHub and allow access to `mittyverse-app`.
+2. **New → Blueprint**, pick the repo. Render reads `render.yaml`.
+3. Fill in the four values it asks for:
+   - `DATABASE_URL`: the Neon string from step 1
+   - `CLOUDINARY_URL`: the Cloudinary variable from step 2
+   - `MENTOR_INVITE_CODE`: any code mentors will use to sign up
+   - `PUBLIC_BASE_URL`: `https://mittyverse-api.onrender.com` (your service URL)
+4. Deploy. Database tables are created automatically on start (`prisma migrate deploy`).
+5. Check `https://<your-service>.onrender.com/api/v1/health` returns `"status":"ok"`.
+
+## 4. cron-job.org (keep it awake)
+
+1. Sign up at https://cron-job.org.
+2. Create a cron job: URL `https://<your-service>.onrender.com/api/v1/health`,
+   every **10 minutes**.
+
+## 5. Point the app at the server
+
+Build the APK with the server address baked in:
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_API_URL=https://<your-service>.onrender.com/api/v1 npx expo run:android --variant release
+```
+
+Already-installed apps can switch without a new build: **Login → Server Settings**.
+
+## Notes
+
+- Free Render services get 750 hours a month, enough for one service running 24x7.
+- Every push to `main` redeploys automatically.
+- Move to a paid plan (Render Starter, Neon Launch) when you need more capacity; no code
+  changes are needed.

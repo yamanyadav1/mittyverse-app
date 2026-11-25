@@ -16,7 +16,13 @@ const createBatchSchema = z.object({
 export const batchesRoutes = Router()
   .use(authenticate)
   .get('/', async (_req: Request, res: Response) => {
-    ok(res, await prisma.batch.findMany({ orderBy: { createdAt: 'desc' } }));
+    ok(
+      res,
+      await prisma.batch.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { students: true } } },
+      }),
+    );
   })
   .post(
     '/',

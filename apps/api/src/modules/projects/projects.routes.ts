@@ -2,7 +2,8 @@ import type { Request, Response } from 'express';
 import { Router } from 'express';
 
 import { authenticate } from '../../middlewares/authenticate.ts';
-import { publicUrl, uploadImage } from '../../middlewares/upload.ts';
+import { storeUpload } from '../../lib/storage.ts';
+import { uploadImage } from '../../middlewares/upload.ts';
 import { validate } from '../../middlewares/validate.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { created, currentUser, ok, validated } from '../../utils/http.ts';
@@ -33,7 +34,10 @@ const controller = {
   async uploadCover(req: Request, res: Response) {
     if (!req.file) throw ApiError.badRequest('Image file is required (field "file")');
     const { id } = validated<{ id: string }>(req, 'params');
-    ok(res, await projectsService.setCover(currentUser(req).sub, id, publicUrl(req.file)));
+    ok(
+      res,
+      await projectsService.setCover(currentUser(req).sub, id, (await storeUpload(req.file)).url),
+    );
   },
   async remove(req: Request, res: Response) {
     await projectsService.remove(currentUser(req).sub, validated<{ id: string }>(req, 'params').id);

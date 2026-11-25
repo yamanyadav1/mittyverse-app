@@ -71,7 +71,7 @@ export default function EditProfileScreen() {
         <TextField label="About" multiline value={form.bio} onChangeText={set('bio')} />
         <TextField
           label="Skills"
-          hint="Comma se alag karo"
+          hint="Separate with commas"
           value={form.skills}
           onChangeText={set('skills')}
         />

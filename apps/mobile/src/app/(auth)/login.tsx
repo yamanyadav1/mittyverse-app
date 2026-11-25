@@ -70,7 +70,7 @@ export default function LoginScreen() {
             onPress={() =>
               Alert.alert(
                 'Forgot password?',
-                'Apne mentor ya Mittyverse office se password reset karwa lo.',
+                'Please contact your mentor or the Mittyverse office to reset your password.',
               )
             }
           >

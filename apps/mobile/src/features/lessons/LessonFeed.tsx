@@ -46,8 +46,8 @@ export function LessonFeed({ header, showAttendance, emptyAction }: LessonFeedPr
       ) : (
         <EmptyState
           icon="sunny-outline"
-          title="Aaj ka kaam abhi nahi aaya"
-          message="Mentor class ke baad yahan update karenge."
+          title="Nothing posted yet"
+          message="Post today's work so students can follow along."
           actionLabel={emptyAction?.label}
           onAction={emptyAction?.onPress}
         />

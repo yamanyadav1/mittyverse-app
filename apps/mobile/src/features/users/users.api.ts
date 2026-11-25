@@ -68,6 +68,14 @@ export function useBatches() {
   return useQuery({ queryKey: ['batches'], queryFn: () => api.get<Batch[]>('/batches') });
 }
 
+export function useCreateBatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api.post<Batch>('/batches', { name }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['batches'] }),
+  });
+}
+
 export function useSetStudentBatch(studentId: string) {
   const qc = useQueryClient();
   return useMutation({

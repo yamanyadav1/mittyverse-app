@@ -63,8 +63,8 @@ export default function StudentGallery() {
         ) : (
           <EmptyState
             icon="images-outline"
-            title="Abhi kuch nahi"
-            message="Apne kaam ki photo ya video daalo, ek tap mein."
+            title="No uploads yet"
+            message="Share photos and videos of your work with your mentors."
             actionLabel="Upload"
             onAction={onAdd}
           />

@@ -90,6 +90,7 @@ model User {
   projects         Project[]
   videos           Video[]
   lessons          Lesson[]
+  taskCompletions  TaskCompletion[]
 
   @@index([role])
   @@index([batchId])
@@ -197,10 +198,36 @@ model Lesson {
   batchId   String?
   batch     Batch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
   videos    Video[]
+  tasks     LessonTask[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([batchId, date])
+}
+
+/// A checklist item a mentor attaches to a lesson ("Watch the recording", "Finish the wiring").
+model LessonTask {
+  id          String           @id @default(cuid())
+  lessonId    String
+  lesson      Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title       String
+  position    Int              @default(0)
+  completions TaskCompletion[]
+  createdAt   DateTime         @default(now())
+
+  @@index([lessonId, position])
+}
+
+/// A student ticking off a lesson task.
+model TaskCompletion {
+  taskId      String
+  task        LessonTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  completedAt DateTime   @default(now())
+
+  @@id([taskId, studentId])
+  @@index([studentId])
 }
 
 /// Makerspace closed days, shown on the attendance calendar.

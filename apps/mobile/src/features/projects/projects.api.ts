@@ -26,12 +26,12 @@ export function useCreateProject() {
 
 export const VISIBILITY_OPTIONS: { value: Visibility; label: string }[] = [
   { value: 'PUBLIC', label: 'Public' },
-  { value: 'MENTORS', label: 'My mentors' },
+  { value: 'MENTORS', label: 'My Mentors' },
   { value: 'PRIVATE', label: 'Only me' },
 ];
 
 export const VISIBILITY_META = {
-  PUBLIC: { icon: 'earth-outline', label: 'Public', hint: 'App mein sab dekh sakte hain' },
-  MENTORS: { icon: 'people-outline', label: 'My mentors', hint: 'Sirf aap aur aapke mentors' },
-  PRIVATE: { icon: 'lock-closed-outline', label: 'Only me', hint: 'Sirf aap dekh sakte ho' },
+  PUBLIC: { icon: 'earth-outline', label: 'Public', hint: 'Visible to everyone in the app' },
+  MENTORS: { icon: 'people-outline', label: 'My Mentors', hint: 'Only you and your mentors' },
+  PRIVATE: { icon: 'lock-closed-outline', label: 'Only me', hint: 'Only you can see this' },
 } as const;

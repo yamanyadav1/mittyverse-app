@@ -8,9 +8,12 @@ import { idParam } from '../users/users.schema.ts';
 import {
   createLessonSchema,
   listLessonsQuery,
+  setTaskDoneSchema,
+  taskParam,
   updateLessonSchema,
   type CreateLessonInput,
   type ListLessonsQuery,
+  type SetTaskDoneInput,
   type UpdateLessonInput,
 } from './lessons.schema.ts';
 import { lessonsService } from './lessons.service.ts';
@@ -32,6 +35,11 @@ const controller = {
     const input = validated<UpdateLessonInput>(req, 'body');
     ok(res, await lessonsService.update(currentUser(req).sub, id, input));
   },
+  async setTaskDone(req: Request, res: Response) {
+    const { taskId } = validated<{ taskId: string }>(req, 'params');
+    const { done } = validated<SetTaskDoneInput>(req, 'body');
+    ok(res, await lessonsService.setTaskDone(currentUser(req), taskId, done));
+  },
   async remove(req: Request, res: Response) {
     await lessonsService.remove(currentUser(req).sub, validated<{ id: string }>(req, 'params').id);
     res.status(204).end();
@@ -43,6 +51,12 @@ const staff = authorize('MENTOR', 'ADMIN');
 export const lessonsRoutes = Router()
   .use(authenticate)
   .get('/', validate({ query: listLessonsQuery }), controller.list)
+  .put(
+    '/tasks/:taskId/done',
+    authorize('STUDENT'),
+    validate({ params: taskParam, body: setTaskDoneSchema }),
+    controller.setTaskDone,
+  )
   .get('/:id', validate({ params: idParam }), controller.get)
   .post('/', staff, validate({ body: createLessonSchema }), controller.create)
   .patch('/:id', staff, validate({ params: idParam, body: updateLessonSchema }), controller.update)
