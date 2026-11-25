@@ -17,8 +17,8 @@ import {
 } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
 import { useMyFees } from '@/features/fees/fees.api';
-import { LessonRow, isToday } from '@/features/lessons/LessonCard';
-import { TaskChecklist } from '@/features/lessons/TaskChecklist';
+import { isToday } from '@/features/lessons/LessonCard';
+import { SessionCard } from '@/features/lessons/SessionCard';
 import { useLessons } from '@/features/lessons/lessons.api';
 import { VideoCard } from '@/features/videos/VideoCard';
 import { useVideos } from '@/features/videos/videos.api';
@@ -111,45 +111,19 @@ function HeroBanner() {
   );
 }
 
-/** Today's checklist from the newest class posted today. */
-function TodaysWork({ lessons }: { lessons: Lesson[] }) {
-  const { colors, spacing, radius } = useAppTheme();
-  const today = lessons.find((l) => isToday(l.date));
-  const open = (id: string) => router.push({ pathname: '/lessons/[id]', params: { id } });
+/** Session number counted from the first class (oldest = Session 1). */
+const sessionNumber = (all: Lesson[], lesson: Lesson) => all.length - all.indexOf(lesson);
 
+function TodaysWork({ lessons }: { lessons: Lesson[] }) {
+  const { spacing } = useAppTheme();
+  const today = lessons.filter((l) => isToday(l.date));
   return (
     <View style={{ gap: spacing.sm }}>
-      <SectionHeader
-        title="Today's Work"
-        actionLabel={today ? 'View All' : undefined}
-        onAction={today ? () => open(today.id) : undefined}
-      />
-      {today ? (
-        <View
-          style={[
-            styles.card,
-            { borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md },
-          ]}
-        >
-          <Pressable onPress={() => open(today.id)} accessibilityRole="button">
-            <AppText variant="caption" color={colors.primary} style={{ fontWeight: '700' }}>
-              {today.topics[0] ?? 'Class'} · {today._count.videos} video
-              {today._count.videos === 1 ? '' : 's'}
-            </AppText>
-            <AppText variant="label" style={{ fontSize: 16, marginTop: 2 }}>
-              {today.title}
-            </AppText>
-          </Pressable>
-          {today.tasks.length ? (
-            <View style={{ marginTop: spacing.sm }}>
-              <TaskChecklist lessonId={today.id} tasks={today.tasks} mode="student" />
-            </View>
-          ) : (
-            <AppText muted style={{ marginTop: spacing.xs }}>
-              {today.summary}
-            </AppText>
-          )}
-        </View>
+      <SectionHeader title="Today's Work" />
+      {today.length ? (
+        today.map((l) => (
+          <SessionCard key={l.id} lesson={l} number={sessionNumber(lessons, l)} defaultOpen />
+        ))
       ) : (
         <EmptyState
           icon="sunny-outline"
@@ -157,6 +131,26 @@ function TodaysWork({ lessons }: { lessons: Lesson[] }) {
           message="Your mentor will share today's work after class."
         />
       )}
+    </View>
+  );
+}
+
+function PreviousSessions({ lessons }: { lessons: Lesson[] }) {
+  const { spacing } = useAppTheme();
+  const [showAll, setShowAll] = useState(false);
+  const earlier = lessons.filter((l) => !isToday(l.date));
+  if (!earlier.length) return null;
+  const visible = showAll ? earlier : earlier.slice(0, 4);
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <SectionHeader
+        title="Previous Sessions"
+        actionLabel={earlier.length > 4 ? (showAll ? 'Show less' : 'View All') : undefined}
+        onAction={() => setShowAll((v) => !v)}
+      />
+      {visible.map((l) => (
+        <SessionCard key={l.id} lesson={l} number={sessionNumber(lessons, l)} />
+      ))}
     </View>
   );
 }
@@ -200,8 +194,6 @@ export default function StudentHome() {
     setRefreshing(false);
   };
 
-  const earlier = lessons.data?.filter((l) => !isToday(l.date)).slice(0, 4) ?? [];
-
   return (
     <Screen scroll onRefresh={onRefresh} refreshing={refreshing} style={{ gap: spacing.lg }}>
       <Header />
@@ -215,21 +207,13 @@ export default function StudentHome() {
         <TodaysWork lessons={lessons.data} />
       )}
       <MentorVideos />
-      {earlier.length ? (
-        <View style={{ gap: spacing.xs }}>
-          <SectionHeader title="Previous Classes" />
-          {earlier.map((l) => (
-            <LessonRow key={l.id} lesson={l} showAttendance />
-          ))}
-        </View>
-      ) : null}
+      {lessons.data ? <PreviousSessions lessons={lessons.data} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  card: { borderWidth: 1 },
   hero: { height: 190, overflow: 'hidden', justifyContent: 'flex-end' },
   heroMark: { position: 'absolute', top: 14, left: 16, width: 34, height: 28 },
   heroText: { padding: 18 },
