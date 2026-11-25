@@ -59,3 +59,19 @@ Already-installed apps can switch without a new build: **Login → Server Settin
 - Every push to `main` redeploys automatically.
 - Move to a paid plan (Render Starter, Neon Launch) when you need more capacity; no code
   changes are needed.
+
+## Shipping app changes (OTA updates)
+
+The app uses **EAS Update** (`expo-updates`). Installed apps download new JavaScript/design
+changes on launch and apply them the next time they open, with no reinstall.
+
+```bash
+cd apps/mobile
+npx eas-cli@latest update --channel production --environment production --platform android --message "What changed"
+```
+
+- The server address comes from the EAS `production` environment (`EXPO_PUBLIC_API_URL`).
+- OTA works only for JavaScript, screens, styles and images. Adding a native library or
+  changing `app.json` native settings needs a new APK: bump `version` in `app.json`
+  (the runtime version follows it) and build again.
+- Backend changes deploy on their own: push to `main` and Render redeploys.
