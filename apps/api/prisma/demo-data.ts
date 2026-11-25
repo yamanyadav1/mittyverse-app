@@ -4,12 +4,11 @@
  * projects, gallery uploads and a full profile for the main demo student.
  *
  * Safe to re-run: it first removes everything it created before (all users with
- * an @demo.mittyverse.com email and the demo batch), then recreates it with
+ * an @mitty.in email and the demo batch), then recreates it with
  * dates relative to today, so "today's class" is always today.
  *
  * Run: DATABASE_URL=... npx tsx prisma/demo-data.ts
- * Logins (password Demo@1234): aarav@demo.mittyverse.com (student),
- *                               arjun@demo.mittyverse.com (mentor)
+ * Logins (password Demo@1234): yaman@mitty.in (student), mentor@mitty.in (mentor)
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
@@ -21,7 +20,9 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
 });
 
-const DOMAIN = '@demo.mittyverse.com';
+const DOMAIN = '@mitty.in';
+/** Older demo runs used this domain; still cleaned up. */
+const OLD_DOMAIN = '@demo.mittyverse.com';
 const PASSWORD = 'Demo@1234';
 const BATCH = 'Innovators - Robotics B1';
 const IMG = (name: string) => `https://www.mittyverse.com/images/program/${name}.jpg`;
@@ -46,9 +47,9 @@ const rand = (s: string) => {
 // ---- People ----------------------------------------------------------------
 const MENTORS = [
   {
-    key: 'arjun',
-    name: 'Arjun Mehta',
-    headline: 'Robotics & Embedded Systems Mentor @ Mittyverse',
+    key: 'mentor',
+    name: 'Yaman Yadav',
+    headline: 'Robotics & AI Mentor @ Mittyverse',
     bio: 'Engineer turned educator. I help young makers build robots, drones and smart devices from scratch, one sensor at a time.',
     skills: ['Robotics', 'Arduino', 'Embedded C', 'Drones', 'PCB Design'],
   },
@@ -62,7 +63,7 @@ const MENTORS = [
 ];
 
 const STUDENTS = [
-  { key: 'aarav', name: 'Aarav Sharma', grade: 'Class 10' },
+  { key: 'yaman', name: 'Yaman Yadav', grade: 'Class 10' },
   { key: 'ananya', name: 'Ananya Gupta', grade: 'Class 9' },
   { key: 'kabir', name: 'Kabir Singh', grade: 'Class 11' },
   { key: 'ishita', name: 'Ishita Verma', grade: 'Class 8' },
@@ -75,7 +76,7 @@ const STUDENTS = [
 // ---- Sessions (newest first; `ago` = days before today) --------------------
 type Session = {
   ago: number;
-  mentor: 'arjun' | 'priya';
+  mentor: 'mentor' | 'priya';
   title: string;
   summary: string;
   content: string;
@@ -87,7 +88,7 @@ type Session = {
 const SESSIONS: Session[] = [
   {
     ago: 0,
-    mentor: 'arjun',
+    mentor: 'mentor',
     title: 'Robotics - Line Following Robot',
     summary: 'Assembled the chassis, wired IR sensors and tested the first line-following code.',
     content:
@@ -110,7 +111,7 @@ const SESSIONS: Session[] = [
   },
   {
     ago: 1,
-    mentor: 'arjun',
+    mentor: 'mentor',
     title: 'Ultrasonic Sensors & Obstacle Detection',
     summary: 'Measured distance with the HC-SR04 and made an LED alarm for close objects.',
     content:
@@ -124,7 +125,7 @@ const SESSIONS: Session[] = [
   },
   {
     ago: 2,
-    mentor: 'arjun',
+    mentor: 'mentor',
     title: 'Drones - Basics & Flight Control',
     summary: 'How drones create lift and use pitch, roll and yaw to move.',
     content:
@@ -181,7 +182,7 @@ const SESSIONS: Session[] = [
   },
   {
     ago: 9,
-    mentor: 'arjun',
+    mentor: 'mentor',
     title: 'Intro to Arduino',
     summary: 'Blinked our first LEDs and learnt how a breadboard works.',
     content:
@@ -194,7 +195,7 @@ const SESSIONS: Session[] = [
   },
   {
     ago: 11,
-    mentor: 'arjun',
+    mentor: 'mentor',
     title: 'Electronics - Sensors & Circuits',
     summary: 'Voltage, current and resistance, measured with a multimeter.',
     content:
@@ -217,9 +218,10 @@ const SESSIONS: Session[] = [
 ];
 
 async function wipe() {
+  const demo = { OR: [{ email: { endsWith: DOMAIN } }, { email: { endsWith: OLD_DOMAIN } }] };
   // Students first: their attendance rows reference demo mentors (markedBy).
-  await prisma.user.deleteMany({ where: { email: { endsWith: DOMAIN }, role: 'STUDENT' } });
-  await prisma.user.deleteMany({ where: { email: { endsWith: DOMAIN } } });
+  await prisma.user.deleteMany({ where: { ...demo, role: 'STUDENT' } });
+  await prisma.user.deleteMany({ where: demo });
   await prisma.batch.deleteMany({ where: { name: BATCH } });
 }
 
@@ -244,7 +246,7 @@ async function main() {
         location: 'Gurugram, Haryana, India',
         experiences: {
           create: {
-            title: m.key === 'arjun' ? 'Robotics Mentor' : 'AI & Coding Mentor',
+            title: m.key === 'mentor' ? 'Robotics Mentor' : 'AI & Coding Mentor',
             company: 'Mittyverse',
             employmentType: 'Full-time',
             location: 'Gurugram, Haryana, India',
@@ -282,7 +284,7 @@ async function main() {
 
   // Main demo student: a full, polished profile.
   await prisma.user.update({
-    where: { id: students.aarav },
+    where: { id: students.yaman },
     data: {
       headline: 'Young Maker | Robotics & AI Enthusiast @ Mittyverse',
       bio: 'Class 10 student who loves turning ideas into working robots. At Mittyverse I build line followers, drones and IoT gadgets, and I am learning how AI can make them smarter. Currently working on a self-balancing robot and a smart plant-watering system.',
@@ -466,7 +468,7 @@ async function main() {
     for (const st of STUDENTS) {
       const r = rand(`${st.key}-${l.ago}`);
       const status =
-        st.key === 'aarav'
+        st.key === 'yaman'
           ? l.ago === 11
             ? 'LATE'
             : 'PRESENT'
@@ -486,15 +488,15 @@ async function main() {
     }
   }
 
-  // Task ticks: everyone finished older tasks; Aarav has 3/4 done today.
+  // Task ticks: everyone finished older tasks; Yaman has 3/4 done today.
   for (const l of lessonIds) {
     for (const st of STUDENTS) {
       const taskIds =
         l.ago === 0
-          ? st.key === 'aarav'
+          ? st.key === 'yaman'
             ? l.tasks.slice(0, 3)
             : l.tasks.slice(0, Math.floor(rand(`${st.key}-today`) * 3))
-          : l.tasks.filter((_, i) => rand(`${st.key}-${l.ago}-${i}`) < 0.85 || st.key === 'aarav');
+          : l.tasks.filter((_, i) => rand(`${st.key}-${l.ago}-${i}`) < 0.85 || st.key === 'yaman');
       if (taskIds.length)
         await prisma.taskCompletion.createMany({
           data: taskIds.map((taskId) => ({ taskId, studentId: students[st.key]! })),
@@ -526,14 +528,14 @@ async function main() {
     });
   }
 
-  // Gallery: Aarav's work, plus a few uploads today for the mentor dashboard.
+  // Gallery: Yaman's work, plus a few uploads today for the mentor dashboard.
   const gallery = [
-    ['aarav', 'robotics-pro', 'My line follower on the practice track', 0],
-    ['aarav', 'dron', 'First hover of the mini quadcopter', 2],
-    ['aarav', '3d-printing', 'Keychain fresh off the printer', 4],
-    ['aarav', 'iot', 'Plant watering prototype', 6],
-    ['aarav', 'ai-ml', 'Training my rock-paper-scissors model', 7],
-    ['aarav', 'explorer', 'Traffic-light circuit', 9],
+    ['yaman', 'robotics-pro', 'My line follower on the practice track', 0],
+    ['yaman', 'dron', 'First hover of the mini quadcopter', 2],
+    ['yaman', '3d-printing', 'Keychain fresh off the printer', 4],
+    ['yaman', 'iot', 'Plant watering prototype', 6],
+    ['yaman', 'ai-ml', 'Training my rock-paper-scissors model', 7],
+    ['yaman', 'explorer', 'Traffic-light circuit', 9],
     ['kabir', 'innovator', 'Chassis assembled!', 0],
     ['ananya', 'design-thinking', 'IR sensors calibrated', 0],
     ['vihaan', 'creator1', 'Final build of the line follower', 0],
@@ -556,7 +558,7 @@ async function main() {
     `Demo data ready: ${STUDENTS.length} students, ${MENTORS.length} mentors, ${SESSIONS.length} sessions in "${BATCH}".`,
   );
   console.log(
-    `Student login: aarav${DOMAIN} · Mentor login: arjun${DOMAIN} · Password: ${PASSWORD}`,
+    `Student login: yaman${DOMAIN} · Mentor login: mentor${DOMAIN} · Password: ${PASSWORD}`,
   );
 }
 
