@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Chip } from '@/components/ui';
+import { useRole } from '@/features/auth';
 import { openVideo } from '@/features/videos/VideoCard';
 import { isExternalVideo } from '@/features/videos/videos.api';
 import { useAppTheme } from '@/theme';
@@ -11,11 +12,24 @@ import type { Lesson } from '@/types/models';
 import { formatDate } from '@/utils/format';
 
 import { TaskChecklist } from './TaskChecklist';
+import { classState } from './classTime';
 import { useLesson } from './lessons.api';
 
 type Status = { label: string; color: string; done: boolean };
 
 /** "Completed 🎉" once every task is ticked; otherwise progress or attendance. */
+/** Mentors: where the class is in time (Live / Upcoming / Completed / Posted). */
+function mentorStatusOf(
+  lesson: Lesson,
+  colors: { success: string; danger: string; primary: string; textMuted: string },
+) {
+  const state = classState(lesson);
+  if (state.kind === 'live') return { label: 'Live now', color: colors.danger, done: false };
+  if (state.kind === 'upcoming') return { label: 'Upcoming', color: colors.primary, done: false };
+  if (state.kind === 'ended') return { label: 'Completed', color: colors.success, done: true };
+  return { label: 'Posted', color: colors.textMuted, done: true };
+}
+
 function statusOf(lesson: Lesson, colors: { success: string; warning: string; textMuted: string }) {
   const total = lesson.tasks.length;
   const done = lesson.tasks.filter((t) => t.done).length;
@@ -82,7 +96,8 @@ interface SessionCardProps {
 export function SessionCard({ lesson, number, defaultOpen = false }: SessionCardProps) {
   const { colors, spacing, radius } = useAppTheme();
   const [open, setOpen] = useState(defaultOpen);
-  const status: Status = statusOf(lesson, colors);
+  const isMentor = useRole() === 'MENTOR';
+  const status: Status = isMentor ? mentorStatusOf(lesson, colors) : statusOf(lesson, colors);
   const total = lesson.tasks.length;
   const done = lesson.tasks.filter((t) => t.done).length;
 
@@ -121,7 +136,11 @@ export function SessionCard({ lesson, number, defaultOpen = false }: SessionCard
         <View style={[styles.row, { gap: spacing.sm, flexWrap: 'wrap', marginTop: 2 }]}>
           <View style={[styles.pill, { borderColor: colors.border, borderRadius: radius.sm }]}>
             <AppText variant="caption">
-              {total ? `Tasks: ${done}/${total} done` : 'Tasks: none'}
+              {isMentor
+                ? `${total} task${total === 1 ? '' : 's'} · ${lesson._count.videos} video${lesson._count.videos === 1 ? '' : 's'}`
+                : total
+                  ? `Tasks: ${done}/${total} done`
+                  : 'Tasks: none'}
             </AppText>
           </View>
           <AppText variant="label" color={status.color}>
@@ -141,7 +160,11 @@ export function SessionCard({ lesson, number, defaultOpen = false }: SessionCard
             </View>
           ) : null}
           {total ? (
-            <TaskChecklist lessonId={lesson.id} tasks={lesson.tasks} mode="student" />
+            <TaskChecklist
+              lessonId={lesson.id}
+              tasks={lesson.tasks}
+              mode={isMentor ? 'mentor' : 'student'}
+            />
           ) : null}
           {lesson._count.videos ? <SessionVideos lessonId={lesson.id} /> : null}
           <Pressable

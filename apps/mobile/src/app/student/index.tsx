@@ -1,116 +1,29 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, EmptyState, ErrorView, LoadingView, Logo, Screen } from '@/components/ui';
-import { useAuthStore } from '@/features/auth';
+import { AppText, EmptyState, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { useMyFees } from '@/features/fees/fees.api';
-import { isToday } from '@/features/lessons/LessonCard';
 import { TaskChecklist } from '@/features/lessons/TaskChecklist';
-import { classState, formatDuration, startClock } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useLessons } from '@/features/lessons/lessons.api';
-import { useHasNewActivity } from '@/features/notifications/activity';
+import {
+  ClassHero,
+  Greeting,
+  Heading,
+  RecentClasses,
+  TopBar,
+  openLesson,
+  pickFeatured,
+  useNow,
+} from '@/features/home/HomeParts';
 import { useResponsive } from '@/hooks/useResponsive';
-import { fonts, useAppTheme } from '@/theme';
+import { useAppTheme } from '@/theme';
 import type { Lesson } from '@/types/models';
-import { firstName, formatDate, formatMoney, greeting } from '@/utils/format';
-
-const MARK = require('../../../assets/brand/mark.png');
-
-const openLesson = (id: string) => router.push({ pathname: '/lessons/[id]', params: { id } });
-
-/** Re-render every minute so "Live Now" timings stay current. */
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return now;
-}
-
-function IconButton({
-  icon,
-  label,
-  onPress,
-  dot,
-}: {
-  icon: 'search-outline' | 'notifications-outline';
-  label: string;
-  onPress: () => void;
-  dot?: boolean;
-}) {
-  const { colors } = useAppTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
-    >
-      <Ionicons name={icon} size={25} color={colors.text} />
-      {dot ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
-    </Pressable>
-  );
-}
-
-function TopBar() {
-  const user = useAuthStore((s) => s.user);
-  const hasNew = useHasNewActivity();
-  return (
-    <View style={[styles.row, { gap: 4 }]}>
-      <View style={{ flex: 1, alignItems: 'flex-start' }}>
-        <Logo width={140} />
-      </View>
-      <IconButton icon="search-outline" label="Search" onPress={() => router.push('/search')} />
-      <IconButton
-        icon="notifications-outline"
-        label="Notifications"
-        dot={hasNew}
-        onPress={() => router.push('/notifications')}
-      />
-      <Pressable
-        onPress={() => router.push('/student/profile')}
-        accessibilityRole="button"
-        accessibilityLabel="My profile"
-        style={{ marginLeft: 6 }}
-      >
-        <Avatar name={user?.name} uri={user?.avatarUrl} size={44} />
-      </Pressable>
-    </View>
-  );
-}
-
-function Hello() {
-  const { colors } = useAppTheme();
-  const { isTablet } = useResponsive();
-  const user = useAuthStore((s) => s.user);
-  return (
-    <View style={styles.hello}>
-      <Image source={MARK} style={styles.helloMark} contentFit="contain" />
-      <AppText muted style={{ fontSize: 16 }}>
-        {greeting()}, {firstName(user?.name)} 👋
-      </AppText>
-      <AppText
-        style={{
-          fontFamily: fonts.display,
-          fontWeight: '700',
-          fontSize: isTablet ? 44 : 32,
-          lineHeight: isTablet ? 50 : 37,
-          color: colors.text,
-        }}
-      >
-        {"Let's Build\nSomething Great!"}
-      </AppText>
-    </View>
-  );
-}
+import { formatMoney } from '@/utils/format';
 
 function FeesDue() {
   const { colors, spacing, radius } = useAppTheme();
@@ -137,155 +50,6 @@ function FeesDue() {
       </AppText>
       <Ionicons name="chevron-forward" size={18} color={colors.warning} />
     </Pressable>
-  );
-}
-
-/** The class to feature: live now, else next today, else the latest one today. */
-function pickFeatured(lessons: Lesson[], now: Date) {
-  const today = lessons.filter((l) => isToday(l.date));
-  return (
-    today.find((l) => classState(l, now).kind === 'live') ??
-    today.find((l) => classState(l, now).kind === 'upcoming') ??
-    today[0] ??
-    null
-  );
-}
-
-function ClassHero({ lesson, now }: { lesson: Lesson; now: Date }) {
-  const { colors, spacing, radius } = useAppTheme();
-  const state = classState(lesson, now);
-  const pill =
-    state.kind === 'live'
-      ? { label: 'Live Now', color: colors.danger, icon: 'radio-outline' as const }
-      : state.kind === 'upcoming'
-        ? {
-            label: `Starts at ${startClock(lesson)}`,
-            color: colors.primary,
-            icon: 'time-outline' as const,
-          }
-        : { label: "Today's Class", color: colors.primary, icon: 'today-outline' as const };
-
-  return (
-    <Pressable
-      onPress={() => openLesson(lesson.id)}
-      accessibilityRole="button"
-      accessibilityLabel={`${pill.label}: ${lesson.title}`}
-      style={[styles.hero, { borderRadius: radius.lg + 4 }]}
-    >
-      <Image source={lessonCover(lesson)} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <LinearGradient
-        colors={['rgba(20,8,40,0.96)', 'rgba(20,8,40,0.75)', 'rgba(20,8,40,0.15)']}
-        locations={[0, 0.5, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={{ padding: spacing.md + 4, gap: 10, flex: 1 }}>
-        <View style={[styles.pill, { backgroundColor: '#fff' }]}>
-          <Ionicons name={pill.icon} size={14} color={pill.color} />
-          <AppText variant="caption" color={pill.color} style={{ fontWeight: '800' }}>
-            {pill.label}
-          </AppText>
-        </View>
-        <AppText variant="overline" color="rgba(255,255,255,0.8)">
-          {state.kind === 'live' ? 'Current class' : 'Class'}
-        </AppText>
-        <AppText
-          color="#fff"
-          numberOfLines={2}
-          style={{
-            fontFamily: fonts.display,
-            fontWeight: '700',
-            fontSize: 26,
-            lineHeight: 30,
-            maxWidth: '78%',
-          }}
-        >
-          {lesson.title}
-        </AppText>
-        <View style={[styles.row, { gap: 10 }]}>
-          <Avatar name={lesson.mentor.name} uri={lesson.mentor.avatarUrl} size={36} />
-          <View>
-            <AppText variant="caption" color="rgba(255,255,255,0.75)">
-              Mentor
-            </AppText>
-            <AppText variant="label" color="#fff">
-              {lesson.mentor.name}
-            </AppText>
-          </View>
-        </View>
-        <View style={{ flex: 1 }} />
-        {state.kind === 'live' ? (
-          <View style={{ gap: 6 }}>
-            <View style={[styles.row, { gap: 6 }]}>
-              <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
-              <AppText variant="caption" color="rgba(255,255,255,0.85)">
-                {formatDuration(state.elapsedMin)} elapsed · {formatDuration(state.remainingMin)}{' '}
-                remaining
-              </AppText>
-            </View>
-            <View style={[styles.row, { gap: 10 }]}>
-              <View style={[styles.track, { flex: 1 }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${state.progress * 100}%`, backgroundColor: '#8B5CF6' },
-                  ]}
-                />
-              </View>
-              <AppText variant="caption" color="#fff">
-                {Math.round(state.progress * 100)}%
-              </AppText>
-            </View>
-          </View>
-        ) : null}
-        <View style={styles.openBtn}>
-          <AppText variant="label" color={colors.primary} style={{ fontSize: 15 }}>
-            Open Class
-          </AppText>
-          <Ionicons name="arrow-forward" size={18} color={colors.primary} />
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
-function Heading({
-  title,
-  subtitle,
-  action,
-  onAction,
-}: {
-  title: string;
-  subtitle: string;
-  action?: string;
-  onAction?: () => void;
-}) {
-  const { colors } = useAppTheme();
-  return (
-    <View style={[styles.row, { alignItems: 'flex-end', gap: 8 }]}>
-      <View style={{ flex: 1 }}>
-        <AppText
-          style={{ fontFamily: fonts.display, fontWeight: '700', fontSize: 24, lineHeight: 29 }}
-        >
-          {title}
-        </AppText>
-        <AppText muted>{subtitle}</AppText>
-      </View>
-      {action && onAction ? (
-        <Pressable
-          onPress={onAction}
-          accessibilityRole="button"
-          hitSlop={8}
-          style={[styles.row, { gap: 4, paddingBottom: 2 }]}
-        >
-          <AppText variant="label" color={colors.primary}>
-            {action}
-          </AppText>
-          <Ionicons name="arrow-forward" size={16} color={colors.primary} />
-        </Pressable>
-      ) : null}
-    </View>
   );
 }
 
@@ -362,58 +126,6 @@ function TodaysWork({ lesson }: { lesson: Lesson | null }) {
   );
 }
 
-function RecentClasses({ lessons }: { lessons: Lesson[] }) {
-  const { colors, spacing, radius } = useAppTheme();
-  if (!lessons.length) return null;
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Heading
-        title="Recent Classes"
-        subtitle="Continue learning from your past sessions"
-        action="View All"
-        onAction={() => router.push('/sessions')}
-      />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.md, paddingBottom: 6 }}
-        style={{ marginRight: -spacing.md }}
-      >
-        {lessons.map((l) => (
-          <Pressable
-            key={l.id}
-            onPress={() => openLesson(l.id)}
-            accessibilityRole="button"
-            accessibilityLabel={l.title}
-            style={({ pressed }) => [
-              styles.recent,
-              {
-                borderRadius: radius.lg,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Image source={lessonCover(l)} style={styles.recentImg} contentFit="cover" />
-            <View style={{ padding: 12, gap: 6 }}>
-              <AppText variant="label" numberOfLines={2} style={{ minHeight: 40 }}>
-                {l.title}
-              </AppText>
-              <View style={[styles.row, { gap: 6 }]}>
-                <Ionicons name="play-circle-outline" size={16} color={colors.primary} />
-                <AppText variant="caption" muted>
-                  {formatDate(l.date)}
-                </AppText>
-              </View>
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
 export default function StudentHome() {
   const { spacing } = useAppTheme();
   const qc = useQueryClient();
@@ -433,8 +145,8 @@ export default function StudentHome() {
 
   return (
     <Screen scroll onRefresh={onRefresh} refreshing={refreshing} style={{ gap: spacing.lg }}>
-      <TopBar />
-      <Hello />
+      <TopBar profileHref="/student/profile" />
+      <Greeting headline={"Let's Build\nSomething Great!"} />
       <FeesDue />
       {lessons.isPending ? (
         <LoadingView />
