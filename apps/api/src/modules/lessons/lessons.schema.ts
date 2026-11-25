@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { paginationQuery } from '../../utils/pagination.ts';
 
-export const createLessonSchema = z.object({
+const lessonFields = z.object({
   date: z.iso.date(),
   title: z.string().trim().min(2).max(150),
   summary: z.string().trim().min(2).max(300),
@@ -11,9 +11,17 @@ export const createLessonSchema = z.object({
   /** Checklist items students tick off ("Watch the recording", "Finish the wiring"). */
   tasks: z.array(z.string().trim().min(2).max(120)).max(12).default([]),
   batchId: z.string().optional(),
+  /** When the class runs (ISO date-time with offset). Drives "Live Now" on the app. */
+  startsAt: z.iso.datetime({ offset: true }).optional(),
+  endsAt: z.iso.datetime({ offset: true }).optional(),
 });
 
-export const updateLessonSchema = createLessonSchema.partial();
+const endsAfterStart = (v: { startsAt?: string; endsAt?: string }) =>
+  !v.startsAt || !v.endsAt || new Date(v.endsAt) > new Date(v.startsAt);
+const timeError = { message: 'End time must be after start time', path: ['endsAt'] };
+
+export const createLessonSchema = lessonFields.refine(endsAfterStart, timeError);
+export const updateLessonSchema = lessonFields.partial().refine(endsAfterStart, timeError);
 
 export const taskParam = z.object({ taskId: z.string().min(1) });
 export const setTaskDoneSchema = z.object({ done: z.boolean() });

@@ -17,6 +17,8 @@ export interface CreateLessonInput {
   content?: string;
   topics: string[];
   tasks: string[];
+  startsAt?: string;
+  endsAt?: string;
 }
 
 export function useLessons() {

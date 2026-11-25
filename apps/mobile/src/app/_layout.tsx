@@ -52,6 +52,9 @@ export default function RootLayout() {
           <Stack.Protected guard={isAuthed}>
             <Stack.Screen name="lessons/[id]" />
             <Stack.Screen name="videos/all" />
+            <Stack.Screen name="search" />
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="sessions" />
             <Stack.Screen name="videos/[id]" />
             <Stack.Screen name="users/[id]" />
             <Stack.Screen name="profile/edit" options={{ presentation: 'modal' }} />

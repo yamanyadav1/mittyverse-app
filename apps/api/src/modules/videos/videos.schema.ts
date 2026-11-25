@@ -10,6 +10,8 @@ export const createVideoSchema = z.object({
   batchId: z.string().optional(),
   /** Attach the video to a "today's work" lesson. */
   lessonId: z.string().optional(),
+  /** One of the lesson's topics, so the session page can group videos by topic. */
+  topic: z.string().trim().max(40).optional(),
 });
 
 export const listVideosQuery = paginationQuery.extend({ batchId: z.string().optional() });

@@ -12,10 +12,12 @@ interface TaskChecklistProps {
   tasks: LessonTask[];
   /** Students can tick tasks; mentors see how many students finished each one. */
   mode: 'student' | 'mentor';
+  /** Smaller text and rows, for tight spaces like the home screen. */
+  compact?: boolean;
 }
 
 /** Lesson to-do list: tap a row to tick it off. */
-export function TaskChecklist({ lessonId, tasks, mode }: TaskChecklistProps) {
+export function TaskChecklist({ lessonId, tasks, mode, compact }: TaskChecklistProps) {
   const { colors, spacing } = useAppTheme();
   const setDone = useSetTaskDone();
 
@@ -31,7 +33,11 @@ export function TaskChecklist({ lessonId, tasks, mode }: TaskChecklistProps) {
             accessibilityRole={mode === 'student' ? 'checkbox' : 'text'}
             accessibilityState={{ checked: done }}
             accessibilityLabel={task.title}
-            style={({ pressed }) => [styles.row, { gap: spacing.md, opacity: pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [
+              styles.row,
+              { gap: compact ? spacing.sm : spacing.md, opacity: pressed ? 0.6 : 1 },
+              compact && { minHeight: 34 },
+            ]}
           >
             {mode === 'student' ? (
               <View
@@ -50,7 +56,7 @@ export function TaskChecklist({ lessonId, tasks, mode }: TaskChecklistProps) {
             )}
             <AppText
               style={[
-                { flex: 1, fontSize: 15 },
+                { flex: 1, fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 21 },
                 done && { textDecorationLine: 'line-through', color: colors.textMuted },
               ]}
             >
@@ -73,7 +79,7 @@ const styles = StyleSheet.create({
   box: {
     width: 22,
     height: 22,
-    borderRadius: 5,
+    borderRadius: 11,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',

@@ -125,6 +125,8 @@ export interface Video {
   description: string | null;
   url: string;
   thumbnailUrl: string | null;
+  /** The lesson topic this video belongs to. */
+  topic?: string | null;
   mentor?: UserSummary;
   createdAt: string;
 }
@@ -162,6 +164,11 @@ export interface Lesson {
   batch: Batch | null;
   _count: { videos: number };
   tasks: LessonTask[];
+  /** Class timing (ISO), when the mentor set it. */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  /** First video, used as the class cover image. */
+  videos?: Pick<Video, 'id' | 'title' | 'url' | 'thumbnailUrl'>[];
   /** Only for students: their attendance on the lesson day. */
   myAttendance: AttendanceStatus | null;
   createdAt: string;

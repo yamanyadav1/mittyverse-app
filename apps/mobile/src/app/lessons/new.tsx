@@ -9,6 +9,22 @@ import { shiftDate, toIsoDate } from '@/utils/format';
 
 type Day = 'today' | 'yesterday';
 
+/** "1630" -> "16:30" while typing. */
+const formatTime = (raw: string) => {
+  const d = raw.replace(/\D/g, '').slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+};
+
+/** Local date + "HH:MM" -> Date, or undefined when empty/invalid. */
+function toDateTime(date: string, time: string) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!m) return undefined;
+  const [h, min] = [Number(m[1]), Number(m[2])];
+  if (h > 23 || min > 59) return undefined;
+  const [y, mo, d] = date.split('-').map(Number);
+  return new Date(y!, mo! - 1, d, h, min);
+}
+
 /** Mentor posts "today's work". Date defaults to today, so it's usually just 2 fields. */
 export default function NewLessonScreen() {
   const { spacing } = useAppTheme();
@@ -19,14 +35,27 @@ export default function NewLessonScreen() {
   const [content, setContent] = useState('');
   const [topics, setTopics] = useState('');
   const [tasks, setTasks] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
 
   const today = toIsoDate(new Date());
-  const canSave = title.trim().length >= 2 && summary.trim().length >= 2;
+  const lessonDate = day === 'today' ? today : shiftDate(today, -1);
+  const startsAt = toDateTime(lessonDate, startTime);
+  const endsAt = toDateTime(lessonDate, endTime);
+  const timeError =
+    (startTime && !startsAt) || (endTime && !endsAt)
+      ? 'Use 24-hour time, e.g. 16:30'
+      : startsAt && endsAt && endsAt <= startsAt
+        ? 'End time must be after start time'
+        : undefined;
+  const canSave = title.trim().length >= 2 && summary.trim().length >= 2 && !timeError;
 
   const save = (thenAddVideo: boolean) =>
     create.mutate(
       {
-        date: day === 'today' ? today : shiftDate(today, -1),
+        date: lessonDate,
+        startsAt: startsAt?.toISOString(),
+        endsAt: endsAt?.toISOString(),
         title: title.trim(),
         summary: summary.trim(),
         content: content.trim() || undefined,
@@ -64,6 +93,29 @@ export default function NewLessonScreen() {
           value={day}
           onChange={setDay}
         />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <TextField
+              label="Starts at"
+              icon="time-outline"
+              placeholder="16:00"
+              keyboardType="numbers-and-punctuation"
+              value={startTime}
+              onChangeText={(t) => setStartTime(formatTime(t))}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <TextField
+              label="Ends at"
+              icon="time-outline"
+              placeholder="19:00"
+              keyboardType="numbers-and-punctuation"
+              value={endTime}
+              onChangeText={(t) => setEndTime(formatTime(t))}
+              error={timeError}
+            />
+          </View>
+        </View>
         <TextField
           label="Title"
           placeholder="e.g. Building a line follower robot"

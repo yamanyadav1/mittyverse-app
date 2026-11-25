@@ -7,6 +7,8 @@ import type { Page, Video } from '@/types/models';
 export interface AddVideoInput {
   title: string;
   lessonId?: string;
+  /** Lesson topic the video belongs to. */
+  topic?: string;
   description?: string;
   /** Either a picked file or an external link (YouTube, Drive...). */
   file?: UploadFile | null;

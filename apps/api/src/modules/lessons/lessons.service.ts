@@ -34,6 +34,12 @@ function lessonInclude(viewer: TokenPayload) {
     mentor: { select: userSummarySelect },
     batch: { select: { id: true, name: true } },
     _count: { select: { videos: true } },
+    // First video doubles as the class cover image on the app.
+    videos: {
+      take: 1,
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, title: true, url: true, thumbnailUrl: true },
+    },
     tasks: {
       orderBy: { position: 'asc' },
       select: {
@@ -86,22 +92,33 @@ export const lessonsService = {
     return withAttendance;
   },
 
-  create(mentorId: string, { date, tasks, ...data }: CreateLessonInput) {
+  create(mentorId: string, { date, tasks, startsAt, endsAt, ...data }: CreateLessonInput) {
     return prisma.lesson.create({
       data: {
         ...data,
         date: toDate(date),
+        startsAt: startsAt ? new Date(startsAt) : undefined,
+        endsAt: endsAt ? new Date(endsAt) : undefined,
         mentorId,
         tasks: { create: tasks.map((title, position) => ({ title, position })) },
       },
     });
   },
 
-  async update(mentorId: string, id: string, { date, tasks, ...data }: UpdateLessonInput) {
+  async update(
+    mentorId: string,
+    id: string,
+    { date, tasks, startsAt, endsAt, ...data }: UpdateLessonInput,
+  ) {
     return prisma.$transaction(async (tx) => {
       const { count } = await tx.lesson.updateMany({
         where: { id, mentorId },
-        data: { ...data, ...(date ? { date: toDate(date) } : {}) },
+        data: {
+          ...data,
+          ...(date ? { date: toDate(date) } : {}),
+          ...(startsAt !== undefined ? { startsAt: new Date(startsAt) } : {}),
+          ...(endsAt !== undefined ? { endsAt: new Date(endsAt) } : {}),
+        },
       });
       if (!count) throw ApiError.notFound('Lesson');
       if (tasks) {

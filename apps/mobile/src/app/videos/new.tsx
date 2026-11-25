@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Button,
+  ChoiceChip,
   Screen,
   ScreenHeader,
   SegmentedControl,
   TextField,
 } from '@/components/ui';
+import { useLesson } from '@/features/lessons/lessons.api';
 import { useAddVideo } from '@/features/videos/videos.api';
 import type { UploadFile } from '@/services/api/client';
 import { useAppTheme } from '@/theme';
@@ -19,7 +21,10 @@ import { pickMedia } from '@/utils/media';
 type Source = 'file' | 'link';
 
 export default function NewVideoScreen() {
-  const { lessonId } = useLocalSearchParams<{ lessonId?: string }>();
+  const params = useLocalSearchParams<{ lessonId?: string; topic?: string }>();
+  const lessonId = params.lessonId;
+  const lesson = useLesson(lessonId ?? '');
+  const [topic, setTopic] = useState<string | undefined>(params.topic);
   const { colors, spacing, radius } = useAppTheme();
   const add = useAddVideo();
   const [source, setSource] = useState<Source>('file');
@@ -43,6 +48,7 @@ export default function NewVideoScreen() {
       {
         title: title.trim(),
         lessonId,
+        topic,
         file: source === 'file' ? file : null,
         url: source === 'link' ? url.trim() : undefined,
       },
@@ -97,6 +103,21 @@ export default function NewVideoScreen() {
         />
       )}
       <TextField label="Title" value={title} onChangeText={setTitle} />
+      {lesson.data?.topics.length ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="label">Topic</AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {lesson.data.topics.map((t) => (
+              <ChoiceChip
+                key={t}
+                label={t}
+                selected={topic === t}
+                onPress={() => setTopic(topic === t ? undefined : t)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
       <Button
         title="Upload"
         icon="cloud-upload"

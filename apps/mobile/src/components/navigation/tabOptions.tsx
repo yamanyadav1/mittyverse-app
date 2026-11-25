@@ -38,6 +38,9 @@ export function tabScreenOptions(isTablet: boolean, bottomInset: number) {
       paddingBottom: bottom,
     },
     tabBarLabelStyle: { fontWeight: '600' as const, fontSize: 12 },
+    // Active tab sits on a soft purple pill.
+    tabBarActiveBackgroundColor: colors.primarySoft,
+    tabBarItemStyle: { borderRadius: 14, marginHorizontal: 6, marginVertical: 2 },
     tabBarLabelPosition: isTablet ? ('beside-icon' as const) : ('below-icon' as const),
     sceneStyle: { backgroundColor: colors.background },
   };

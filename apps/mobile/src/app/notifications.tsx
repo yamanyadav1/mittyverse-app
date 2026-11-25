@@ -1,0 +1,110 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText, EmptyState, LoadingView, Screen, ScreenHeader } from '@/components/ui';
+import { useActivity, useMarkSeen, useSeenAt } from '@/features/notifications/activity';
+import { openVideo } from '@/features/videos/VideoCard';
+import { useAppTheme } from '@/theme';
+
+function timeAgo(ms: number) {
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min}m ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'Yesterday' : `${d} days ago`;
+}
+
+/** What mentors posted recently: new sessions and new videos. */
+export default function NotificationsScreen() {
+  const seenAt = useSeenAt();
+  // Wait for the last-visit time so "new" dots are computed against it.
+  if (seenAt.data === undefined) return <LoadingView />;
+  return <NotificationsList lastVisit={seenAt.data} />;
+}
+
+function NotificationsList({ lastVisit }: { lastVisit: number }) {
+  const { colors, spacing, radius } = useAppTheme();
+  const { items, isPending } = useActivity();
+  const markSeen = useMarkSeen();
+  // Keep the previous visit for this screen so new items stay highlighted while open.
+  const [baseline] = useState<number | null>(lastVisit);
+
+  useEffect(() => {
+    void markSeen();
+  }, [markSeen]);
+
+  return (
+    <Screen scroll style={{ gap: spacing.lg }}>
+      <ScreenHeader back title="Notifications" />
+      {isPending ? (
+        <LoadingView />
+      ) : items.length ? (
+        <View
+          style={[
+            styles.list,
+            { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+          ]}
+        >
+          {items.slice(0, 30).map((item, i) => {
+            const isNew = baseline !== null && item.at > baseline;
+            const lesson = item.kind === 'lesson' ? item.lesson : null;
+            const video = item.kind === 'video' ? item.video : null;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() =>
+                  lesson
+                    ? router.push({ pathname: '/lessons/[id]', params: { id: lesson.id } })
+                    : openVideo(video!)
+                }
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.row,
+                  { gap: spacing.md, opacity: pressed ? 0.6 : 1 },
+                  i > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
+                ]}
+              >
+                <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
+                  <Ionicons
+                    name={lesson ? 'book-outline' : 'play-circle-outline'}
+                    size={20}
+                    color={colors.primary}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="label" numberOfLines={2}>
+                    {lesson ? `New session: ${lesson.title}` : `New video: ${video!.title}`}
+                  </AppText>
+                  <AppText variant="caption" muted>
+                    {(lesson ? lesson.mentor.name : video!.mentor?.name) ?? 'Mentor'} ·{' '}
+                    {timeAgo(item.at)}
+                  </AppText>
+                </View>
+                {isNew ? (
+                  <View style={[styles.newDot, { backgroundColor: colors.primary }]} />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <EmptyState
+          icon="notifications-outline"
+          title="You're all caught up"
+          message="New sessions and videos from your mentors will show up here."
+        />
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  newDot: { width: 9, height: 9, borderRadius: 5 },
+});

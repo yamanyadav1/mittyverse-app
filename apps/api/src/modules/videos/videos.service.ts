@@ -33,9 +33,9 @@ export const videosService = {
       if (!lesson) throw ApiError.badRequest('Lesson not found');
       batchId ??= lesson.batchId ?? undefined;
     }
-    const { title, description, lessonId } = input;
+    const { title, description, lessonId, topic } = input;
     return prisma.video.create({
-      data: { mentorId, url, thumbnailUrl, title, description, batchId, lessonId },
+      data: { mentorId, url, thumbnailUrl, title, description, batchId, lessonId, topic },
     });
   },
 
