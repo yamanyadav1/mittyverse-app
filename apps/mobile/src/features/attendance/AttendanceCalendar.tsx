@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Card, Chip, ProgressBar } from '@/components/ui';
+import { AppText, Card, Chip } from '@/components/ui';
 import { HIT_TARGET, colors, useAppTheme } from '@/theme';
 import type { AttendanceStatus } from '@/types/models';
 import { formatDate, toIsoDate } from '@/utils/format';
@@ -41,7 +41,6 @@ export function AttendanceCalendar() {
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const { from, to, first, daysInMonth } = monthRange(cursor.year, cursor.month);
   const attendance = useMyAttendance(from, to);
-  const overall = useMyAttendance();
   const holidays = useHolidays(from, to);
   const [selected, setSelected] = useState<string>(toIsoDate(today));
 
@@ -171,26 +170,41 @@ export function AttendanceCalendar() {
         {selectedInfo?.note ? <AppText muted>{selectedInfo.note}</AppText> : null}
       </Card>
 
-      {overall.data ? (
-        <Card style={{ gap: spacing.sm }}>
-          <AppText variant="heading">Overall Attendance</AppText>
-          <View style={styles.header}>
-            <AppText variant="display" color={colors.text} style={{ flex: 1 }}>
-              {overall.data.summary.percentage}%
-            </AppText>
-            <AppText variant="label" muted>
-              {overall.data.summary.present + overall.data.summary.late} /{' '}
-              {overall.data.summary.total} Classes
-            </AppText>
+      {summary ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="label">{monthLabel}</AppText>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            {[
+              { label: 'Present', value: summary.present, color: '#16A34A', bg: '#DCFCE7' },
+              { label: 'Absent', value: summary.absent, color: '#DC2626', bg: '#FEE2E2' },
+              { label: 'Late', value: summary.late, color: '#B45309', bg: '#FEF3C7' },
+              {
+                label: 'Holidays',
+                value: holidays.data?.length ?? 0,
+                color: colors.primary,
+                bg: colors.primarySoft,
+              },
+            ].map((t) => (
+              <View
+                key={t.label}
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingVertical: 12,
+                  borderRadius: radius.md,
+                  backgroundColor: t.bg,
+                }}
+              >
+                <AppText variant="heading" color={t.color} style={{ fontSize: 20 }}>
+                  {t.value}
+                </AppText>
+                <AppText variant="caption" color={t.color}>
+                  {t.label}
+                </AppText>
+              </View>
+            ))}
           </View>
-          <ProgressBar value={overall.data.summary.percentage} />
-          {summary ? (
-            <AppText variant="caption" muted>
-              {monthLabel}: {summary.present} present · {summary.late} late · {summary.absent}{' '}
-              absent · {holidays.data?.length ?? 0} holidays
-            </AppText>
-          ) : null}
-        </Card>
+        </View>
       ) : null}
     </View>
   );

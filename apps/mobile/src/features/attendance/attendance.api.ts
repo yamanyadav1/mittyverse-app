@@ -51,10 +51,14 @@ export function useStudentAttendance(studentId: string, enabled = true) {
   });
 }
 
-export function useDailyAttendance(date: string) {
+/** Students and their status for one day, optionally only one batch. */
+export function useDailyAttendance(date: string, batchId?: string | null) {
   return useQuery({
-    queryKey: queryKeys.dailyAttendance(date),
-    queryFn: () => api.get<DailyAttendanceRow[]>(`/attendance?date=${date}`),
+    queryKey: [...queryKeys.dailyAttendance(date), batchId ?? 'all'],
+    queryFn: () =>
+      api.get<DailyAttendanceRow[]>(
+        `/attendance?date=${date}${batchId ? `&batchId=${encodeURIComponent(batchId)}` : ''}`,
+      ),
   });
 }
 
