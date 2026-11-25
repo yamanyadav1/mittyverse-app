@@ -20,7 +20,7 @@ export default function StudentAttendance() {
 
   return (
     <Screen scroll onRefresh={onRefresh} refreshing={refreshing} style={{ gap: spacing.lg }}>
-      <ScreenHeader overline="My record" title="Attendance" />
+      <ScreenHeader title="Attendance" />
       <AttendanceCalendar />
     </Screen>
   );

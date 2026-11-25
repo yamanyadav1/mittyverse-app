@@ -10,6 +10,8 @@ interface ButtonProps extends Omit<PressableProps, 'children'> {
   title: string;
   variant?: Variant;
   icon?: ComponentProps<typeof Ionicons>['name'];
+  /** Icon after the label, e.g. an arrow on "Next". */
+  iconRight?: ComponentProps<typeof Ionicons>['name'];
   loading?: boolean;
   size?: 'md' | 'lg';
 }
@@ -18,6 +20,7 @@ export function Button({
   title,
   variant = 'primary',
   icon,
+  iconRight,
   loading,
   disabled,
   size = 'md',
@@ -63,7 +66,7 @@ export function Button({
       style={(state) => [
         styles.base,
         {
-          minHeight: size === 'lg' ? 56 : HIT_TARGET,
+          minHeight: size === 'lg' ? 54 : HIT_TARGET,
           borderRadius: radius.md,
           paddingHorizontal: spacing.lg,
           gap: spacing.sm,
@@ -83,6 +86,7 @@ export function Button({
           <Text style={[styles.label, { color: palette.fg, fontSize: size === 'lg' ? 17 : 15 }]}>
             {title}
           </Text>
+          {iconRight ? <Ionicons name={iconRight} size={20} color={palette.fg} /> : null}
         </>
       )}
     </Pressable>
@@ -91,5 +95,5 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
-  label: { fontWeight: '700', letterSpacing: 0.3 },
+  label: { fontWeight: '700', letterSpacing: 0.2 },
 });

@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAppTheme } from '@/theme';
@@ -10,20 +11,20 @@ interface SectionHeaderProps {
   onAction?: () => void;
 }
 
-/** Editorial section header: purple bar + uppercase overline . */
+/** Bold section title with an optional purple "View All →" link on the right. */
 export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderProps) {
   const { colors, spacing } = useAppTheme();
   return (
     <View style={[styles.row, { gap: spacing.sm }]}>
-      <View style={[styles.bar, { backgroundColor: colors.primary }]} />
-      <AppText variant="overline" style={{ flex: 1 }}>
+      <AppText variant="heading" style={{ flex: 1 }}>
         {title}
       </AppText>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button">
+        <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button" style={styles.action}>
           <AppText variant="label" color={colors.primary}>
             {actionLabel}
           </AppText>
+          <Ionicons name="arrow-forward" size={16} color={colors.primary} />
         </Pressable>
       ) : null}
     </View>
@@ -32,5 +33,5 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  bar: { width: 4, height: 16, borderRadius: 2 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

@@ -1,30 +1,29 @@
 /**
- * Mittyverse brand palette: purple + white.
- * Editorial feel: lots of white space, serif headlines, and purple as the
- * single signature accent (highlighted cards, section bars, active tabs).
- * Update these values if the brand team shares exact hex codes.
+ * Mittyverse brand palette, taken from the official logo on mittyverse.com:
+ * mountain purple #522E90 and the coral star #F24C5E, on white.
  */
 export const colors = {
-  primary: '#5B21B6',
-  primaryDark: '#3B0F7A',
-  primaryPressed: '#4C1D95',
-  primarySoft: '#EFE9FB',
-  accent: '#8B5CF6',
+  primary: '#522E90',
+  primaryDark: '#2A1452',
+  primaryPressed: '#42247A',
+  primarySoft: '#EFEAF8',
+  accent: '#8B5A96',
+  star: '#F24C5E',
 
   background: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceAlt: '#F7F4FD',
-  border: '#E7E2F3',
+  surfaceAlt: '#F7F5FB',
+  border: '#E8E3F1',
 
   text: '#15101F',
   textMuted: '#6B6480',
   onPrimary: '#FFFFFF',
 
-  success: '#15803D',
+  success: '#16A34A',
   successSoft: '#DCFCE7',
-  warning: '#B45309',
+  warning: '#D97706',
   warningSoft: '#FEF3C7',
-  danger: '#B91C1C',
+  danger: '#DC2626',
   dangerSoft: '#FEE2E2',
   info: '#1D4ED8',
   infoSoft: '#DBEAFE',

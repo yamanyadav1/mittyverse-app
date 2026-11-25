@@ -1,28 +1,29 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { Image } from 'expo-image';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, ChoiceChip, TextField } from '@/components/ui';
+import { AppText, Button, TextField } from '@/components/ui';
 import { registerSchema, useRegister, type RegisterInput } from '@/features/auth';
-import { QuizLayout } from '@/features/onboarding/QuizLayout';
+import { QuizFooter, QuizLayout } from '@/features/onboarding/QuizLayout';
 import {
-  DAYS,
-  DAY_LABEL,
   FORMATS,
   GRADES,
   INTERESTS,
   NEEDS,
-  PRESETS,
-  SLOTS,
-  type Day,
-  type Preset,
+  TIME_SLOTS,
+  ageFrom,
+  toAvailability,
+  type LearningFormat,
   type Slot,
 } from '@/features/onboarding/onboarding.data';
-import { useAppTheme } from '@/theme';
+import { fonts, useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
 const TOTAL = 5;
+const HERO = require('../../../assets/brand/innovator.jpg');
+
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
@@ -38,13 +39,37 @@ const formatDobInput = (raw: string) => {
   return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
 };
 
-/** Step-by-step student sign-up quiz. Mentors use /mentor-register. */
+/** Small rounded-square chip used for interests (selected = filled purple). */
+function Tag({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const { colors, radius } = useAppTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      style={[
+        styles.tag,
+        {
+          borderRadius: radius.sm,
+          borderColor: on ? colors.primary : colors.border,
+          backgroundColor: on ? colors.primary : colors.surface,
+        },
+      ]}
+    >
+      <AppText variant="label" color={on ? colors.onPrimary : colors.text} style={{ fontSize: 14 }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Student sign-up: intro + 4 short questions. Mentors use /mentor-register. */
 export default function StudentRegisterScreen() {
   const { colors, spacing, radius } = useAppTheme();
   const register = useRegister();
   const [step, setStep] = useState(1);
 
-  // Step 1: account
+  // Step 2: about you + account
   const [account, setAccount] = useState<RegisterInput>({
     name: '',
     email: '',
@@ -52,23 +77,23 @@ export default function StudentRegisterScreen() {
     role: 'STUDENT',
   });
   const [errors, setErrors] = useState<FieldErrors<RegisterInput>>({});
-  // Step 2: about you
   const [dob, setDob] = useState('');
   const [grade, setGrade] = useState<string>();
-  const [school, setSchool] = useState('');
-  const [city, setCity] = useState('');
-  // Step 3: interests
+  const [gradeOpen, setGradeOpen] = useState(false);
+  // Step 3: interests + class format
   const [interests, setInterests] = useState<string[]>([]);
-  const [topInterest, setTopInterest] = useState<string>();
-  const [format, setFormat] = useState<(typeof FORMATS)[number]['value']>();
-  // Step 4: learning needs (private)
+  const [format, setFormat] = useState<LearningFormat>();
+  // Step 4: private notes for mentors
   const [needs, setNeeds] = useState<string[]>([]);
-  // Step 5: timing
-  const [preset, setPreset] = useState<Preset>('WEEKDAYS');
-  const [days, setDays] = useState<Partial<Record<Day, Slot[]>>>(PRESETS[1]!.days);
+  // Step 5: time slots
+  const [slots, setSlots] = useState<(Slot | 'WEEKEND')[]>(['EVENING']);
+
+  const isoDob = parseDob(dob);
+  const age = ageFrom(isoDob);
+  const back = () => (step > 1 ? setStep(step - 1) : router.back());
 
   const next = () => {
-    if (step === 1) {
+    if (step === 2) {
       const result = validate(registerSchema, account);
       if (result.errors) return setErrors(result.errors);
       setErrors({});
@@ -77,15 +102,12 @@ export default function StudentRegisterScreen() {
     register.mutate({
       ...account,
       onboarding: {
-        dateOfBirth: parseDob(dob),
+        dateOfBirth: isoDob,
         grade,
-        school: school.trim() || undefined,
-        location: city.trim() || undefined,
         interests,
-        topInterest,
         learningFormat: format,
         learningNeeds: needs,
-        availability: { preset, days },
+        availability: toAvailability(slots),
       },
     });
   };
@@ -102,82 +124,59 @@ export default function StudentRegisterScreen() {
     );
   };
 
-  const choosePreset = (p: (typeof PRESETS)[number]) => {
-    setPreset(p.value);
-    setDays(p.days);
-  };
-  const toggleSlot = (d: Day, s: Slot) => {
-    setPreset('CUSTOM');
-    setDays((cur) => {
-      const slots = toggle(cur[d] ?? [], s);
-      return { ...cur, [d]: slots };
-    });
-  };
-
-  const footer = (
-    <>
-      {step >= 3 ? (
-        <Button
-          title="Skip"
-          variant="ghost"
-          onPress={() => (step < TOTAL ? setStep(step + 1) : next())}
-        />
-      ) : null}
-      <Button
-        title={step === TOTAL ? 'Create account' : 'Next'}
-        icon={step === TOTAL ? 'checkmark' : undefined}
-        size="lg"
-        loading={register.isPending}
-        onPress={next}
-        style={{ minWidth: 160 }}
-      />
-    </>
-  );
-
   const common = {
     step,
     totalSteps: TOTAL,
-    footer,
-    onBack: step > 1 ? () => setStep(step - 1) : undefined,
+    onBack: back,
+    footer: (
+      <QuizFooter
+        onBack={step > 1 ? back : undefined}
+        onNext={next}
+        nextLabel={step === TOTAL ? 'Finish' : 'Next'}
+        nextIcon={step === TOTAL ? 'checkmark' : 'arrow-forward'}
+        loading={register.isPending}
+      />
+    ),
   };
 
   if (step === 1)
     return (
       <QuizLayout
         {...common}
-        icon="rocket-outline"
-        title="Let's get you started!"
-        subtitle="Create your Mittyverse student account. Takes about a minute."
+        footer={
+          <Button
+            title="Start"
+            iconRight="arrow-forward"
+            size="lg"
+            onPress={next}
+            style={{ flex: 1 }}
+          />
+        }
       >
-        <TextField
-          label="Full name"
-          autoComplete="name"
-          value={account.name}
-          onChangeText={(name) => setAccount((a) => ({ ...a, name }))}
-          error={errors.name}
-        />
-        <TextField
-          label="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={account.email}
-          onChangeText={(email) => setAccount((a) => ({ ...a, email }))}
-          error={errors.email}
-        />
-        <TextField
-          label="Password"
-          secureTextEntry
-          autoComplete="new-password"
-          hint="Kam se kam 8 characters"
-          value={account.password}
-          onChangeText={(password) => setAccount((a) => ({ ...a, password }))}
-          error={errors.password}
-        />
+        <View style={styles.heroWrap}>
+          <View style={[styles.heroBlob, { backgroundColor: colors.primarySoft }]} />
+          <Image source={HERO} style={styles.hero} contentFit="cover" />
+        </View>
         <View style={{ gap: spacing.sm, alignItems: 'center' }}>
+          <AppText
+            style={{
+              fontFamily: fonts.display,
+              fontWeight: '700',
+              fontSize: 34,
+              lineHeight: 40,
+              textAlign: 'center',
+            }}
+          >
+            {"Let's Get to\nKnow You"}
+          </AppText>
+          <AppText muted style={{ textAlign: 'center', maxWidth: 320 }}>
+            A quick setup to personalize your learning at Mittyverse Makerspace.
+          </AppText>
+        </View>
+        <View style={{ alignItems: 'center', gap: spacing.sm }}>
           <Link href="/login">
             <AppText muted>
-              Pehle se account hai?{' '}
+              Already have an account?{' '}
               <AppText variant="label" color={colors.primary}>
                 Login
               </AppText>
@@ -185,53 +184,105 @@ export default function StudentRegisterScreen() {
           </Link>
           <Link href="/mentor-register">
             <AppText muted>
-              Mentor ho?{' '}
+              Are you a mentor?{' '}
               <AppText variant="label" color={colors.primary}>
                 Mentor sign up
               </AppText>
             </AppText>
           </Link>
         </View>
-        {register.error ? <AppText color={colors.danger}>{register.error.message}</AppText> : null}
       </QuizLayout>
     );
 
   if (step === 2)
     return (
-      <QuizLayout
-        {...common}
-        icon="person-outline"
-        title="Tell us about you"
-        subtitle="This helps mentors put you in the right batch."
-      >
+      <QuizLayout {...common} title="Tell Us About You" subtitle="Help us know you better.">
         <TextField
-          label="Birthday"
-          placeholder="DD/MM/YYYY"
+          icon="person-outline"
+          placeholder="Full Name"
+          autoComplete="name"
+          value={account.name}
+          onChangeText={(name) => setAccount((a) => ({ ...a, name }))}
+          error={errors.name}
+        />
+        <TextField
+          icon="calendar-outline"
+          placeholder="Date of Birth (DD/MM/YYYY)"
           keyboardType="number-pad"
           value={dob}
           onChangeText={(t) => setDob(formatDobInput(t))}
-          error={dob.length === 10 && !parseDob(dob) ? 'Date sahi nahi hai' : undefined}
+          error={dob.length === 10 && !isoDob ? 'Date sahi nahi hai' : undefined}
+        />
+        <TextField
+          icon="keypad-outline"
+          placeholder="Age"
+          value={age !== undefined ? `${age} years` : ''}
+          editable={false}
+          hint={age === undefined ? 'Date of birth se apne aap bhar jayega' : undefined}
         />
         <View style={{ gap: spacing.sm }}>
-          <AppText variant="label">Class / Grade</AppText>
-          <View style={styles.wrap}>
-            {GRADES.map((g) => (
-              <ChoiceChip
-                key={g}
-                label={g}
-                selected={grade === g}
-                onPress={() => setGrade(grade === g ? undefined : g)}
-              />
-            ))}
-          </View>
+          <Pressable
+            onPress={() => setGradeOpen((o) => !o)}
+            accessibilityRole="button"
+            accessibilityLabel="Grade / Year of Study"
+            style={[
+              styles.select,
+              {
+                borderRadius: radius.md,
+                borderColor: gradeOpen ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Ionicons name="school-outline" size={20} color={colors.textMuted} />
+            <AppText style={{ flex: 1 }} muted={!grade}>
+              {grade ?? 'Grade / Year of Study'}
+            </AppText>
+            <Ionicons
+              name={gradeOpen ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color={colors.text}
+            />
+          </Pressable>
+          {gradeOpen ? (
+            <View style={styles.wrap}>
+              {GRADES.map((g) => (
+                <Tag
+                  key={g}
+                  label={g}
+                  on={grade === g}
+                  onPress={() => {
+                    setGrade(g);
+                    setGradeOpen(false);
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
         </View>
-        <TextField label="School (optional)" value={school} onChangeText={setSchool} />
-        <TextField
-          label="City (optional)"
-          placeholder="Gurugram"
-          value={city}
-          onChangeText={setCity}
-        />
+
+        <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
+          <AppText variant="label">Your login</AppText>
+          <TextField
+            icon="mail-outline"
+            placeholder="Email address"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={account.email}
+            onChangeText={(email) => setAccount((a) => ({ ...a, email }))}
+            error={errors.email}
+          />
+          <TextField
+            icon="lock-closed-outline"
+            placeholder="Create password"
+            secureTextEntry
+            autoComplete="new-password"
+            hint="Kam se kam 8 characters"
+            value={account.password}
+            onChangeText={(password) => setAccount((a) => ({ ...a, password }))}
+            error={errors.password}
+          />
+        </View>
       </QuizLayout>
     );
 
@@ -239,71 +290,50 @@ export default function StudentRegisterScreen() {
     return (
       <QuizLayout
         {...common}
-        icon="bulb-outline"
-        title="What do you love to build?"
-        subtitle="Pick any topics you'd like to try. You can change these later."
+        title="Your Interests"
+        subtitle="Choose the areas you're most excited about."
       >
-        <AppText variant="label">Select all that apply</AppText>
         <View style={styles.wrap}>
           {INTERESTS.map((i) => (
-            <ChoiceChip
-              key={i.label}
-              label={i.label}
-              icon={i.icon}
-              selected={interests.includes(i.label)}
-              onPress={() => {
-                const nextList = toggle(interests, i.label);
-                setInterests(nextList);
-                if (topInterest && !nextList.includes(topInterest)) setTopInterest(undefined);
-              }}
+            <Tag
+              key={i}
+              label={i}
+              on={interests.includes(i)}
+              onPress={() => setInterests(toggle(interests, i))}
             />
           ))}
         </View>
-        {interests.length > 1 ? (
-          <>
-            <AppText variant="label">Which one is top of mind?</AppText>
-            <View style={styles.wrap}>
-              {interests.map((i) => (
-                <ChoiceChip
-                  key={i}
-                  label={i}
-                  selected={topInterest === i}
-                  onPress={() => setTopInterest(i)}
-                />
-              ))}
-            </View>
-          </>
-        ) : null}
-        <AppText variant="label">How do you want to learn?</AppText>
-        <View style={{ gap: spacing.sm }}>
+        <AppText variant="heading">Preferred Class Format</AppText>
+        <View style={[styles.row, { gap: spacing.sm }]}>
           {FORMATS.map((f) => {
             const on = format === f.value;
+            const fg = on ? colors.onPrimary : colors.text;
             return (
               <Pressable
                 key={f.value}
-                onPress={() => setFormat(f.value)}
+                onPress={() => setFormat(on ? undefined : f.value)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 style={[
-                  styles.option,
+                  styles.format,
                   {
-                    borderColor: on ? colors.primary : colors.border,
                     borderRadius: radius.md,
-                    backgroundColor: on ? colors.primarySoft : colors.surface,
+                    borderColor: on ? colors.primary : colors.border,
+                    backgroundColor: on ? colors.primary : colors.surface,
                   },
                 ]}
               >
-                <Ionicons
-                  name={on ? 'checkbox' : 'square-outline'}
-                  size={24}
-                  color={colors.primary}
-                />
-                <View style={{ flex: 1 }}>
-                  <AppText variant="label">{f.label}</AppText>
-                  <AppText variant="caption" muted>
-                    {f.hint}
-                  </AppText>
-                </View>
+                <Ionicons name={f.icon} size={26} color={fg} />
+                <AppText variant="label" color={fg} style={{ textAlign: 'center' }}>
+                  {f.label}
+                </AppText>
+                <AppText
+                  variant="caption"
+                  color={on ? 'rgba(255,255,255,0.85)' : colors.textMuted}
+                  style={{ textAlign: 'center' }}
+                >
+                  ({f.hint})
+                </AppText>
               </Pressable>
             );
           })}
@@ -315,9 +345,8 @@ export default function StudentRegisterScreen() {
     return (
       <QuizLayout
         {...common}
-        icon="heart-outline"
-        title="Anything mentors should know?"
-        subtitle="So we can make every class work for you."
+        title="Notes for Your Mentors"
+        subtitle="Anything that helps us make every class work for you."
       >
         <View
           style={[styles.privacy, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}
@@ -329,12 +358,7 @@ export default function StudentRegisterScreen() {
         </View>
         <View style={styles.wrap}>
           {NEEDS.map((n) => (
-            <ChoiceChip
-              key={n}
-              label={n}
-              selected={needs.includes(n)}
-              onPress={() => onPickNeed(n)}
-            />
+            <Tag key={n} label={n} on={needs.includes(n)} onPress={() => onPickNeed(n)} />
           ))}
         </View>
       </QuizLayout>
@@ -343,57 +367,39 @@ export default function StudentRegisterScreen() {
   return (
     <QuizLayout
       {...common}
-      icon="time-outline"
-      title="When can you join classes?"
-      subtitle="Pick a preset or tap specific days and times. You can update this anytime."
+      title="Preferred Time Slots"
+      subtitle="When are you usually available for classes?"
     >
-      <View style={styles.wrap}>
-        {PRESETS.map((p) => {
-          const on = preset === p.value;
+      <View style={{ gap: spacing.sm }}>
+        {TIME_SLOTS.map((s) => {
+          const on = slots.includes(s.value);
           return (
             <Pressable
-              key={p.value}
-              onPress={() => choosePreset(p)}
-              accessibilityRole="radio"
+              key={s.value}
+              onPress={() => setSlots(toggle(slots, s.value))}
+              accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
               style={[
-                styles.preset,
+                styles.slot,
                 {
-                  borderColor: on ? colors.primary : colors.border,
                   borderRadius: radius.md,
+                  borderColor: on ? colors.primary : colors.border,
                   backgroundColor: on ? colors.primarySoft : colors.surface,
                 },
               ]}
             >
-              <Ionicons name={p.icon} size={24} color={colors.primary} />
-              <AppText variant="label" color={on ? colors.primary : colors.text}>
-                {p.label}
-              </AppText>
-              <AppText variant="caption" muted>
-                {p.hint}
+              <Ionicons
+                name={on ? 'checkbox' : 'square-outline'}
+                size={24}
+                color={on ? colors.primary : colors.textMuted}
+              />
+              <AppText style={{ flex: 1 }}>
+                <AppText variant="label">{s.label}</AppText>
+                <AppText muted> ({s.hint})</AppText>
               </AppText>
             </Pressable>
           );
         })}
-      </View>
-      <View style={{ gap: spacing.md }}>
-        {DAYS.map((d) => (
-          <View key={d} style={[styles.dayRow, { gap: spacing.sm }]}>
-            <AppText variant="label" style={{ width: 96 }}>
-              {DAY_LABEL[d]}
-            </AppText>
-            <View style={[styles.wrap, { flex: 1 }]}>
-              {SLOTS.map((s) => (
-                <ChoiceChip
-                  key={s.value}
-                  label={s.label}
-                  selected={(days[d] ?? []).includes(s.value)}
-                  onPress={() => toggleSlot(d, s.value)}
-                />
-              ))}
-            </View>
-          </View>
-        ))}
       </View>
       {register.error ? <AppText color={colors.danger}>{register.error.message}</AppText> : null}
     </QuizLayout>
@@ -402,15 +408,27 @@ export default function StudentRegisterScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1.5 },
-  privacy: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
-  preset: {
-    flexGrow: 1,
-    minWidth: 140,
+  row: { flexDirection: 'row' },
+  tag: { paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1 },
+  select: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    padding: 14,
-    borderWidth: 1.5,
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    borderWidth: 1,
   },
-  dayRow: { flexDirection: 'row', alignItems: 'center' },
+  format: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, borderWidth: 1 },
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
+  slot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 54,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+  },
+  heroWrap: { alignItems: 'center', justifyContent: 'center', height: 280, marginTop: 8 },
+  heroBlob: { position: 'absolute', width: 280, height: 280, borderRadius: 140 },
+  hero: { width: 240, height: 240, borderRadius: 120 },
 });

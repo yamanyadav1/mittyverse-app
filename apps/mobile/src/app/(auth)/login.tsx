@@ -1,10 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
-import { AppText, Button, Screen, SegmentedControl, TextField } from '@/components/ui';
+import { AppText, Button, Logo, Screen, SegmentedControl, TextField } from '@/components/ui';
 import { loginSchema, useLogin, type LoginInput } from '@/features/auth';
-import { BrandMark, ROLE_OPTIONS } from '@/features/auth/BrandMark';
+import { ROLE_OPTIONS } from '@/features/auth/BrandMark';
 import { useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
@@ -26,8 +27,11 @@ export default function LoginScreen() {
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Screen scroll centered style={{ gap: spacing.lg, maxWidth: 480 }}>
-        <BrandMark />
+      <Screen scroll centered style={{ gap: spacing.lg, maxWidth: 460 }}>
+        <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm }}>
+          <Logo width={170} />
+          <AppText variant="title">LMS Login</AppText>
+        </View>
 
         <SegmentedControl
           options={ROLE_OPTIONS}
@@ -37,8 +41,8 @@ export default function LoginScreen() {
 
         <View style={{ gap: spacing.md }}>
           <TextField
-            label="Email"
-            placeholder="you@example.com"
+            icon="mail-outline"
+            placeholder="Email address"
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -49,8 +53,8 @@ export default function LoginScreen() {
             error={errors.email}
           />
           <TextField
-            label="Password"
-            placeholder="••••••••"
+            icon="lock-closed-outline"
+            placeholder="Password"
             secureTextEntry
             autoComplete="password"
             textContentType="password"
@@ -60,30 +64,44 @@ export default function LoginScreen() {
             onChangeText={(password) => setValues((v) => ({ ...v, password }))}
             error={errors.password}
           />
+          <Pressable
+            style={{ alignSelf: 'flex-end' }}
+            hitSlop={10}
+            onPress={() =>
+              Alert.alert(
+                'Forgot password?',
+                'Apne mentor ya Mittyverse office se password reset karwa lo.',
+              )
+            }
+          >
+            <AppText variant="label" color={colors.primary}>
+              Forgot Password?
+            </AppText>
+          </Pressable>
         </View>
 
         {login.error ? <AppText color={colors.danger}>{login.error.message}</AppText> : null}
 
-        <Button
-          title={`Login as ${values.role === 'STUDENT' ? 'Student' : 'Mentor'}`}
-          size="lg"
-          onPress={onSubmit}
-          loading={login.isPending}
-        />
+        <Button title="Login" size="lg" onPress={onSubmit} loading={login.isPending} />
 
-        <Link href="/register" style={{ alignSelf: 'center', padding: spacing.sm }}>
-          <AppText muted>
-            Naya account?{' '}
-            <AppText color={colors.primary} variant="label">
-              Sign up
+        <View style={{ alignItems: 'center', gap: spacing.sm }}>
+          <Link href={values.role === 'MENTOR' ? '/mentor-register' : '/register'}>
+            <AppText muted>
+              New to Mittyverse?{' '}
+              <AppText color={colors.primary} variant="label">
+                Create Account
+              </AppText>
             </AppText>
-          </AppText>
-        </Link>
-        <Link href="/server" style={{ alignSelf: 'center', padding: spacing.sm }}>
-          <AppText variant="caption" muted>
-            ⚙ Server settings
-          </AppText>
-        </Link>
+          </Link>
+          <Link href="/server" style={{ padding: spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name="settings-outline" size={14} color={colors.textMuted} />
+              <AppText variant="caption" muted>
+                Server settings
+              </AppText>
+            </View>
+          </Link>
+        </View>
       </Screen>
     </KeyboardAvoidingView>
   );

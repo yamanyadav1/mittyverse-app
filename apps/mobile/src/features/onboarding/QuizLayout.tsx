@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,9 +15,8 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { HIT_TARGET, fonts, useAppTheme } from '@/theme';
 
 interface QuizLayoutProps extends PropsWithChildren {
-  title: string;
-  subtitle: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
+  title?: string;
+  subtitle?: string;
   step: number;
   totalSteps: number;
   onBack?: () => void;
@@ -25,162 +24,159 @@ interface QuizLayoutProps extends PropsWithChildren {
 }
 
 /**
- * Step-by-step onboarding layout: big bold question + illustration on the left
- * (top on phones), answers on the right, progress dots, back arrow and Next.
+ * One step of the sign-up quiz: back arrow + progress dots + "2/5" on top,
+ * a big serif question, the answers, and Back / Next pinned to the bottom.
  */
 export function QuizLayout({
   title,
   subtitle,
-  icon,
   step,
   totalSteps,
   onBack,
   footer,
   children,
 }: QuizLayoutProps) {
-  const { colors, spacing, radius } = useAppTheme();
+  const { colors, spacing } = useAppTheme();
   const { isTablet } = useResponsive();
-
-  const hero = (
-    <View style={{ gap: spacing.md }}>
-      <AppText
-        style={[
-          styles.heroTitle,
-          { color: colors.primary, fontFamily: fonts.display },
-          isTablet ? { fontSize: 48, lineHeight: 54 } : { fontSize: 30, lineHeight: 36 },
-        ]}
-      >
-        {title}
-      </AppText>
-      <AppText
-        color={colors.primaryPressed}
-        style={{ fontSize: isTablet ? 20 : 16, lineHeight: isTablet ? 28 : 22 }}
-      >
-        {subtitle}
-      </AppText>
-      {isTablet ? (
-        <View
-          style={[
-            styles.illustration,
-            { backgroundColor: colors.surface, borderColor: colors.primary },
-          ]}
-        >
-          <Ionicons name={icon} size={64} color={colors.primary} />
-        </View>
-      ) : null}
-    </View>
-  );
-
-  const nav = (
-    <View style={styles.navRow}>
-      {onBack ? (
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={styles.back}
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back" size={28} color={colors.primary} />
-        </Pressable>
-      ) : (
-        <View style={styles.back} />
-      )}
-      <View
-        style={[styles.dots, { gap: spacing.sm }]}
-        accessibilityLabel={`Step ${step} of ${totalSteps}`}
-      >
-        {Array.from({ length: totalSteps }, (_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.dot,
-              { backgroundColor: i < step ? colors.primary : colors.primarySoft },
-              i === step - 1 && { width: 22 },
-            ]}
-          />
-        ))}
-      </View>
-    </View>
-  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.brandBar, { backgroundColor: colors.primary }]}>
-        <AppText variant="overline" color={colors.onPrimary}>
-          Mittyverse Makerspace
-        </AppText>
-      </View>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={{ flex: 1, flexDirection: isTablet ? 'row' : 'column' }}>
-          {isTablet ? (
+        <View style={[styles.inner, { paddingHorizontal: spacing.lg }]}>
+          <View style={styles.navRow}>
+            {onBack ? (
+              <Pressable
+                onPress={onBack}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                style={styles.back}
+                hitSlop={8}
+              >
+                <Ionicons name="arrow-back" size={26} color={colors.text} />
+              </Pressable>
+            ) : (
+              <View style={styles.back} />
+            )}
             <View
-              style={[styles.left, { backgroundColor: colors.primarySoft, padding: spacing.xxl }]}
+              style={[styles.dots, { gap: spacing.sm }]}
+              accessibilityLabel={`Step ${step} of ${totalSteps}`}
             >
-              {hero}
+              {Array.from({ length: totalSteps }, (_, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.dot,
+                    { backgroundColor: i < step ? colors.primary : colors.border },
+                  ]}
+                />
+              ))}
             </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <ScrollView
-              contentContainerStyle={{
-                padding: spacing.lg,
-                gap: spacing.lg,
-                maxWidth: 640,
-                width: '100%',
-                alignSelf: 'center',
-              }}
-              keyboardShouldPersistTaps="handled"
-            >
-              {nav}
-              {!isTablet ? hero : null}
-              {children}
-            </ScrollView>
-            <View
-              style={[
-                styles.footer,
-                {
-                  borderTopColor: colors.border,
-                  padding: spacing.md,
-                  gap: spacing.sm,
-                  borderRadius: radius.sm,
-                },
-              ]}
-            >
-              {footer}
-            </View>
+            <AppText variant="label" style={styles.count}>
+              {step}/{totalSteps}
+            </AppText>
           </View>
+
+          <ScrollView
+            contentContainerStyle={{ paddingVertical: spacing.lg, gap: spacing.lg }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {title ? (
+              <View style={{ gap: spacing.sm }}>
+                <AppText
+                  style={{
+                    fontFamily: fonts.display,
+                    fontWeight: '700',
+                    color: colors.text,
+                    fontSize: isTablet ? 42 : 30,
+                    lineHeight: isTablet ? 48 : 36,
+                  }}
+                >
+                  {title}
+                </AppText>
+                {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+              </View>
+            ) : null}
+            {children}
+          </ScrollView>
+
+          <View style={[styles.footer, { paddingVertical: spacing.md }]}>{footer}</View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+/** Text "← Back" on the left and a purple "Next →" pill on the right. */
+export function QuizFooter({
+  onBack,
+  onNext,
+  nextLabel = 'Next',
+  nextIcon = 'arrow-forward',
+  loading,
+}: {
+  onBack?: () => void;
+  onNext: () => void;
+  nextLabel?: string;
+  nextIcon?: 'arrow-forward' | 'checkmark';
+  loading?: boolean;
+}) {
+  const { colors, radius } = useAppTheme();
+  return (
+    <>
+      {onBack ? (
+        <Pressable
+          onPress={onBack}
+          accessibilityRole="button"
+          style={styles.footerBack}
+          hitSlop={8}
+        >
+          <Ionicons name="arrow-back" size={20} color={colors.text} />
+          <AppText variant="label">Back</AppText>
+        </Pressable>
+      ) : (
+        <View />
+      )}
+      <Pressable
+        onPress={onNext}
+        disabled={loading}
+        accessibilityRole="button"
+        accessibilityLabel={nextLabel}
+        style={({ pressed }) => [
+          styles.next,
+          {
+            borderRadius: radius.md,
+            backgroundColor: pressed ? colors.primaryPressed : colors.primary,
+            opacity: loading ? 0.6 : 1,
+          },
+        ]}
+      >
+        <AppText variant="label" color={colors.onPrimary} style={{ fontSize: 16 }}>
+          {loading ? 'Please wait…' : nextLabel}
+        </AppText>
+        {!loading ? <Ionicons name={nextIcon} size={20} color={colors.onPrimary} /> : null}
+      </Pressable>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  brandBar: { paddingHorizontal: 24, paddingVertical: 14 },
-  left: { flex: 1, justifyContent: 'center' },
-  heroTitle: { fontWeight: '900' },
-  illustration: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 16,
-  },
-  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  inner: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  navRow: { flexDirection: 'row', alignItems: 'center', minHeight: HIT_TARGET },
   back: { width: HIT_TARGET, height: HIT_TARGET, justifyContent: 'center' },
-  dots: { flexDirection: 'row', alignItems: 'center' },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+  dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  dot: { width: 11, height: 11, borderRadius: 6 },
+  count: { width: HIT_TARGET, textAlign: 'right' },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  footerBack: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: HIT_TARGET },
+  next: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 50,
+    paddingHorizontal: 28,
   },
 });

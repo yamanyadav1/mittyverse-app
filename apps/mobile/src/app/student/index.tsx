@@ -1,55 +1,56 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { AppText, Avatar, Card, ProgressBar, Screen } from '@/components/ui';
-import { useMyAttendance } from '@/features/attendance/attendance.api';
+import { AppText, Avatar, Screen } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
 import { useMyFees } from '@/features/fees/fees.api';
 import { LessonFeed } from '@/features/lessons/LessonFeed';
 import { useAppTheme } from '@/theme';
-import { firstName, formatMoney, greeting } from '@/utils/format';
+import { firstName, formatMoney } from '@/utils/format';
 
-function ProgressPanel() {
-  const { colors, spacing } = useAppTheme();
+function Greeting() {
+  const { colors, spacing, radius } = useAppTheme();
   const user = useAuthStore((s) => s.user);
-  const attendance = useMyAttendance();
   const fees = useMyFees();
-  const pct = attendance.data?.summary.percentage ?? 0;
   const due = fees.data?.summary.due ?? 0;
 
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <View style={{ flex: 1 }}>
-          <AppText muted>{greeting()},</AppText>
-          <AppText variant="title">{firstName(user?.name)} 👋</AppText>
-        </View>
-        <Avatar name={user?.name} uri={user?.avatarUrl} size={48} />
-      </View>
-
-      <Card onPress={() => router.push('/student/attendance')} style={{ gap: spacing.sm }}>
-        <AppText variant="overline" color={colors.primary}>
-          {user?.batch?.name ?? 'My progress'}
+        <AppText variant="title" style={{ flex: 1 }}>
+          {`Welcome Back,\n${firstName(user?.name)}! 👋`}
         </AppText>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <AppText variant="label">{pct}% attendance</AppText>
-          <AppText variant="caption" muted>
-            {attendance.data?.summary.total ?? 0} classes
+        <Pressable
+          onPress={() => router.push('/student/profile')}
+          accessibilityRole="button"
+          accessibilityLabel="My profile"
+        >
+          <Avatar name={user?.name} uri={user?.avatarUrl} size={46} />
+        </Pressable>
+      </View>
+      {due > 0 ? (
+        <Pressable
+          onPress={() => router.push('/student/profile')}
+          accessibilityRole="button"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            padding: spacing.md,
+            borderRadius: radius.md,
+            backgroundColor: colors.warningSoft,
+          }}
+        >
+          <Ionicons name="wallet-outline" size={20} color={colors.warning} />
+          <AppText variant="label" color={colors.warning} style={{ flex: 1 }}>
+            Fees due: {formatMoney(due)}
           </AppText>
-        </View>
-        <ProgressBar value={pct} />
-        {due > 0 ? (
-          <AppText
-            variant="caption"
-            color={colors.warning}
-            onPress={() => router.push('/student/profile')}
-          >
-            Fees due: {formatMoney(due)} · tap to view
-          </AppText>
-        ) : null}
-      </Card>
+          <Ionicons name="chevron-forward" size={18} color={colors.warning} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -66,7 +67,7 @@ export default function StudentHome() {
 
   return (
     <Screen scroll onRefresh={onRefresh} refreshing={refreshing}>
-      <LessonFeed header={<ProgressPanel />} showAttendance />
+      <LessonFeed header={<Greeting />} showAttendance />
     </Screen>
   );
 }

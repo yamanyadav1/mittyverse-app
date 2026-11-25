@@ -4,7 +4,7 @@ const email = z.email().trim().toLowerCase();
 const password = z.string().min(8).max(128);
 
 const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
-const slot = z.enum(['MORNING', 'AFTERNOON', 'EVENING']);
+const slot = z.enum(['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT']);
 const tags = z.array(z.string().trim().min(1).max(60)).max(20);
 
 /** Answers from the student sign-up quiz. Everything is optional. */
@@ -15,12 +15,12 @@ export const onboardingSchema = z.object({
   location: z.string().trim().max(80).optional(),
   interests: tags.optional(),
   topInterest: z.string().trim().max(60).optional(),
-  learningFormat: z.enum(['IN_PERSON', 'ONLINE', 'BOTH']).optional(),
+  learningFormat: z.enum(['IN_PERSON', 'ONLINE', 'BOTH', 'SELF_PACED']).optional(),
   learningNeeds: tags.optional(),
   availability: z
     .object({
       preset: z.enum(['ANYTIME', 'WEEKDAYS', 'WEEKENDS', 'CUSTOM']),
-      days: z.partialRecord(day, z.array(slot).max(3)).default({}),
+      days: z.partialRecord(day, z.array(slot).max(4)).default({}),
     })
     .optional(),
 });

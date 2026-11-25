@@ -11,10 +11,12 @@ interface FabProps {
   label: string;
   onPress: () => void;
   loading?: boolean;
+  /** Round icon-only button (label is still read by screen readers). */
+  round?: boolean;
 }
 
 /** Floating action button: the single most common action on a screen, one thumb-tap away. */
-export function Fab({ icon, label, onPress, loading }: FabProps) {
+export function Fab({ icon, label, onPress, loading, round }: FabProps) {
   const { colors, radius } = useAppTheme();
   return (
     <Pressable
@@ -24,6 +26,7 @@ export function Fab({ icon, label, onPress, loading }: FabProps) {
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.fab,
+        round && styles.round,
         {
           backgroundColor: pressed ? colors.primaryPressed : colors.primary,
           borderRadius: radius.pill,
@@ -33,16 +36,19 @@ export function Fab({ icon, label, onPress, loading }: FabProps) {
       {loading ? (
         <ActivityIndicator color={colors.onPrimary} />
       ) : (
-        <Ionicons name={icon} size={22} color={colors.onPrimary} />
+        <Ionicons name={icon} size={round ? 30 : 22} color={colors.onPrimary} />
       )}
-      <AppText variant="label" color={colors.onPrimary}>
-        {label}
-      </AppText>
+      {round ? null : (
+        <AppText variant="label" color={colors.onPrimary}>
+          {label}
+        </AppText>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  round: { width: 60, height: 60, paddingHorizontal: 0, justifyContent: 'center' },
   fab: {
     position: 'absolute',
     right: 20,

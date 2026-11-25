@@ -30,10 +30,10 @@ export default function MentorStudents() {
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
     >
-      <ScreenHeader overline="Makerspace" title="Students" />
+      <ScreenHeader title="Students" />
       <TextField
-        label="Search"
-        placeholder="Naam ya email"
+        icon="search-outline"
+        placeholder="Search by name or email"
         value={search}
         onChangeText={setSearch}
         autoCapitalize="none"

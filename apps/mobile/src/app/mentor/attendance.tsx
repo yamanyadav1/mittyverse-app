@@ -96,7 +96,7 @@ export default function MentorAttendance() {
         ) : null
       }
     >
-      <ScreenHeader overline="Upload" title="Attendance" />
+      <ScreenHeader title="Attendance" />
 
       {/* Day switcher: arrows instead of a date picker = fewer taps for nearby days. */}
       <View

@@ -1,66 +1,31 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import {
-  AppText,
-  Button,
-  EmptyState,
-  ErrorView,
-  LoadingView,
-  SectionHeader,
-} from '@/components/ui';
+import { Button, EmptyState, ErrorView, LoadingView, SectionHeader } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAppTheme } from '@/theme';
-import type { Lesson } from '@/types/models';
-import { formatDate } from '@/utils/format';
 
-import { LessonCard, isToday } from './LessonCard';
+import { LessonFeatureCard, LessonRow, isToday } from './LessonCard';
 import { useLessons } from './lessons.api';
 
 interface LessonFeedProps {
-  /** Header panel (progress for students, quick actions for mentors). */
+  /** Shown above the feed (greeting for students, dashboard for mentors). */
   header: ReactNode;
   showAttendance?: boolean;
   emptyAction?: { label: string; onPress: () => void };
 }
 
-/** Compact overview row used in the tablet sidebar ("Modules overview"). */
-function OverviewRow({ lesson, showAttendance }: { lesson: Lesson; showAttendance?: boolean }) {
-  const { colors, spacing } = useAppTheme();
-  const done = lesson.myAttendance === 'PRESENT' || lesson.myAttendance === 'LATE';
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/lessons/[id]', params: { id: lesson.id } })}
-      style={({ pressed }) => [styles.overviewRow, { gap: spacing.sm, opacity: pressed ? 0.6 : 1 }]}
-    >
-      <Ionicons
-        name={!showAttendance ? 'book-outline' : done ? 'checkmark' : 'ellipse-outline'}
-        size={18}
-        color={done ? colors.success : showAttendance ? colors.textMuted : colors.primary}
-      />
-      <View style={{ flex: 1 }}>
-        <AppText variant="label" numberOfLines={1}>
-          {lesson.title}
-        </AppText>
-        <AppText variant="caption" muted>
-          {formatDate(lesson.date)}
-        </AppText>
-      </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-    </Pressable>
-  );
-}
+const PREVIEW = 4;
 
 /**
- * Today's work on top, earlier classes below. On tablets it becomes a two-pane
- * layout: progress + overview on the left, detailed cards on the right.
+ * Today's work as a big card on top, earlier classes as compact rows below.
+ * Tablets put the two side by side.
  */
 export function LessonFeed({ header, showAttendance, emptyAction }: LessonFeedProps) {
   const { spacing } = useAppTheme();
   const { isTablet } = useResponsive();
   const lessons = useLessons();
+  const [showAll, setShowAll] = useState(false);
 
   if (lessons.isPending) return <LoadingView />;
   if (lessons.isError)
@@ -69,14 +34,14 @@ export function LessonFeed({ header, showAttendance, emptyAction }: LessonFeedPr
   const all = lessons.data;
   const today = all.filter((l) => isToday(l.date));
   const earlier = all.filter((l) => !isToday(l.date));
-  const numberOf = (l: Lesson) => all.length - all.indexOf(l);
+  const visible = showAll ? earlier : earlier.slice(0, PREVIEW);
 
-  const cards = (
-    <View style={{ gap: spacing.md, flex: 1 }}>
-      <SectionHeader title="Today's work" />
+  const todayBlock = (
+    <View style={[{ gap: spacing.md }, isTablet && styles.col]}>
+      <SectionHeader title="Today's Work" />
       {today.length ? (
         today.map((l) => (
-          <LessonCard key={l.id} lesson={l} index={numberOf(l)} showAttendance={showAttendance} />
+          <LessonFeatureCard key={l.id} lesson={l} showAttendance={showAttendance} />
         ))
       ) : (
         <EmptyState
@@ -87,17 +52,20 @@ export function LessonFeed({ header, showAttendance, emptyAction }: LessonFeedPr
           onAction={emptyAction?.onPress}
         />
       )}
+    </View>
+  );
 
-      {earlier.length ? (
-        <>
-          <SectionHeader title="Earlier classes" />
-          {earlier.map((l) => (
-            <LessonCard key={l.id} lesson={l} index={numberOf(l)} showAttendance={showAttendance} />
-          ))}
-        </>
-      ) : null}
-
-      {lessons.hasNextPage ? (
+  const earlierBlock = earlier.length ? (
+    <View style={[{ gap: spacing.xs }, isTablet && styles.col]}>
+      <SectionHeader
+        title="Previous Classes"
+        actionLabel={earlier.length > PREVIEW ? (showAll ? 'Show less' : 'View All') : undefined}
+        onAction={() => setShowAll((s) => !s)}
+      />
+      {visible.map((l) => (
+        <LessonRow key={l.id} lesson={l} showAttendance={showAttendance} />
+      ))}
+      {showAll && lessons.hasNextPage ? (
         <Button
           title="Load older classes"
           variant="ghost"
@@ -106,35 +74,27 @@ export function LessonFeed({ header, showAttendance, emptyAction }: LessonFeedPr
         />
       ) : null}
     </View>
-  );
-
-  if (!isTablet) {
-    return (
-      <View style={{ gap: spacing.lg }}>
-        {header}
-        {cards}
-      </View>
-    );
-  }
+  ) : null;
 
   return (
-    <View style={[styles.split, { gap: spacing.xl }]}>
-      <View style={[styles.sidebar, { gap: spacing.lg }]}>
-        {header}
-        <View style={{ gap: spacing.xs }}>
-          <SectionHeader title="Classes overview" />
-          {all.slice(0, 12).map((l) => (
-            <OverviewRow key={l.id} lesson={l} showAttendance={showAttendance} />
-          ))}
+    <View style={{ gap: spacing.lg }}>
+      {header}
+      {isTablet ? (
+        <View style={[styles.split, { gap: spacing.xl }]}>
+          {todayBlock}
+          {earlierBlock}
         </View>
-      </View>
-      {cards}
+      ) : (
+        <>
+          {todayBlock}
+          {earlierBlock}
+        </>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   split: { flexDirection: 'row', alignItems: 'flex-start' },
-  sidebar: { width: 320 },
-  overviewRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
+  col: { flex: 1 },
 });

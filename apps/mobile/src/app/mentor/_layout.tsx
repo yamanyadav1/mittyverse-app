@@ -7,12 +7,12 @@ export default function MentorTabs() {
   const { isTablet } = useResponsive();
   return (
     <Tabs screenOptions={tabScreenOptions(isTablet)}>
-      <Tabs.Screen name="index" options={{ title: 'Classes', tabBarIcon: tabIcon('book') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
+      <Tabs.Screen name="students" options={{ title: 'Students', tabBarIcon: tabIcon('people') }} />
       <Tabs.Screen
         name="attendance"
-        options={{ title: 'Attendance', tabBarIcon: tabIcon('checkbox') }}
+        options={{ title: 'Attendance', tabBarIcon: tabIcon('calendar') }}
       />
-      <Tabs.Screen name="students" options={{ title: 'Students', tabBarIcon: tabIcon('people') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person') }} />
     </Tabs>
   );

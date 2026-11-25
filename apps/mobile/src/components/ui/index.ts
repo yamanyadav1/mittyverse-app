@@ -13,3 +13,4 @@ export { SegmentedControl } from './SegmentedControl';
 export { StatTile } from './StatTile';
 export { EmptyState, ErrorView, LoadingView } from './StateViews';
 export { TextField } from './TextField';
+export { Logo } from './Logo';

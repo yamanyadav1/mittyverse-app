@@ -2,12 +2,10 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
-import { AppText, Button, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Logo, Screen, TextField } from '@/components/ui';
 import { registerSchema, useRegister, type RegisterInput } from '@/features/auth';
 import { useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
-
-import { BrandMark } from '@/features/auth/BrandMark';
 
 /** Mentors sign up with an invite code. Students use the step-by-step quiz (register.tsx). */
 export default function MentorRegisterScreen() {
@@ -38,19 +36,23 @@ export default function MentorRegisterScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Screen scroll centered style={{ gap: spacing.lg, maxWidth: 480 }}>
-        <BrandMark />
-        <AppText variant="heading">Mentor sign up</AppText>
+        <View style={{ alignItems: 'center', gap: spacing.md }}>
+          <Logo width={170} />
+          <AppText variant="title">Mentor Sign Up</AppText>
+        </View>
 
         <View style={{ gap: spacing.md }}>
           <TextField
-            label="Full name"
+            icon="person-outline"
+            placeholder="Full Name"
             autoComplete="name"
             value={values.name}
             onChangeText={update('name')}
             error={errors.name}
           />
           <TextField
-            label="Email"
+            icon="mail-outline"
+            placeholder="Email address"
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -59,7 +61,8 @@ export default function MentorRegisterScreen() {
             error={errors.email}
           />
           <TextField
-            label="Password"
+            icon="lock-closed-outline"
+            placeholder="Create password"
             secureTextEntry
             autoComplete="new-password"
             value={values.password}
@@ -68,7 +71,8 @@ export default function MentorRegisterScreen() {
             hint="Kam se kam 8 characters"
           />
           <TextField
-            label="Mentor invite code"
+            icon="key-outline"
+            placeholder="Mentor invite code"
             autoCapitalize="characters"
             value={values.inviteCode}
             onChangeText={update('inviteCode')}
@@ -79,7 +83,13 @@ export default function MentorRegisterScreen() {
 
         {register.error ? <AppText color={colors.danger}>{register.error.message}</AppText> : null}
 
-        <Button title="Create account" size="lg" onPress={onSubmit} loading={register.isPending} />
+        <Button
+          title="Create Account"
+          iconRight="arrow-forward"
+          size="lg"
+          onPress={onSubmit}
+          loading={register.isPending}
+        />
 
         <Link href="/login" style={{ alignSelf: 'center', padding: spacing.sm }}>
           <AppText muted>

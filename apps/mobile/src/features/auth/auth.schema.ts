@@ -33,7 +33,7 @@ export interface OnboardingAnswers {
   location?: string;
   interests?: string[];
   topInterest?: string;
-  learningFormat?: 'IN_PERSON' | 'ONLINE' | 'BOTH';
+  learningFormat?: 'IN_PERSON' | 'ONLINE' | 'BOTH' | 'SELF_PACED';
   learningNeeds?: string[];
   availability?: {
     preset: 'ANYTIME' | 'WEEKDAYS' | 'WEEKENDS' | 'CUSTOM';

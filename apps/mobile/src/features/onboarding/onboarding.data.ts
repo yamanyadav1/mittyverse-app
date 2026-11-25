@@ -3,30 +3,47 @@ import type { ComponentProps } from 'react';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 
-export const GRADES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'College'];
-
-export const INTERESTS: { label: string; icon: Icon }[] = [
-  { label: 'Robotics', icon: 'hardware-chip-outline' },
-  { label: 'Coding', icon: 'code-slash-outline' },
-  { label: 'AI & ML', icon: 'sparkles-outline' },
-  { label: 'Drones', icon: 'airplane-outline' },
-  { label: '3D Printing', icon: 'cube-outline' },
-  { label: 'Electronics & IoT', icon: 'flash-outline' },
-  { label: 'AR / VR', icon: 'glasses-outline' },
-  { label: 'Science', icon: 'flask-outline' },
-  { label: 'Design & Art', icon: 'color-palette-outline' },
-  { label: 'Game Making', icon: 'game-controller-outline' },
+export const GRADES = [
+  'Class 1',
+  'Class 2',
+  'Class 3',
+  'Class 4',
+  'Class 5',
+  'Class 6',
+  'Class 7',
+  'Class 8',
+  'Class 9',
+  'Class 10',
+  'Class 11',
+  'Class 12',
+  'College – 1st year',
+  'College – 2nd year',
+  'College – 3rd year',
+  'College – 4th year',
+  'Working professional',
 ];
 
-export const FORMATS = [
-  {
-    value: 'IN_PERSON',
-    label: 'At the Makerspace',
-    hint: 'Hands-on classes at the Mittyverse lab',
-  },
-  { value: 'ONLINE', label: 'Online live classes', hint: 'Join from home with a mentor' },
-  { value: 'BOTH', label: 'Both', hint: 'Mix of lab and online sessions' },
-] as const;
+export const INTERESTS = [
+  'AI / ML',
+  'Robotics',
+  'IoT',
+  'Web Dev',
+  'App Dev',
+  'Design',
+  '3D Printing',
+  'Electronics',
+  'AR / VR',
+  'Gaming',
+  'Entrepreneurship',
+];
+
+export type LearningFormat = 'IN_PERSON' | 'ONLINE' | 'SELF_PACED';
+
+export const FORMATS: { value: LearningFormat; label: string; hint: string; icon: Icon }[] = [
+  { value: 'IN_PERSON', label: 'Hands-on', hint: 'Build & Do', icon: 'construct-outline' },
+  { value: 'ONLINE', label: 'Live Online', hint: 'Classroom', icon: 'desktop-outline' },
+  { value: 'SELF_PACED', label: 'Self-paced', hint: 'Flexible', icon: 'play-circle-outline' },
+];
 
 export const NEEDS = [
   'None',
@@ -39,53 +56,42 @@ export const NEEDS = [
   'Prefer not to say',
 ];
 
-export const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
-export const DAY_LABEL: Record<(typeof DAYS)[number], string> = {
-  MON: 'Monday',
-  TUE: 'Tuesday',
-  WED: 'Wednesday',
-  THU: 'Thursday',
-  FRI: 'Friday',
-  SAT: 'Saturday',
-  SUN: 'Sunday',
-};
-export const SLOTS = [
-  { value: 'MORNING', label: 'Morning' },
-  { value: 'AFTERNOON', label: 'Afternoon' },
-  { value: 'EVENING', label: 'Evening' },
-] as const;
+export const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'] as const;
+export const WEEKEND = ['SAT', 'SUN'] as const;
+export type Day = (typeof WEEKDAYS)[number] | (typeof WEEKEND)[number];
+export type Slot = 'MORNING' | 'AFTERNOON' | 'EVENING' | 'NIGHT';
 
-export type Day = (typeof DAYS)[number];
-export type Slot = (typeof SLOTS)[number]['value'];
-export type Preset = 'ANYTIME' | 'WEEKDAYS' | 'WEEKENDS' | 'CUSTOM';
-
-const all: Slot[] = ['MORNING', 'AFTERNOON', 'EVENING'];
-export const PRESETS: {
-  value: Preset;
-  label: string;
-  hint: string;
-  icon: Icon;
-  days: Partial<Record<Day, Slot[]>>;
-}[] = [
-  {
-    value: 'ANYTIME',
-    label: 'Anytime',
-    hint: 'Any day',
-    icon: 'partly-sunny-outline',
-    days: Object.fromEntries(DAYS.map((d) => [d, all])),
-  },
-  {
-    value: 'WEEKDAYS',
-    label: 'After school',
-    hint: 'Mon–Fri evenings',
-    icon: 'school-outline',
-    days: Object.fromEntries(DAYS.slice(0, 5).map((d) => [d, ['EVENING' as Slot]])),
-  },
-  {
-    value: 'WEEKENDS',
-    label: 'Weekends',
-    hint: 'Sat & Sun',
-    icon: 'calendar-outline',
-    days: { SAT: all, SUN: all },
-  },
+/** Rows on the "Preferred Time Slots" step. WEEKEND is a day choice, not a time. */
+export const TIME_SLOTS: { value: Slot | 'WEEKEND'; label: string; hint: string }[] = [
+  { value: 'MORNING', label: 'Morning', hint: '8:00 – 11:00 AM' },
+  { value: 'AFTERNOON', label: 'Afternoon', hint: '12:00 – 3:00 PM' },
+  { value: 'EVENING', label: 'Evening', hint: '3:00 – 6:00 PM' },
+  { value: 'NIGHT', label: 'Night', hint: '6:00 – 9:00 PM' },
+  { value: 'WEEKEND', label: 'Weekend', hint: 'Sat – Sun' },
 ];
+
+/**
+ * Turns the ticked rows into the API's availability shape: the chosen times on
+ * weekdays, plus Saturday and Sunday when "Weekend" is ticked.
+ */
+export function toAvailability(picked: (Slot | 'WEEKEND')[]) {
+  const slots = picked.filter((p): p is Slot => p !== 'WEEKEND');
+  const weekend = picked.includes('WEEKEND');
+  const all: Slot[] = ['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT'];
+  const days: Partial<Record<Day, Slot[]>> = {};
+  if (slots.length) WEEKDAYS.forEach((d) => (days[d] = slots));
+  if (weekend) WEEKEND.forEach((d) => (days[d] = slots.length ? slots : all));
+  const preset = weekend && !slots.length ? 'WEEKENDS' : 'CUSTOM';
+  return { preset, days } as const;
+}
+
+/** Age in whole years from an ISO date (YYYY-MM-DD). */
+export function ageFrom(iso?: string) {
+  if (!iso) return undefined;
+  const dob = new Date(`${iso}T00:00:00`);
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const m = now.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age -= 1;
+  return age >= 0 && age < 120 ? age : undefined;
+}

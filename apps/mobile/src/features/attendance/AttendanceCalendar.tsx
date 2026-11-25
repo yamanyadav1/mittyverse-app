@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Card, Chip, StatTile } from '@/components/ui';
+import { AppText, Card, Chip, ProgressBar } from '@/components/ui';
 import { HIT_TARGET, colors, useAppTheme } from '@/theme';
 import type { AttendanceStatus } from '@/types/models';
 import { formatDate, toIsoDate } from '@/utils/format';
@@ -12,12 +12,13 @@ import { ATTENDANCE_META } from './attendance.ui';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const DAY_COLOR: Record<AttendanceStatus | 'HOLIDAY', { bg: string; fg: string }> = {
-  PRESENT: { bg: colors.success, fg: '#fff' },
-  LATE: { bg: colors.warning, fg: '#fff' },
-  ABSENT: { bg: colors.danger, fg: '#fff' },
-  EXCUSED: { bg: colors.info, fg: '#fff' },
-  HOLIDAY: { bg: colors.primarySoft, fg: colors.primary },
+/** Soft fills with dark numbers, like the mockup; the legend dot uses the strong colour. */
+const DAY_COLOR: Record<AttendanceStatus | 'HOLIDAY', { bg: string; fg: string; dot: string }> = {
+  PRESENT: { bg: '#D7F5DF', fg: '#14532D', dot: '#4ADE80' },
+  LATE: { bg: '#FEF3C7', fg: '#78350F', dot: '#FACC15' },
+  ABSENT: { bg: '#FEE2E2', fg: '#7F1D1D', dot: '#F87171' },
+  EXCUSED: { bg: colors.infoSoft, fg: colors.info, dot: colors.info },
+  HOLIDAY: { bg: '#E9DDFB', fg: colors.primary, dot: '#C4B5FD' },
 };
 
 const LEGEND: { key: keyof typeof DAY_COLOR; label: string }[] = [
@@ -40,6 +41,7 @@ export function AttendanceCalendar() {
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const { from, to, first, daysInMonth } = monthRange(cursor.year, cursor.month);
   const attendance = useMyAttendance(from, to);
+  const overall = useMyAttendance();
   const holidays = useHolidays(from, to);
   const [selected, setSelected] = useState<string>(toIsoDate(today));
 
@@ -85,9 +87,9 @@ export function AttendanceCalendar() {
             style={styles.arrow}
             accessibilityLabel="Previous month"
           >
-            <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            <Ionicons name="chevron-back" size={22} color={colors.primary} />
           </Pressable>
-          <AppText variant="heading" style={{ flex: 1, textAlign: 'center' }}>
+          <AppText variant="heading" style={{ flex: 1, textAlign: 'center', fontSize: 17 }}>
             {monthLabel}
           </AppText>
           <Pressable
@@ -96,7 +98,7 @@ export function AttendanceCalendar() {
             style={[styles.arrow, isCurrentMonth && { opacity: 0.3 }]}
             accessibilityLabel="Next month"
           >
-            <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+            <Ionicons name="chevron-forward" size={22} color={colors.primary} />
           </Pressable>
         </View>
 
@@ -129,11 +131,15 @@ export function AttendanceCalendar() {
                     styles.day,
                     { borderRadius: radius.pill },
                     palette && { backgroundColor: palette.bg },
-                    isToday && !palette && { borderWidth: 2, borderColor: colors.primary },
-                    isSelected && { borderWidth: 2, borderColor: colors.text },
+                    isToday && !palette && { backgroundColor: '#FED7AA' },
+                    isSelected && { borderWidth: 2, borderColor: colors.primary },
                   ]}
                 >
-                  <AppText variant="label" color={palette?.fg ?? colors.text}>
+                  <AppText
+                    variant="label"
+                    color={palette?.fg ?? colors.text}
+                    style={{ fontSize: 14 }}
+                  >
                     {day}
                   </AppText>
                 </View>
@@ -145,10 +151,8 @@ export function AttendanceCalendar() {
         <View style={[styles.legend, { gap: spacing.md }]}>
           {LEGEND.map((l) => (
             <View key={l.key} style={[styles.legendItem, { gap: 6 }]}>
-              <View style={[styles.legendDot, { backgroundColor: DAY_COLOR[l.key].bg }]} />
-              <AppText variant="caption" muted>
-                {l.label}
-              </AppText>
+              <View style={[styles.legendDot, { backgroundColor: DAY_COLOR[l.key].dot }]} />
+              <AppText variant="caption">{l.label}</AppText>
             </View>
           ))}
         </View>
@@ -167,23 +171,26 @@ export function AttendanceCalendar() {
         {selectedInfo?.note ? <AppText muted>{selectedInfo.note}</AppText> : null}
       </Card>
 
-      {summary ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <StatTile label="This month" value={`${summary.percentage}%`} icon="pie-chart" />
-          <StatTile
-            label="Present"
-            value={String(summary.present)}
-            icon="checkmark-circle"
-            tone={colors.success}
-          />
-          <StatTile
-            label="Absent"
-            value={String(summary.absent)}
-            icon="close-circle"
-            tone={colors.danger}
-          />
-          <StatTile label="Holidays" value={String(holidays.data?.length ?? 0)} icon="sunny" />
-        </View>
+      {overall.data ? (
+        <Card style={{ gap: spacing.sm }}>
+          <AppText variant="heading">Overall Attendance</AppText>
+          <View style={styles.header}>
+            <AppText variant="display" color={colors.text} style={{ flex: 1 }}>
+              {overall.data.summary.percentage}%
+            </AppText>
+            <AppText variant="label" muted>
+              {overall.data.summary.present + overall.data.summary.late} /{' '}
+              {overall.data.summary.total} Classes
+            </AppText>
+          </View>
+          <ProgressBar value={overall.data.summary.percentage} />
+          {summary ? (
+            <AppText variant="caption" muted>
+              {monthLabel}: {summary.present} present · {summary.late} late · {summary.absent}{' '}
+              absent · {holidays.data?.length ?? 0} holidays
+            </AppText>
+          ) : null}
+        </Card>
       ) : null}
     </View>
   );

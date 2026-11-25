@@ -9,15 +9,18 @@ import type { GalleryItem } from '@/types/models';
 interface PhotoGridProps {
   items: GalleryItem[];
   onPressItem?: (item: GalleryItem) => void;
+  /** Override the column count (the Gallery tab uses 2 big columns on phones). */
+  columns?: number;
 }
 
 /** Responsive square grid of photos and videos: 3 columns on phones, 4-5 on tablets. */
-export function PhotoGrid({ items, onPressItem }: PhotoGridProps) {
+export function PhotoGrid({ items, onPressItem, columns }: PhotoGridProps) {
   const { radius, colors } = useAppTheme();
   const { galleryColumns, contentWidth } = useResponsive();
-  const gap = 6;
-  const size = (contentWidth - 32 - gap * (galleryColumns - 1)) / galleryColumns;
-  const box = { width: size, height: size, borderRadius: radius.sm };
+  const cols = columns ?? galleryColumns;
+  const gap = columns ? 10 : 6;
+  const size = Math.floor((contentWidth - 32 - gap * (cols - 1)) / cols);
+  const box = { width: size, height: size, borderRadius: columns ? radius.md : radius.sm };
 
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
