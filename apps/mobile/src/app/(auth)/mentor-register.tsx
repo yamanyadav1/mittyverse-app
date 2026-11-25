@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen, TextField } from '@/components/ui';
 import { registerSchema, useRegister, type RegisterInput } from '@/features/auth';
@@ -31,10 +31,7 @@ export default function MentorRegisterScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen scroll centered style={{ gap: spacing.lg, maxWidth: 480 }}>
         <View style={{ alignItems: 'center', gap: spacing.md }}>
           <Logo width={170} />

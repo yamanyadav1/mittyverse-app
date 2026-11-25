@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, StyleSheet } from 'react-native';
 
 import {
   AppText,
@@ -53,10 +53,7 @@ export default function NewProjectScreen() {
     );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen
         scroll
         style={{ gap: spacing.md }}

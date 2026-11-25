@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { Alert, KeyboardAvoidingView } from 'react-native';
 
 import { Button, Screen, ScreenHeader, TextField } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
@@ -44,10 +44,7 @@ export default function EditProfileScreen() {
     );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen
         scroll
         style={{ gap: spacing.md }}

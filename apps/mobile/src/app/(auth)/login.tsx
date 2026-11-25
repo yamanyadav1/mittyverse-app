@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen, SegmentedControl, TextField } from '@/components/ui';
 import { loginSchema, useLogin, type LoginInput } from '@/features/auth';
@@ -23,10 +23,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen scroll centered style={{ gap: spacing.lg, maxWidth: 460 }}>
         <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm }}>
           <Logo width={170} />

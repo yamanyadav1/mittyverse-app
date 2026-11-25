@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, View } from 'react-native';
 
 import { Button, Screen, ScreenHeader, SegmentedControl, TextField } from '@/components/ui';
 import { useCreateLesson } from '@/features/lessons/lessons.api';
@@ -74,10 +74,7 @@ export default function NewLessonScreen() {
     );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen scroll style={{ gap: spacing.lg }} edges={['top', 'left', 'right', 'bottom']}>
         <ScreenHeader back title="Post Today's Work" />
         <SegmentedControl

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, View } from 'react-native';
 
 import { AppText, Button, ChoiceChip, Screen, ScreenHeader, TextField } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
@@ -148,10 +148,7 @@ export default function SectionItemScreen() {
   );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen
         scroll
         style={{ gap: spacing.md }}
