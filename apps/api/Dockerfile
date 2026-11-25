@@ -2,6 +2,8 @@
 # Build:  docker build -t mittyverse-api apps/api
 # Run:    docker run -p 4000:4000 --env-file apps/api/.env mittyverse-api
 FROM node:22-slim AS build
+# Prisma needs OpenSSL to talk to Postgres over TLS.
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json prisma.config.ts ./
 COPY prisma ./prisma
@@ -10,6 +12,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules

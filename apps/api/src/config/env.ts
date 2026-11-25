@@ -21,7 +21,19 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().default('uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(100),
   /** cloudinary://<key>:<secret>@<cloud>. When set, uploads go to Cloudinary. */
-  CLOUDINARY_URL: z.string().startsWith('cloudinary://').optional(),
+  CLOUDINARY_URL: z.preprocess(
+    // Tolerate values pasted straight from the Cloudinary dashboard,
+    // e.g. `CLOUDINARY_URL=cloudinary://...` or with quotes/spaces around it.
+    (v) =>
+      typeof v === 'string'
+        ? v
+            .trim()
+            .replace(/^CLOUDINARY_URL\s*=\s*/i, '')
+            .replace(/^["']|["']$/g, '')
+            .trim() || undefined
+        : v,
+    z.string().startsWith('cloudinary://').optional(),
+  ),
 });
 
 const parsed = envSchema.safeParse(process.env);
