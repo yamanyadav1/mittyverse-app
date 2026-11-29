@@ -29,7 +29,19 @@ export const usersService = {
       select: {
         ...publicUserSelect,
         ...(canSeePrivate ? privateUserSelect : {}),
-        projects: { where: projectWhere, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
+        projects: {
+          where: projectWhere,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          // A few extra photos per project for the portfolio PDF.
+          include: {
+            images: {
+              where: { mediaType: 'IMAGE' },
+              orderBy: { createdAt: 'asc' },
+              take: 4,
+              select: { url: true },
+            },
+          },
+        },
         gallery: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 12 },
         _count: { select: { projects: { where: projectWhere }, gallery: true } },
         ...profileSectionsSelect,

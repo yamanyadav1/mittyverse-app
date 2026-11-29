@@ -49,6 +49,8 @@ export interface Project {
   userId: string;
   createdAt: string;
   updatedAt?: string;
+  /** Extra photos (profile endpoint only). */
+  images?: { url: string }[];
 }
 
 export interface GalleryItem {

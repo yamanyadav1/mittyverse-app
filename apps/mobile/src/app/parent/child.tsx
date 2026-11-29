@@ -1,12 +1,9 @@
-import { useState } from 'react';
-import { Alert, Share } from 'react-native';
-
 import { ErrorView, LoadingView, Screen } from '@/components/ui';
 import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
 import { useChildStore } from '@/features/parents/childStore';
 import { ProfileTopBar } from '@/features/users/ProfileTopBar';
 import { ProfileView } from '@/features/users/ProfileView';
-import { downloadProfilePdf } from '@/features/users/profilePdf';
+import { usePortfolioPdf } from '@/features/users/usePortfolioPdf';
 import { useProfile } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
 
@@ -15,27 +12,7 @@ export default function ChildProfile() {
   const { spacing } = useAppTheme();
   const childId = useChildStore((s) => s.childId) ?? undefined;
   const q = useProfile(childId);
-  const [busy, setBusy] = useState(false);
-
-  const share = () => {
-    if (!q.data) return;
-    const { name, headline } = q.data;
-    void Share.share({
-      message: `${name}${headline ? ` – ${headline}` : ''} · Mittyverse Makerspace`,
-    });
-  };
-
-  const download = async () => {
-    if (!q.data || busy) return;
-    setBusy(true);
-    try {
-      await downloadProfilePdf(q.data);
-    } catch (e) {
-      Alert.alert('Download failed', e instanceof Error ? e.message : 'Please try again');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const pdf = usePortfolioPdf(q.data);
 
   return (
     <Screen
@@ -46,8 +23,16 @@ export default function ChildProfile() {
     >
       <ProfileTopBar
         menu={[
-          { label: 'Share Profile', icon: 'share-social-outline', onPress: share },
-          { label: 'Download as PDF', icon: 'download-outline', onPress: () => void download() },
+          {
+            label: pdf.busy === 'share' ? 'Preparing PDF…' : 'Share as PDF',
+            icon: 'share-social-outline',
+            onPress: pdf.share,
+          },
+          {
+            label: pdf.busy === 'download' ? 'Preparing PDF…' : 'Download as PDF',
+            icon: 'download-outline',
+            onPress: pdf.download,
+          },
         ]}
       />
       <ChildSwitcher />

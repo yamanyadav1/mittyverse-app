@@ -45,7 +45,18 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
 
   const count = kept.length + added.length;
   const room = MAX_PROJECT_PHOTOS - count;
-  const canSave = title.trim().length >= 2 && description.trim().length >= 10;
+  const techList = tech
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  // Photos, title, description and tech are needed; demo and code links are optional.
+  const missing = [
+    count === 0 && 'a photo',
+    title.trim().length < 2 && 'a title',
+    description.trim().length < 10 && 'a description (10+ characters)',
+    techList.length === 0 && 'the tech used',
+  ].filter(Boolean) as string[];
+  const canSave = missing.length === 0;
 
   const addPhotos = async () => {
     const picked = await pickImages(room);
@@ -76,10 +87,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
         input: {
           title: title.trim(),
           description: description.trim(),
-          techStack: tech
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean),
+          techStack: techList,
           demoUrl: demoUrl.trim() || null,
           repoUrl: repoUrl.trim() || null,
           visibility,
@@ -103,13 +111,20 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
         style={{ gap: spacing.md }}
         edges={['top', 'left', 'right', 'bottom']}
         footer={
-          <Button
-            title={project ? 'Save changes' : 'Add project'}
-            size="lg"
-            disabled={!canSave}
-            loading={save.isPending}
-            onPress={submit}
-          />
+          <View style={{ gap: spacing.xs }}>
+            {missing.length ? (
+              <AppText variant="caption" muted style={{ textAlign: 'center' }}>
+                Add {missing.join(', ')} to continue
+              </AppText>
+            ) : null}
+            <Button
+              title={project ? 'Save changes' : 'Add project'}
+              size="lg"
+              disabled={!canSave}
+              loading={save.isPending}
+              onPress={submit}
+            />
+          </View>
         }
       >
         <ScreenHeader back title={project ? 'Edit Project' : 'New Project'} />
@@ -117,7 +132,7 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
         <View style={{ gap: spacing.sm }}>
           <View style={styles.row}>
             <AppText variant="label" style={{ flex: 1 }}>
-              Photos
+              Photos *
             </AppText>
             <AppText variant="caption" muted>
               {count}/{MAX_PROJECT_PHOTOS}
@@ -177,16 +192,16 @@ export function ProjectForm({ project }: { project?: ProjectDetail }) {
           </AppText>
         </View>
 
-        <TextField label="Project title" value={title} onChangeText={setTitle} />
+        <TextField label="Project title *" value={title} onChangeText={setTitle} />
         <TextField
-          label="Description"
+          label="Description *"
           multiline
           hint="What you built and how you built it (at least 10 characters)"
           value={description}
           onChangeText={setDescription}
         />
         <TextField
-          label="Tech used"
+          label="Tech used *"
           placeholder="Arduino, Python, 3D Printing"
           hint="Separate with commas"
           value={tech}
