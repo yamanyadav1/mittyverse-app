@@ -8,5 +8,6 @@ export default function Index() {
   if (!user) return <Redirect href="/welcome" />;
   if (user.role === 'STUDENT') return <Redirect href="/student" />;
   if (user.role === 'PARENT') return <Redirect href="/parent" />;
+  if (user.role === 'ADMIN') return <Redirect href="/admin" />;
   return <Redirect href="/mentor" />;
 }

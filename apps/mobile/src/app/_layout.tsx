@@ -22,6 +22,7 @@ export default function RootLayout() {
   const isStudent = isAuthed && role === 'STUDENT';
   const isMentor = isAuthed && (role === 'MENTOR' || role === 'ADMIN');
   const isParent = isAuthed && role === 'PARENT';
+  const isAdmin = isAuthed && role === 'ADMIN';
 
   return (
     <AppProviders>
@@ -59,6 +60,10 @@ export default function RootLayout() {
               <Stack.Screen name="fees/form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="lessons/new" options={{ presentation: 'modal' }} />
               <Stack.Screen name="videos/new" options={{ presentation: 'modal' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={isAdmin}>
+              <Stack.Screen name="admin" />
+              <Stack.Screen name="people/[id]" />
             </Stack.Protected>
             <Stack.Protected guard={isParent}>
               <Stack.Screen name="parent" />

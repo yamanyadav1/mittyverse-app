@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { adminRoutes } from './modules/admin/admin.routes.ts';
 import { attendanceRoutes } from './modules/attendance/attendance.routes.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import { batchesRoutes } from './modules/batches/batches.routes.ts';
@@ -18,6 +19,7 @@ export const apiRouter = Router()
     res.json({ data: { status: 'ok', time: new Date().toISOString() } });
   })
   .use('/auth', authRoutes)
+  .use('/admin', adminRoutes)
   .use('/users', usersRoutes)
   .use('/parents', parentsRoutes)
   .use('/batches', batchesRoutes)

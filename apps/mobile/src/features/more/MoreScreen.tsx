@@ -84,6 +84,7 @@ export function MoreScreen() {
   const signOut = useSignOut();
   const isStudent = user?.role === 'STUDENT';
   const isParent = user?.role === 'PARENT';
+  const isAdmin = user?.role === 'ADMIN';
   const children = useChildren();
   const childCount = children.data?.length ?? 0;
 
@@ -154,6 +155,16 @@ export function MoreScreen() {
           { icon: 'videocam-outline', label: 'Mentor Videos', href: '/videos/all' },
         ]
       : [
+          ...(isAdmin
+            ? [
+                {
+                  icon: 'people-circle-outline',
+                  label: 'People',
+                  hint: 'Every student, mentor and parent',
+                  href: '/admin/people',
+                } as Item,
+              ]
+            : []),
           tasksItem,
           {
             icon: 'layers-outline',
@@ -183,7 +194,11 @@ export function MoreScreen() {
       <Pressable
         onPress={() =>
           router.push(
-            isParent ? '/profile/edit' : isStudent ? '/student/profile' : '/mentor/profile',
+            isParent || isAdmin
+              ? '/profile/edit'
+              : isStudent
+                ? '/student/profile'
+                : '/mentor/profile',
           )
         }
         accessibilityRole="button"
@@ -200,16 +215,21 @@ export function MoreScreen() {
               ? `Parent · ${childCount} ${childCount === 1 ? 'child' : 'children'}`
               : isStudent
                 ? `Student · ${user?.batch?.name ?? 'Mittyverse Makerspace'}`
-                : 'Mentor'}
+                : isAdmin
+                  ? 'Admin · full access'
+                  : 'Mentor'}
           </AppText>
         </View>
         <AppText variant="label" color={colors.primary}>
-          {isParent ? 'Edit' : 'View profile'}
+          {isParent || isAdmin ? 'Edit' : 'View profile'}
         </AppText>
       </Pressable>
 
       {isParent ? <Group title="Family" items={family} /> : null}
-      <Group title={isStudent || isParent ? 'Learning' : 'Teaching'} items={learning} />
+      <Group
+        title={isStudent || isParent ? 'Learning' : isAdmin ? 'Manage' : 'Teaching'}
+        items={learning}
+      />
       <Group
         title="Account"
         items={[
