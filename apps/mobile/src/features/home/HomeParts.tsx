@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Avatar, Logo } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
@@ -312,63 +312,86 @@ export function ClassHero({
   );
 }
 
-/** Horizontal photo cards for past sessions. */
+/** Past sessions as a vertical list: photo, title, date and video count. */
 export function RecentClasses({
   lessons,
   title = 'Recent Classes',
   subtitle = 'Continue learning from your past sessions',
+  hasMore,
+  loadingMore,
+  onLoadMore,
 }: {
   lessons: Lesson[];
   title?: string;
   subtitle?: string;
+  /** Older sessions exist on the server: show a "Show older classes" button. */
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 }) {
   const { colors, spacing, radius } = useAppTheme();
   if (!lessons.length) return null;
   return (
     <View style={{ gap: spacing.md }}>
-      <Heading
-        title={title}
-        subtitle={subtitle}
-        action="View All"
-        onAction={() => router.push('/sessions')}
-      />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.md, paddingBottom: 6 }}
-        style={{ marginRight: -spacing.md }}
-      >
-        {lessons.map((l) => (
-          <Pressable
-            key={l.id}
-            onPress={() => openLesson(l.id)}
-            accessibilityRole="button"
-            accessibilityLabel={l.title}
-            style={({ pressed }) => [
-              styles.recent,
-              {
-                borderRadius: radius.lg,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Image source={lessonCover(l)} style={styles.recentImg} contentFit="cover" />
-            <View style={{ padding: 12, gap: 6 }}>
-              <AppText variant="label" numberOfLines={2} style={{ minHeight: 40 }}>
-                {l.title}
-              </AppText>
-              <View style={[styles.row, { gap: 6 }]}>
-                <Ionicons name="play-circle-outline" size={16} color={colors.primary} />
-                <AppText variant="caption" muted>
-                  {formatDate(l.date)}
+      <Heading title={title} subtitle={subtitle} />
+      <View style={{ gap: spacing.sm }}>
+        {lessons.map((l) => {
+          const videos = l._count?.videos ?? 0;
+          return (
+            <Pressable
+              key={l.id}
+              onPress={() => openLesson(l.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${l.title}, ${formatDate(l.date)}`}
+              style={({ pressed }) => [
+                styles.recent,
+                {
+                  borderRadius: radius.lg,
+                  borderColor: colors.border,
+                  backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                  gap: spacing.md,
+                },
+              ]}
+            >
+              <Image
+                source={lessonCover(l)}
+                style={[styles.recentImg, { borderRadius: radius.md }]}
+                contentFit="cover"
+              />
+              <View style={{ flex: 1, gap: 4 }}>
+                <AppText variant="label" numberOfLines={2}>
+                  {l.title}
                 </AppText>
+                <View style={[styles.row, { gap: 6 }]}>
+                  <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
+                  <AppText variant="caption" muted>
+                    {formatDate(l.date)}
+                  </AppText>
+                </View>
+                <View style={[styles.row, { gap: 6 }]}>
+                  <Ionicons name="play-circle-outline" size={14} color={colors.primary} />
+                  <AppText variant="caption" color={colors.primary}>
+                    {videos ? `${videos} video${videos === 1 ? '' : 's'}` : 'Class notes'}
+                  </AppText>
+                </View>
               </View>
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          );
+        })}
+      </View>
+      {hasMore && onLoadMore ? (
+        <Pressable
+          onPress={onLoadMore}
+          disabled={loadingMore}
+          accessibilityRole="button"
+          style={[styles.more, { borderColor: colors.border, borderRadius: radius.md }]}
+        >
+          <AppText variant="label" color={colors.primary}>
+            {loadingMore ? 'Loading…' : 'Show older classes'}
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -414,6 +437,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 4,
   },
-  recent: { width: 210, borderWidth: 1, overflow: 'hidden' },
-  recentImg: { width: '100%', height: 116 },
+  recent: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: 10 },
+  recentImg: { width: 96, height: 72 },
+  more: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, minHeight: 46 },
 });

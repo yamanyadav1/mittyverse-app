@@ -14,12 +14,17 @@ export function ClassFeed() {
     return <ErrorView error={lessons.error} onRetry={() => void lessons.refetch()} />;
 
   const featured = pickFeatured(lessons.data, now);
-  const recent = lessons.data.filter((l) => l.id !== featured?.id).slice(0, 8);
+  const recent = lessons.data.filter((l) => l.id !== featured?.id);
   return (
     <>
       {featured ? <ClassHero lesson={featured} now={now} /> : null}
       <TodaysWork lesson={featured} />
-      <RecentClasses lessons={recent} />
+      <RecentClasses
+        lessons={recent}
+        hasMore={lessons.hasNextPage}
+        loadingMore={lessons.isFetchingNextPage}
+        onLoadMore={() => void lessons.fetchNextPage()}
+      />
     </>
   );
 }

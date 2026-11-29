@@ -268,7 +268,7 @@ export default function MentorHome() {
 
   const all = lessons.data ?? [];
   const featured = pickFeatured(all, now);
-  const recent = all.filter((l) => l.id !== featured?.id).slice(0, 8);
+  const recent = all.filter((l) => l.id !== featured?.id);
   const total = attendance.data?.length ?? 0;
   const marked = attendance.data?.filter((r) => r.status).length ?? 0;
   const present =
@@ -330,6 +330,9 @@ export default function MentorHome() {
 
       <RecentClasses
         lessons={recent}
+        hasMore={lessons.hasNextPage}
+        loadingMore={lessons.isFetchingNextPage}
+        onLoadMore={() => void lessons.fetchNextPage()}
         title="Recent Classes"
         subtitle="Sessions you've posted for your students"
       />
