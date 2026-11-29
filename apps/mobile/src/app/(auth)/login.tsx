@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen, SegmentedControl, TextField } from '@/components/ui';
 import { loginSchema, useLogin, type LoginInput } from '@/features/auth';
 import { ROLE_OPTIONS } from '@/features/auth/BrandMark';
+import { savedLogin } from '@/services/storage/savedLogin';
 import { useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
@@ -14,12 +15,35 @@ export default function LoginScreen() {
   const login = useLogin();
   const [values, setValues] = useState<LoginInput>({ email: '', password: '', role: 'STUDENT' });
   const [errors, setErrors] = useState<FieldErrors<LoginInput>>({});
+  const [remember, setRemember] = useState(true);
+
+  // Fill in the login saved last time ("Remember me").
+  useEffect(() => {
+    let active = true;
+    void savedLogin.get().then((saved) => {
+      if (!active || !saved) return;
+      setValues((v) => (v.email || v.password ? v : saved));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const onSubmit = () => {
     const result = validate(loginSchema, values);
     if (result.errors) return setErrors(result.errors);
     setErrors({});
-    login.mutate(result.data);
+    const data = result.data;
+    // mutateAsync: the screen closes as soon as login succeeds, so a per-call
+    // onSuccess would never run. The error is shown from `login.error`.
+    login
+      .mutateAsync(data)
+      .then(() =>
+        remember
+          ? savedLogin.set({ email: data.email, password: data.password, role: data.role })
+          : savedLogin.clear(),
+      )
+      .catch(() => undefined);
   };
 
   return (
@@ -61,20 +85,37 @@ export default function LoginScreen() {
             onChangeText={(password) => setValues((v) => ({ ...v, password }))}
             error={errors.password}
           />
-          <Pressable
-            style={{ alignSelf: 'flex-end' }}
-            hitSlop={10}
-            onPress={() =>
-              Alert.alert(
-                'Forgot password?',
-                'Please contact your mentor or the Mittyverse office to reset your password.',
-              )
-            }
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <AppText variant="label" color={colors.primary}>
-              Forgot Password?
-            </AppText>
-          </Pressable>
+            <Pressable
+              onPress={() => setRemember((r) => !r)}
+              hitSlop={10}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: remember }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Ionicons
+                name={remember ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={remember ? colors.primary : colors.textMuted}
+              />
+              <AppText variant="label">Remember me</AppText>
+            </Pressable>
+            <Pressable
+              hitSlop={10}
+              onPress={() =>
+                Alert.alert(
+                  'Forgot password?',
+                  'Please contact your mentor or the Mittyverse office to reset your password.',
+                )
+              }
+            >
+              <AppText variant="label" color={colors.primary}>
+                Forgot Password?
+              </AppText>
+            </Pressable>
+          </View>
         </View>
 
         {login.error ? <AppText color={colors.danger}>{login.error.message}</AppText> : null}
