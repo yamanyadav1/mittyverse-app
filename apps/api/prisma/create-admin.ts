@@ -13,8 +13,8 @@ import { PrismaClient } from '../src/generated/prisma/client.ts';
 
 const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD;
-if (!email || !password || password.length < 12) {
-  console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters).');
+if (!email || !password || password.length < 8) {
+  console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 8 characters).');
   process.exit(1);
 }
 
