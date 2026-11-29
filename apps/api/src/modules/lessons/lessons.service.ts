@@ -190,8 +190,9 @@ export const lessonsService = {
     return { taskId, done };
   },
 
-  async remove(mentorId: string, id: string) {
-    const { count } = await prisma.lesson.deleteMany({ where: { id, mentorId } });
+  /** Any mentor can delete a session (they cover each other's classes); its videos and tasks go too. */
+  async remove(id: string) {
+    const { count } = await prisma.lesson.deleteMany({ where: { id } });
     if (!count) throw ApiError.notFound('Lesson');
   },
 };

@@ -41,7 +41,7 @@ const controller = {
     ok(res, await lessonsService.setTaskDone(currentUser(req), taskId, done));
   },
   async remove(req: Request, res: Response) {
-    await lessonsService.remove(currentUser(req).sub, validated<{ id: string }>(req, 'params').id);
+    await lessonsService.remove(validated<{ id: string }>(req, 'params').id);
     res.status(204).end();
   },
 };

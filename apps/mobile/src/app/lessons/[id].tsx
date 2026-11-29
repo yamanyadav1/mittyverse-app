@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -21,7 +21,7 @@ import { useRole } from '@/features/auth';
 import { TaskChecklist } from '@/features/lessons/TaskChecklist';
 import { classState, formatDuration, timeRange } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
-import { useLesson } from '@/features/lessons/lessons.api';
+import { useLesson, useDeleteLesson } from '@/features/lessons/lessons.api';
 import { openVideo } from '@/features/videos/VideoCard';
 import { isExternalVideo, videoThumbnail } from '@/features/videos/videos.api';
 import { fonts, useAppTheme } from '@/theme';
@@ -143,6 +143,7 @@ export default function LessonDetailScreen() {
   const role = useRole();
   const isMentor = role === 'MENTOR';
   const q = useLesson(id);
+  const remove = useDeleteLesson();
 
   if (q.isPending) return <LoadingView />;
   if (q.isError) return <ErrorView error={q.error} onRetry={() => void q.refetch()} />;
@@ -150,6 +151,24 @@ export default function LessonDetailScreen() {
   const chip = attendanceChip(lesson.myAttendance);
   const state = classState(lesson);
   const range = timeRange(lesson);
+
+  const confirmDelete = () => {
+    const run = () =>
+      remove.mutate(lesson.id, {
+        onSuccess: () => (router.canGoBack() ? router.back() : router.replace('/')),
+        onError: (e) => Alert.alert('Delete failed', e.message),
+      });
+    const message =
+      'Its videos, tasks and students’ task submissions will be removed too. This cannot be undone.';
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`Delete "${lesson.title}"? ${message}`)) run();
+      return;
+    }
+    Alert.alert(`Delete "${lesson.title}"?`, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: run },
+    ]);
+  };
 
   const byTopic = new Map(lesson.topics.map((t) => [t, [] as Video[]]));
   const other: Video[] = [];
@@ -291,6 +310,15 @@ export default function LessonDetailScreen() {
               </AppText>
             )}
           </View>
+        ) : null}
+        {isMentor ? (
+          <Button
+            title="Delete session"
+            icon="trash-outline"
+            variant="danger"
+            loading={remove.isPending}
+            onPress={confirmDelete}
+          />
         ) : null}
         <View style={{ height: spacing.lg }} />
       </Screen>

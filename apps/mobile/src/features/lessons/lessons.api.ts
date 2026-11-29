@@ -42,3 +42,17 @@ export function useCreateLesson() {
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons }),
   });
 }
+
+/** Mentors: delete a session with its videos and tasks. */
+export function useDeleteLesson() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<void>(`/lessons/${id}`),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.lessons }),
+        qc.invalidateQueries({ queryKey: ['tasks'] }),
+        qc.invalidateQueries({ queryKey: queryKeys.videos }),
+      ]),
+  });
+}
