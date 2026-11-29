@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert } from 'react-native';
 
 import type { Profile } from '@/types/models';
 
 import { downloadProfilePdf, shareProfilePdf } from './profilePdf';
 
-/** Share / download the profile as a portfolio PDF, one at a time. */
+/** Share / download the profile as a PDF, one at a time. */
 export function usePortfolioPdf(profile?: Profile) {
   const [busy, setBusy] = useState<'share' | 'download' | null>(null);
 
@@ -15,11 +15,9 @@ export function usePortfolioPdf(profile?: Profile) {
     try {
       if (kind === 'share') {
         await shareProfilePdf(profile);
-      } else if ((await downloadProfilePdf(profile)) && Platform.OS === 'android') {
-        Alert.alert(
-          'Portfolio saved',
-          `${profile.name}'s portfolio PDF is in the folder you picked.`,
-        );
+      } else {
+        const where = await downloadProfilePdf(profile);
+        if (where) Alert.alert('Downloaded', `${profile.name}'s profile PDF is saved in ${where}.`);
       }
     } catch (e) {
       Alert.alert(
