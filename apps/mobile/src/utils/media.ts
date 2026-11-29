@@ -20,3 +20,21 @@ export async function pickMedia(kind: 'images' | 'videos' | 'all'): Promise<Uplo
   const ext = type.split('/')[1] ?? (isVideo ? 'mp4' : 'jpg');
   return { uri: asset.uri, type, name: asset.fileName ?? `upload-${Date.now()}.${ext}` };
 }
+
+/** Pick several photos at once (up to `limit`); empty when the user cancelled. */
+export async function pickImages(limit: number): Promise<UploadFile[]> {
+  if (limit <= 0) return [];
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 0.8,
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+    orderedSelection: true,
+  });
+  if (result.canceled) return [];
+  return result.assets.slice(0, limit).map((asset, i) => {
+    const type = asset.mimeType ?? 'image/jpeg';
+    const ext = type.split('/')[1] ?? 'jpg';
+    return { uri: asset.uri, type, name: asset.fileName ?? `photo-${Date.now()}-${i}.${ext}` };
+  });
+}

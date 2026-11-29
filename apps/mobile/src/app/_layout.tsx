@@ -74,6 +74,8 @@ export default function RootLayout() {
               <Stack.Screen name="users/[id]" />
               <Stack.Screen name="profile/edit" options={{ presentation: 'modal' }} />
               <Stack.Screen name="projects/new" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="projects/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="projects/[id]" />
             </Stack.Protected>
           </Stack>
         </MaybeParentGate>

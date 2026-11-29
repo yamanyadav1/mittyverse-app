@@ -24,7 +24,10 @@ export function ChildSwitcher() {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: spacing.sm, paddingVertical: 2 }}
+      // ScrollView grows to fill spare height by default, which stretched the pills on
+      // short screens (e.g. Fees with few items): keep it to its content.
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ gap: spacing.sm, paddingVertical: 2, alignItems: 'center' }}
       accessibilityRole="tablist"
     >
       {children.data.map((child) => {

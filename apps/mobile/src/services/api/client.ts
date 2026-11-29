@@ -1,3 +1,6 @@
+import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
+
 import { activeChildId } from '@/features/parents/childStore';
 import { serverUrl } from '@/services/storage/serverUrl';
 import { tokenStorage } from '@/services/storage/tokenStorage';
@@ -109,13 +112,19 @@ export async function apiUpload<T>(
   fields: Record<string, string | undefined> = {},
 ): Promise<T> {
   const form = new FormData();
-  if (typeof window !== 'undefined' && file.uri.startsWith('blob:')) {
-    // Web: picker gives a blob URL, convert to a real Blob.
+  if (Platform.OS === 'web') {
+    // Web: the picker gives a blob/data URL, convert it to a real Blob.
     const blob = await (await fetch(file.uri)).blob();
     form.append('file', blob, file.name);
   } else {
-    // Native: React Native's FormData accepts { uri, name, type }.
-    form.append('file', file as unknown as Blob);
+    // Native: Expo's fetch can't send React Native's { uri } parts, so give it the
+    // file's bytes (read lazily from disk) with the name and type the server expects.
+    const local = new File(file.uri);
+    form.append('file', {
+      name: file.name,
+      type: file.type,
+      bytes: () => local.bytes(),
+    } as unknown as Blob);
   }
   for (const [key, value] of Object.entries(fields)) {
     if (value !== undefined && value !== '') form.append(key, value);

@@ -2,7 +2,7 @@ import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
 import { userSummarySelect } from '../users/users.select.ts';
-import type { CreateGalleryInput, ListGalleryQuery } from './gallery.schema.ts';
+import type { CreateGalleryInput, ListGalleryQuery, UpdateGalleryInput } from './gallery.schema.ts';
 
 export const galleryService = {
   async list({ userId, type, ...page }: ListGalleryQuery) {
@@ -25,6 +25,16 @@ export const galleryService = {
       if (!project) throw ApiError.badRequest('Project not found');
     }
     return prisma.galleryItem.create({ data: { userId, ...media, caption, projectId } });
+  },
+
+  /** Owners can change the caption of their own photo or video. */
+  async update(userId: string, id: string, { caption }: UpdateGalleryInput) {
+    const { count } = await prisma.galleryItem.updateMany({
+      where: { id, userId },
+      data: { caption: caption || null },
+    });
+    if (!count) throw ApiError.notFound('Photo');
+    return prisma.galleryItem.findUniqueOrThrow({ where: { id } });
   },
 
   async remove(userId: string, id: string) {

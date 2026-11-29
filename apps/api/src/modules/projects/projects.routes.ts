@@ -22,6 +22,10 @@ const controller = {
     const { userId } = validated<{ userId?: string }>(req, 'query');
     ok(res, await projectsService.list(currentUser(req), userId));
   },
+  async get(req: Request, res: Response) {
+    const { id } = validated<{ id: string }>(req, 'params');
+    ok(res, await projectsService.getById(currentUser(req), id));
+  },
   async create(req: Request, res: Response) {
     const input = validated<CreateProjectInput>(req, 'body');
     created(res, await projectsService.create(currentUser(req).sub, input));
@@ -48,6 +52,7 @@ const controller = {
 export const projectsRoutes = Router()
   .use(authenticate)
   .get('/', validate({ query: listProjectsQuery }), controller.list)
+  .get('/:id', validate({ params: idParam }), controller.get)
   .post('/', validate({ body: createProjectSchema }), controller.create)
   .patch('/:id', validate({ params: idParam, body: updateProjectSchema }), controller.update)
   .post(

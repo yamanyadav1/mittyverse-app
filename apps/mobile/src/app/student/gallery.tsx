@@ -72,7 +72,7 @@ export default function StudentGallery() {
         onPress={onAdd}
         loading={upload.isPending}
       />
-      <MediaViewer item={preview} onClose={() => setPreview(null)} />
+      <MediaViewer item={preview} onClose={() => setPreview(null)} editable />
     </View>
   );
 }

@@ -160,9 +160,9 @@ function ProjectCard({ project, width }: { project: Project; width: number }) {
   const link = project.demoUrl ?? project.repoUrl;
   return (
     <Pressable
-      disabled={!link}
-      onPress={() => link && void Linking.openURL(link)}
-      accessibilityRole={link ? 'link' : undefined}
+      onPress={() => router.push({ pathname: '/projects/[id]', params: { id: project.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`Open project ${project.title}`}
       style={[
         styles.project,
         {

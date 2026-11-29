@@ -15,8 +15,9 @@ export function projectVisibilityFilter(
   ownerId?: string,
 ): Prisma.ProjectWhereInput {
   if (ownerId && viewer.sub === ownerId) return {};
-  const allowed: ('PUBLIC' | 'MENTORS')[] =
-    isStaff(viewer.role) ? ['PUBLIC', 'MENTORS'] : ['PUBLIC'];
+  const allowed: ('PUBLIC' | 'MENTORS')[] = isStaff(viewer.role)
+    ? ['PUBLIC', 'MENTORS']
+    : ['PUBLIC'];
   return {
     OR: [{ visibility: { in: allowed } }, { userId: viewer.sub }],
   };
@@ -30,6 +31,19 @@ export const projectsService = {
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
+  },
+
+  /** One project with all its photos, if the viewer may see it. */
+  async getById(viewer: TokenPayload, id: string) {
+    const project = await prisma.project.findFirst({
+      where: { id, ...projectVisibilityFilter(viewer) },
+      include: {
+        user: { select: userSummarySelect },
+        images: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!project) throw ApiError.notFound('Project');
+    return project;
   },
 
   create(userId: string, data: CreateProjectInput) {
@@ -46,8 +60,14 @@ export const projectsService = {
     return projectsService.update(userId, id, { coverUrl });
   },
 
+  /** Deletes the project and the photos uploaded to it. */
   async remove(userId: string, id: string) {
-    const { count } = await prisma.project.deleteMany({ where: { id, userId } });
-    if (!count) throw ApiError.notFound('Project');
+    await prisma.$transaction(async (tx) => {
+      const project = await tx.project.findFirst({ where: { id, userId }, select: { id: true } });
+      if (!project) throw ApiError.notFound('Project');
+      // Photos first: deleting the project would only unlink them (projectId -> null).
+      await tx.galleryItem.deleteMany({ where: { projectId: id, userId } });
+      await tx.project.delete({ where: { id } });
+    });
   },
 };

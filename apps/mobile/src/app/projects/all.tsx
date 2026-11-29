@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import * as Linking from 'expo-linking';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, EmptyState, ErrorView, LoadingView, Screen, ScreenHeader } from '@/components/ui';
@@ -27,12 +26,12 @@ export default function AllProjectsScreen() {
       ) : q.data.projects.length ? (
         q.data.projects.map((p) => {
           const vis = VISIBILITY_META[p.visibility];
-          const link = p.demoUrl ?? p.repoUrl;
           return (
             <Pressable
               key={p.id}
-              disabled={!link}
-              onPress={() => link && void Linking.openURL(link)}
+              onPress={() => router.push({ pathname: '/projects/[id]', params: { id: p.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Open project ${p.title}`}
               style={[
                 styles.card,
                 {
@@ -71,11 +70,9 @@ export default function AllProjectsScreen() {
                     ))}
                   </View>
                 ) : null}
-                {link ? (
-                  <AppText variant="label" color={colors.primary}>
-                    Open project ↗
-                  </AppText>
-                ) : null}
+                <AppText variant="label" color={colors.primary}>
+                  View project →
+                </AppText>
               </View>
             </Pressable>
           );
