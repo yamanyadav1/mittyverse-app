@@ -2,19 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppText } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAppTheme } from '@/theme';
 import type { GalleryItem } from '@/types/models';
+import { formatDateTime } from '@/utils/format';
 
 interface PhotoGridProps {
   items: GalleryItem[];
   onPressItem?: (item: GalleryItem) => void;
   /** Override the column count (the Gallery tab uses 2 big columns on phones). */
   columns?: number;
+  /** Show when each item was uploaded, on the photo. */
+  showDates?: boolean;
 }
 
 /** Responsive square grid of photos and videos: 3 columns on phones, 4-5 on tablets. */
-export function PhotoGrid({ items, onPressItem, columns }: PhotoGridProps) {
+export function PhotoGrid({ items, onPressItem, columns, showDates }: PhotoGridProps) {
   const { radius, colors } = useAppTheme();
   const { galleryColumns, contentWidth } = useResponsive();
   const cols = columns ?? galleryColumns;
@@ -38,6 +42,21 @@ export function PhotoGrid({ items, onPressItem, columns }: PhotoGridProps) {
           ) : (
             <Image source={{ uri: item.url }} style={box} contentFit="cover" transition={150} />
           )}
+          {showDates ? (
+            <View
+              style={[
+                styles.date,
+                {
+                  borderBottomLeftRadius: box.borderRadius,
+                  borderBottomRightRadius: box.borderRadius,
+                },
+              ]}
+            >
+              <AppText variant="caption" color="#fff" numberOfLines={1} style={{ fontSize: 11 }}>
+                {formatDateTime(item.createdAt)}
+              </AppText>
+            </View>
+          ) : null}
         </Pressable>
       ))}
     </View>
@@ -46,4 +65,13 @@ export function PhotoGrid({ items, onPressItem, columns }: PhotoGridProps) {
 
 const styles = StyleSheet.create({
   video: { alignItems: 'center', justifyContent: 'center' },
+  date: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
 });

@@ -353,6 +353,7 @@ async function main() {
         create: [
           {
             title: 'Line Following Robot',
+            createdAt: at(30, 19),
             description:
               'An autonomous robot that follows a black line using IR sensors, an Arduino Uno and an L298N motor driver, tuned with PID.',
             techStack: ['Robotics', 'Arduino', 'IoT'],
@@ -361,6 +362,7 @@ async function main() {
           },
           {
             title: 'Smart Plant Watering',
+            createdAt: at(21, 19),
             description:
               'Soil-moisture sensor + ESP32 that waters plants automatically and sends updates to my phone.',
             techStack: ['ESP32', 'Sensors', 'IoT'],
@@ -369,6 +371,7 @@ async function main() {
           },
           {
             title: 'Mini Quadcopter',
+            createdAt: at(12, 19),
             description: 'A small drone built from a kit, with tuned PID and a 3D-printed frame.',
             techStack: ['Drones', '3D Printing'],
             coverUrl: IMG('dron'),
@@ -376,6 +379,7 @@ async function main() {
           },
           {
             title: 'AI Rock-Paper-Scissors',
+            createdAt: at(4, 19),
             description:
               'A webcam game where a trained model recognises my hand gesture in real time.',
             techStack: ['Python', 'Machine Learning'],
@@ -417,9 +421,10 @@ async function main() {
     ],
     ['saanvi', 'Pixel Art Game', 'A tiny platformer made with Python.', 'game-devlopment1'],
   ] as const;
-  for (const [key, title, description, img] of otherProjects) {
+  for (const [i, [key, title, description, img]] of otherProjects.entries()) {
     await prisma.project.create({
       data: {
+        createdAt: at(5 + i * 3, 19),
         userId: students[key]!,
         title,
         description,
@@ -550,7 +555,11 @@ async function main() {
         url: IMG(img),
         caption,
         mediaType: 'IMAGE',
-        createdAt: ago === 0 ? at(0, 18, 10 + Math.floor(rand(caption) * 40)) : at(ago, 19, 40),
+        // Today's uploads land a little before now, never in the future (new uploads go on top).
+        createdAt:
+          ago === 0
+            ? new Date(Date.now() - (30 + Math.floor(rand(caption) * 90)) * 60000)
+            : at(ago, 19, 40),
       },
     });
   }

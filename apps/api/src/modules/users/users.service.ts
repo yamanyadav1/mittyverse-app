@@ -29,8 +29,8 @@ export const usersService = {
       select: {
         ...publicUserSelect,
         ...(canSeePrivate ? privateUserSelect : {}),
-        projects: { where: projectWhere, orderBy: { createdAt: 'desc' } },
-        gallery: { orderBy: { createdAt: 'desc' }, take: 12 },
+        projects: { where: projectWhere, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
+        gallery: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 12 },
         _count: { select: { projects: { where: projectWhere }, gallery: true } },
         ...profileSectionsSelect,
       },

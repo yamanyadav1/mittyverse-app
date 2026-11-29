@@ -11,6 +11,7 @@ import { VISIBILITY_META } from '@/features/projects/projects.api';
 import { useResponsive } from '@/hooks/useResponsive';
 import { fonts, useAppTheme } from '@/theme';
 import type { Achievement, Education, Experience, Profile, Project } from '@/types/models';
+import { formatDateTime } from '@/utils/format';
 import { pickMedia } from '@/utils/media';
 
 import type { SectionKind } from './profileSections.api';
@@ -197,6 +198,9 @@ function ProjectCard({ project, width }: { project: Project; width: number }) {
         </AppText>
         <AppText variant="caption" muted numberOfLines={2} style={{ fontSize: 13, lineHeight: 18 }}>
           {project.description}
+        </AppText>
+        <AppText variant="caption" muted style={{ fontSize: 11 }}>
+          {formatDateTime(project.createdAt)}
         </AppText>
         {project.techStack.length ? (
           <View style={[styles.row, { gap: 6, flexWrap: 'wrap' }]}>

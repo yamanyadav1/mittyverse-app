@@ -33,7 +33,7 @@ import {
 } from '@/features/projects/projects.api';
 import { fonts, useAppTheme } from '@/theme';
 import type { GalleryItem } from '@/types/models';
-import { formatDate } from '@/utils/format';
+import { formatDateTime, wasEdited } from '@/utils/format';
 
 const FALLBACK = require('../../../assets/brand/robotics-pro.jpg');
 
@@ -176,10 +176,14 @@ export default function ProjectScreen() {
         >
           <Avatar name={p.user.name} uri={p.user.avatarUrl} size={28} />
           <AppText variant="label">{p.user.name}</AppText>
-          <AppText variant="caption" muted>
-            · {formatDate(p.createdAt)}
-          </AppText>
         </Pressable>
+        <View style={[styles.row, { gap: 6 }]}>
+          <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+          <AppText variant="caption" muted>
+            Uploaded {formatDateTime(p.createdAt)}
+            {wasEdited(p.createdAt, p.updatedAt) ? ` · Edited ${formatDateTime(p.updatedAt!)}` : ''}
+          </AppText>
+        </View>
       </View>
 
       {isOwner ? (

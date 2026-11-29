@@ -7,6 +7,7 @@ import { AppText, EmptyState, ErrorView, LoadingView, Screen, ScreenHeader } fro
 import { VISIBILITY_META } from '@/features/projects/projects.api';
 import { useProfile } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
+import { formatDateTime } from '@/utils/format';
 
 const FALLBACK = require('../../../assets/brand/robotics-pro.jpg');
 
@@ -54,6 +55,9 @@ export default function AllProjectsScreen() {
               </View>
               <View style={{ padding: 14, gap: 6 }}>
                 <AppText variant="heading">{p.title}</AppText>
+                <AppText variant="caption" muted>
+                  Uploaded {formatDateTime(p.createdAt)}
+                </AppText>
                 <AppText muted>{p.description}</AppText>
                 {p.techStack.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

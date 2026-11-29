@@ -28,7 +28,8 @@ export const projectsService = {
     return prisma.project.findMany({
       where: { ...(userId ? { userId } : {}), ...projectVisibilityFilter(viewer, userId) },
       include: { user: { select: userSummarySelect }, images: { take: 6 } },
-      orderBy: { createdAt: 'desc' },
+      // Newest upload first; id breaks ties so editing never reorders the list.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 100,
     });
   },

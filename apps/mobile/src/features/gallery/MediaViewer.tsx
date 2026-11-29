@@ -17,6 +17,7 @@ import { AppText, Avatar } from '@/components/ui';
 import { useDeleteGalleryItem, useUpdateGalleryItem } from '@/features/projects/projects.api';
 import { useAppTheme } from '@/theme';
 import type { GalleryItem } from '@/types/models';
+import { formatDateTime } from '@/utils/format';
 
 function Player({ url }: { url: string }) {
   const player = useVideoPlayer(url, (p) => p.play());
@@ -194,6 +195,9 @@ export function MediaViewer({
                 </View>
               ) : null}
               {item.caption ? <AppText color={colors.onPrimary}>{item.caption}</AppText> : null}
+              <AppText variant="caption" color="rgba(255,255,255,0.7)">
+                Uploaded {formatDateTime(item.createdAt)}
+              </AppText>
               {editable ? <OwnerActions key={item.id} item={item} onDone={onClose} /> : null}
             </View>
           ) : null}

@@ -5,8 +5,10 @@ import { EmptyState, ErrorView, Fab, LoadingView, Screen, ScreenHeader } from '@
 import { useAuthStore } from '@/features/auth';
 import { MediaViewer } from '@/features/gallery/MediaViewer';
 import { PhotoGrid } from '@/features/gallery/PhotoGrid';
+import { UploadSheet } from '@/features/gallery/UploadSheet';
 import { useGallery, useUploadMedia } from '@/features/gallery/gallery.api';
 import { useResponsive } from '@/hooks/useResponsive';
+import type { UploadFile } from '@/services/api/client';
 import { useAppTheme } from '@/theme';
 import type { GalleryItem } from '@/types/models';
 import { pickMedia } from '@/utils/media';
@@ -22,11 +24,23 @@ export default function StudentGallery() {
   const q = useGallery(userId);
   const upload = useUploadMedia();
 
-  // One tap: open picker (photos + videos) -> upload. No extra form in the way.
+  const [picked, setPicked] = useState<UploadFile | null>(null);
+
+  // Pick a photo or video, then add a caption in the sheet before uploading.
   const onAdd = async () => {
     const file = await pickMedia('all');
-    if (!file) return;
-    upload.mutate({ file }, { onError: (e) => Alert.alert('Upload failed', e.message) });
+    if (file) setPicked(file);
+  };
+
+  const onUpload = (caption: string) => {
+    if (!picked) return;
+    upload.mutate(
+      { file: picked, caption: caption || undefined },
+      {
+        onSuccess: () => setPicked(null),
+        onError: (e) => Alert.alert('Upload failed', e.message),
+      },
+    );
   };
 
   const items = q.data ?? [];
@@ -54,7 +68,7 @@ export default function StudentGallery() {
         ) : q.isError ? (
           <ErrorView error={q.error} onRetry={() => void q.refetch()} />
         ) : items.length ? (
-          <PhotoGrid items={items} onPressItem={setPreview} columns={isTablet ? 4 : 2} />
+          <PhotoGrid items={items} onPressItem={setPreview} columns={isTablet ? 4 : 2} showDates />
         ) : (
           <EmptyState
             icon="images-outline"
@@ -71,6 +85,12 @@ export default function StudentGallery() {
         round
         onPress={onAdd}
         loading={upload.isPending}
+      />
+      <UploadSheet
+        file={picked}
+        uploading={upload.isPending}
+        onCancel={() => setPicked(null)}
+        onUpload={onUpload}
       />
       <MediaViewer item={preview} onClose={() => setPreview(null)} editable />
     </View>

@@ -48,6 +48,7 @@ export interface Project {
   visibility: Visibility;
   userId: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface GalleryItem {
