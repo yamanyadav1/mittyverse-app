@@ -16,7 +16,7 @@ function subjectFields(subject?: string, subjects?: string[]) {
 }
 
 /** Students only see lessons for their batch (plus lessons not tied to a batch). */
-async function visibilityFilter(viewer: TokenPayload, batchId?: string) {
+export async function visibilityFilter(viewer: TokenPayload, batchId?: string) {
   if (isStaff(viewer.role)) return batchId ? { batchId } : {};
   const me = await prisma.user.findUnique({ where: { id: viewer.sub }, select: { batchId: true } });
   return { OR: [{ batchId: null }, ...(me?.batchId ? [{ batchId: me.batchId }] : [])] };
@@ -52,8 +52,11 @@ function lessonInclude(viewer: TokenPayload) {
       select: {
         id: true,
         title: true,
+        details: true,
+        dueDate: true,
         completions: { where: { studentId: viewer.sub }, select: { studentId: true } },
-        _count: { select: { completions: true } },
+        submissions: { where: { studentId: viewer.sub }, select: { id: true, status: true } },
+        _count: { select: { completions: true, submissions: true } },
       },
     },
   } satisfies Prisma.LessonInclude;
@@ -62,8 +65,11 @@ function lessonInclude(viewer: TokenPayload) {
 type TaskRow = {
   id: string;
   title: string;
+  details: string | null;
+  dueDate: Date | null;
   completions: { studentId: string }[];
-  _count: { completions: number };
+  submissions: { id: string; status: 'SUBMITTED' | 'REVIEWED' }[];
+  _count: { completions: number; submissions: number };
 };
 
 /** Students get `done`; mentors also see how many students finished each task. */
@@ -72,8 +78,14 @@ const shapeTasks = <T extends { tasks: TaskRow[] }>(lesson: T) => ({
   tasks: lesson.tasks.map((t) => ({
     id: t.id,
     title: t.title,
-    done: t.completions.length > 0,
+    details: t.details,
+    dueDate: t.dueDate,
+    done: t.submissions.length > 0 || t.completions.length > 0,
     doneCount: t._count.completions,
+    /** The viewing student's proof, if they handed it in. */
+    mySubmission: t.submissions[0] ?? null,
+    /** How many students handed it in (for mentors). */
+    submissionCount: t._count.submissions,
   })),
 });
 

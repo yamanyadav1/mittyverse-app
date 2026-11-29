@@ -1,18 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import { useMemo, useState, type ComponentProps } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { useDailyAttendance } from '@/features/attendance/attendance.api';
-import { useGallery } from '@/features/gallery/gallery.api';
 import {
   ClassHero,
   Greeting,
-  Heading,
   RecentClasses,
   TopBar,
   openLesson,
@@ -20,9 +17,7 @@ import {
   useNow,
 } from '@/features/home/HomeParts';
 import { useLessons } from '@/features/lessons/lessons.api';
-import { useBatches, useStudents } from '@/features/users/users.api';
 import { fonts, useAppTheme } from '@/theme';
-import type { GalleryItem } from '@/types/models';
 import { toIsoDate } from '@/utils/format';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -114,144 +109,6 @@ function QuickAction({
   );
 }
 
-function SubmissionCard({ item }: { item: GalleryItem }) {
-  const { colors, radius } = useAppTheme();
-  const time = new Date(item.createdAt).toLocaleTimeString('en-IN', {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/users/[id]', params: { id: item.userId } })}
-      accessibilityRole="button"
-      accessibilityLabel={`${item.user?.name ?? 'Student'} upload`}
-      style={({ pressed }) => [
-        styles.sub,
-        {
-          borderRadius: radius.lg,
-          borderColor: colors.border,
-          backgroundColor: colors.surface,
-          opacity: pressed ? 0.8 : 1,
-        },
-      ]}
-    >
-      <View style={[styles.subImg, { backgroundColor: colors.primary }]}>
-        {item.mediaType === 'IMAGE' ? (
-          <Image source={{ uri: item.url }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        ) : (
-          <Ionicons name="play-circle" size={36} color="#fff" />
-        )}
-      </View>
-      <View style={{ padding: 10, gap: 2 }}>
-        <AppText variant="label" numberOfLines={1}>
-          {item.user?.name ?? 'Student'}
-        </AppText>
-        <AppText variant="caption" muted numberOfLines={1}>
-          {item.caption ?? (item.mediaType === 'VIDEO' ? 'Video' : 'Photo')} · {time}
-        </AppText>
-      </View>
-    </Pressable>
-  );
-}
-
-function TodaysSubmissions() {
-  const { colors, spacing, radius } = useAppTheme();
-  const batches = useBatches();
-  const students = useStudents();
-  const gallery = useGallery();
-  const [batchId, setBatchId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-
-  const inBatch = useMemo(() => {
-    const list = students.data ?? [];
-    return new Set(list.filter((s) => !batchId || s.batch?.id === batchId).map((s) => s.id));
-  }, [students.data, batchId]);
-  const todayIso = toIsoDate(new Date());
-  const items = (gallery.data ?? []).filter(
-    (g) => toIsoDate(new Date(g.createdAt)) === todayIso && inBatch.has(g.userId),
-  );
-  const batchName = batches.data?.find((b) => b.id === batchId)?.name ?? 'All batches';
-
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Heading title="Today's Submissions" subtitle="What your students shared today" />
-      <View style={{ gap: spacing.sm }}>
-        <Pressable
-          onPress={() => setOpen((o) => !o)}
-          accessibilityRole="button"
-          accessibilityLabel={`Batch: ${batchName}`}
-          style={[
-            styles.filter,
-            { borderColor: open ? colors.primary : colors.border, borderRadius: radius.pill },
-          ]}
-        >
-          <Ionicons name="layers-outline" size={16} color={colors.primary} />
-          <AppText variant="label" style={{ fontSize: 14 }}>
-            {batchName}
-          </AppText>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.text} />
-        </Pressable>
-        {open ? (
-          <View style={[styles.row, { flexWrap: 'wrap', gap: spacing.sm }]}>
-            {[{ id: null, name: 'All batches' }, ...(batches.data ?? [])].map((b) => {
-              const on = b.id === batchId;
-              return (
-                <Pressable
-                  key={b.id ?? 'all'}
-                  onPress={() => {
-                    setBatchId(b.id);
-                    setOpen(false);
-                  }}
-                  style={[
-                    styles.chip,
-                    {
-                      borderRadius: radius.pill,
-                      borderColor: on ? colors.primary : colors.border,
-                      backgroundColor: on ? colors.primary : colors.surface,
-                    },
-                  ]}
-                >
-                  <AppText variant="label" color={on ? colors.onPrimary : colors.text}>
-                    {b.name}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-      </View>
-      {items.length ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.md, paddingBottom: 6 }}
-          style={{ marginRight: -spacing.md }}
-        >
-          {items.map((g) => (
-            <SubmissionCard key={g.id} item={g} />
-          ))}
-        </ScrollView>
-      ) : (
-        <View
-          style={[
-            styles.empty,
-            {
-              borderColor: colors.border,
-              borderRadius: radius.lg,
-              backgroundColor: colors.surfaceAlt,
-            },
-          ]}
-        >
-          <Ionicons name="images-outline" size={22} color={colors.textMuted} />
-          <AppText muted style={{ flex: 1 }}>
-            No student uploads yet today.
-          </AppText>
-        </View>
-      )}
-    </View>
-  );
-}
-
 export default function MentorHome() {
   const { spacing } = useAppTheme();
   const qc = useQueryClient();
@@ -323,10 +180,8 @@ export default function MentorHome() {
           hint="Profiles"
           href="/mentor/students"
         />
-        <QuickAction icon="layers-outline" label="Batches" hint="Manage" href="/batches" />
+        <QuickAction icon="clipboard-outline" label="Tasks" hint="Check proof" href="/tasks/all" />
       </View>
-
-      <TodaysSubmissions />
 
       <RecentClasses
         lessons={recent}

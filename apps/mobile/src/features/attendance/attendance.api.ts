@@ -65,12 +65,15 @@ export function useDailyAttendance(date: string, batchId?: string | null) {
 export interface MarkAttendanceInput {
   date: string;
   records: { studentId: string; status: AttendanceStatus }[];
+  /** Students whose saved mark is taken off. */
+  clear?: string[];
 }
 
 export function useMarkAttendance() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: MarkAttendanceInput) => api.post<{ saved: number }>('/attendance', input),
+    mutationFn: (input: MarkAttendanceInput) =>
+      api.post<{ saved: number; cleared?: number }>('/attendance', input),
     onSuccess: (_res, { date }) => {
       void qc.invalidateQueries({ queryKey: queryKeys.dailyAttendance(date) });
       void qc.invalidateQueries({ queryKey: ['attendance', 'student'] });

@@ -55,16 +55,6 @@ export default function WelcomeScreen() {
             onPress={() => router.push('/login')}
             style={{ marginTop: 28, borderRadius: 999 }}
           />
-          <AppText
-            color="rgba(255,255,255,0.85)"
-            style={{ textAlign: 'center', marginTop: 8 }}
-            onPress={() => router.push('/register')}
-          >
-            New here?{' '}
-            <AppText variant="label" color={colors.onPrimary}>
-              Create account
-            </AppText>
-          </AppText>
         </View>
       </SafeAreaView>
     </View>

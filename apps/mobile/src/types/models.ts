@@ -198,13 +198,73 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
+export type SubmissionStatus = 'SUBMITTED' | 'REVIEWED';
+
 export interface LessonTask {
   id: string;
   title: string;
-  /** Ticked by the signed-in student. */
+  /** Homework instructions. */
+  details?: string | null;
+  /** Last day to hand it in. */
+  dueDate?: string | null;
+  /** Handed in by the signed-in student. */
   done: boolean;
-  /** How many students finished it (useful for mentors). */
   doneCount: number;
+  /** The signed-in student's proof, if handed in. */
+  mySubmission?: { id: string; status: SubmissionStatus } | null;
+  /** How many students handed it in (mentors). */
+  submissionCount?: number;
+}
+
+export interface SubmissionFile {
+  id: string;
+  url: string;
+  mediaType: 'IMAGE' | 'VIDEO';
+  createdAt: string;
+}
+
+export interface TaskSubmission {
+  id: string;
+  taskId: string;
+  studentId: string;
+  note: string | null;
+  status: SubmissionStatus;
+  feedback: string | null;
+  reviewedAt: string | null;
+  files: SubmissionFile[];
+  createdAt: string;
+  updatedAt: string;
+  /** Mentor view only. */
+  student?: UserSummary;
+}
+
+export interface TaskLesson {
+  id: string;
+  title: string;
+  date: string;
+  batch: { id: string; name: string } | null;
+}
+
+/** A task in the Tasks list. */
+export interface TaskItem {
+  id: string;
+  title: string;
+  details: string | null;
+  dueDate: string | null;
+  createdAt: string;
+  lesson: TaskLesson;
+  mySubmission: { id: string; status: SubmissionStatus } | null;
+  /** Mentors: handed in, and still to check. */
+  submitted?: number;
+  toReview?: number;
+}
+
+export interface TaskDetail extends Omit<TaskItem, 'mySubmission' | 'submitted' | 'toReview'> {
+  /** Students (and parents viewing a child). */
+  mySubmission?: TaskSubmission | null;
+  /** Mentors. */
+  submissions?: TaskSubmission[];
+  pending?: { id: string; name: string; avatarUrl: string | null }[];
 }
 
 export interface Lesson {

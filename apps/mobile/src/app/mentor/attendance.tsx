@@ -60,7 +60,8 @@ export default function MentorAttendance() {
   const mark = useMarkAttendance();
   // Unsaved changes per day+batch. Effective state = server data + edits.
   const editKey = `${date}|${batchId ?? 'all'}`;
-  const [edits, setEdits] = useState<Record<string, Record<string, AttendanceStatus>>>({});
+  // null = the mentor took the mark off again (tap the selected P/A/L a second time).
+  const [edits, setEdits] = useState<Record<string, Record<string, AttendanceStatus | null>>>({});
 
   const rows = useMemo(() => q.data ?? [], [q.data]);
   const draft = useMemo(() => {
@@ -68,7 +69,11 @@ export default function MentorAttendance() {
     rows.forEach((r) => {
       if (r.status) merged[r.id] = r.status;
     });
-    return { ...merged, ...edits[editKey] };
+    for (const [id, s] of Object.entries(edits[editKey] ?? {})) {
+      if (s) merged[id] = s;
+      else delete merged[id];
+    }
+    return merged;
   }, [rows, edits, editKey]);
 
   const counts = useMemo(() => {
@@ -85,25 +90,33 @@ export default function MentorAttendance() {
   const pct = total ? Math.round((attended / total) * 100) : 0;
   const changed = Object.keys(edits[editKey] ?? {}).length;
 
-  const setStatus = (next: Record<string, AttendanceStatus>) =>
+  const setStatus = (next: Record<string, AttendanceStatus | null>) =>
     setEdits((e) => ({ ...e, [editKey]: { ...e[editKey], ...next } }));
   const allPresent = () =>
     setStatus(Object.fromEntries(rows.map((r) => [r.id, 'PRESENT' as const])));
 
-  const save = () =>
+  const save = () => {
+    const records = Object.entries(draft).map(([studentId, status]) => ({ studentId, status }));
+    // Saved marks the mentor took off again.
+    const clear = rows.filter((r) => r.status && !draft[r.id]).map((r) => r.id);
+    if (!records.length && !clear.length) {
+      setEdits((e) => ({ ...e, [editKey]: {} }));
+      return;
+    }
     mark.mutate(
-      {
-        date,
-        records: Object.entries(draft).map(([studentId, status]) => ({ studentId, status })),
-      },
+      { date, records, clear },
       {
         onSuccess: (res) => {
           setEdits((e) => ({ ...e, [editKey]: {} }));
-          Alert.alert('Attendance saved', `Saved attendance for ${res.saved} students.`);
+          Alert.alert(
+            'Attendance saved',
+            `Saved attendance for ${res.saved} students${res.cleared ? `, cleared ${res.cleared}` : ''}.`,
+          );
         },
         onError: (e) => Alert.alert('Save failed', e.message),
       },
     );
+  };
 
   const start = weekStart(date);
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(start, i));
@@ -426,7 +439,7 @@ export default function MentorAttendance() {
                       return (
                         <Pressable
                           key={qk.status}
-                          onPress={() => setStatus({ [r.id]: qk.status })}
+                          onPress={() => setStatus({ [r.id]: on ? null : qk.status })}
                           accessibilityRole="radio"
                           accessibilityState={{ checked: on }}
                           accessibilityLabel={`${r.name}: ${qk.label}`}

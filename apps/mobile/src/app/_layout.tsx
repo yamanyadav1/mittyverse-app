@@ -53,6 +53,7 @@ export default function RootLayout() {
               <Stack.Screen name="mentor" />
               <Stack.Screen name="batches" />
               <Stack.Screen name="batch/[id]" />
+              <Stack.Screen name="tasks/new" options={{ presentation: 'modal' }} />
               <Stack.Screen name="fees/overview" />
               <Stack.Screen name="fees/[studentId]" />
               <Stack.Screen name="fees/form" options={{ presentation: 'modal' }} />
@@ -66,6 +67,8 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={isAuthed}>
               <Stack.Screen name="lessons/[id]" />
+              <Stack.Screen name="tasks/all" />
+              <Stack.Screen name="tasks/[id]" />
               <Stack.Screen name="videos/all" />
               <Stack.Screen name="search" />
               <Stack.Screen name="notifications" />

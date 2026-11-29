@@ -102,8 +102,20 @@ export function MoreScreen() {
     },
   ];
 
+  const tasksItem: Item = {
+    icon: 'clipboard-outline',
+    label: isStudent ? 'My Tasks' : 'Tasks',
+    hint: isStudent
+      ? 'Homework to do and send proof'
+      : isParent
+        ? "Your child's homework and proof"
+        : 'Add homework and check proof',
+    href: '/tasks/all',
+  };
+
   const learning: Item[] = isParent
     ? [
+        tasksItem,
         {
           icon: 'time-outline',
           label: 'Recent Classes',
@@ -120,6 +132,7 @@ export function MoreScreen() {
       ]
     : isStudent
       ? [
+          tasksItem,
           {
             icon: 'shield-checkmark-outline',
             label: 'Parent Access',
@@ -141,6 +154,7 @@ export function MoreScreen() {
           { icon: 'videocam-outline', label: 'Mentor Videos', href: '/videos/all' },
         ]
       : [
+          tasksItem,
           {
             icon: 'layers-outline',
             label: 'Batches',

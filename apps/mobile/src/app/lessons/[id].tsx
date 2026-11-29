@@ -233,15 +233,27 @@ export default function LessonDetailScreen() {
           <AppText>{lesson.content ?? lesson.summary}</AppText>
         </View>
 
-        {lesson.tasks.length ? (
+        {lesson.tasks.length || isMentor ? (
           <View
             style={[
               styles.card,
               { borderRadius: radius.lg, borderColor: colors.border, padding: spacing.md },
             ]}
           >
-            <SectionHeader title="Tasks" />
-            <TaskChecklist tasks={lesson.tasks} />
+            <SectionHeader
+              title="Tasks"
+              actionLabel={isMentor ? 'Add task' : undefined}
+              onAction={
+                isMentor
+                  ? () => router.push({ pathname: '/tasks/new', params: { lessonId: lesson.id } })
+                  : undefined
+              }
+            />
+            {lesson.tasks.length ? (
+              <TaskChecklist tasks={lesson.tasks} />
+            ) : (
+              <AppText muted>No tasks yet. Add homework for students to do at home.</AppText>
+            )}
           </View>
         ) : null}
 

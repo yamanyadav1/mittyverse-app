@@ -6,8 +6,12 @@ const toDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
 export const attendanceService = {
   /** Bulk upsert: one call marks a whole class for a day. Re-submitting updates it. */
-  async mark(mentorId: string, { date, records }: MarkAttendanceInput) {
+  async mark(mentorId: string, { date, records, clear }: MarkAttendanceInput) {
     const day = toDate(date);
+    if (clear.length) {
+      await prisma.attendance.deleteMany({ where: { date: day, studentId: { in: clear } } });
+    }
+    if (!records.length) return { date, saved: 0, cleared: clear.length };
     const ids = [...new Set(records.map((r) => r.studentId))];
     const count = await prisma.user.count({ where: { id: { in: ids }, role: 'STUDENT' } });
     if (count !== ids.length) throw ApiError.badRequest('One or more students were not found');
@@ -21,7 +25,7 @@ export const attendanceService = {
         }),
       ),
     );
-    return { date, saved: records.length };
+    return { date, saved: records.length, cleared: clear.length };
   },
 
   /** Students list for a day with their status (null = not marked yet). */
