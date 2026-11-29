@@ -1,13 +1,13 @@
-import { KeyboardAvoidingView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen } from '@/components/ui';
 import { useAuthStore, useSignOut } from '@/features/auth';
 import { fonts, useAppTheme } from '@/theme';
 import { firstName } from '@/utils/format';
 
-import { LinkChildForm } from './LinkChildForm';
+import { AddChildOptions } from './AddChildOptions';
 
-/** A new parent with no child linked yet: link one before anything else. */
+/** A new parent with no child yet: add one before anything else. */
 export function LinkFirstChild() {
   const { spacing, colors } = useAppTheme();
   const name = useAuthStore((s) => s.user?.name);
@@ -31,10 +31,17 @@ export function LinkFirstChild() {
             Welcome, {firstName(name)}!
           </AppText>
           <AppText muted style={{ textAlign: 'center' }}>
-            Link your child to follow their classes, attendance, work and fees.
+            Add your child to follow their classes, attendance, work and fees.
           </AppText>
         </View>
-        <LinkChildForm />
+        <AddChildOptions
+          onCreated={(child) =>
+            Alert.alert(
+              'Profile created',
+              `${child.name} can now log in on the Student tab with ${child.email} and the password you set.`,
+            )
+          }
+        />
         <Button title="Logout" variant="ghost" onPress={() => void signOut()} />
       </Screen>
     </KeyboardAvoidingView>

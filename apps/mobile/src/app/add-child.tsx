@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import { Alert, KeyboardAvoidingView } from 'react-native';
 
 import { Screen, ScreenHeader } from '@/components/ui';
-import { LinkChildForm } from '@/features/parents/LinkChildForm';
+import { AddChildOptions } from '@/features/parents/AddChildOptions';
 import { useAppTheme } from '@/theme';
 
-/** Parents: link another child with the code from that child's app. */
+/** Parents: add another child, by creating their profile or with their code. */
 export default function AddChildScreen() {
   const { spacing } = useAppTheme();
   return (
@@ -16,7 +16,14 @@ export default function AddChildScreen() {
           title="Add a Child"
           subtitle="Follow more than one child from the same account."
         />
-        <LinkChildForm
+        <AddChildOptions
+          onCreated={(child) => {
+            router.back();
+            Alert.alert(
+              'Profile created',
+              `${child.name} can now log in on the Student tab with ${child.email} and the password you set.`,
+            );
+          }}
           onLinked={(name) => {
             router.back();
             Alert.alert('Child linked', `You can now follow ${name} in the app.`);

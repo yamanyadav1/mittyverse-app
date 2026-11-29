@@ -25,13 +25,23 @@ export const onboardingSchema = z.object({
     .optional(),
 });
 
+/** A parent creates the account for a child under 18. */
+export const createChildSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email,
+  password,
+  dateOfBirth: z.iso.date(),
+  grade: z.string().trim().max(20).optional(),
+  school: z.string().trim().max(120).optional(),
+});
+
 export const registerSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
     email,
     password,
     role: z.enum(['STUDENT', 'MENTOR', 'PARENT']).default('STUDENT'),
-    /** Parents: required, links the first child (more can be added later). */
+    /** Parents: optional, links a child straight away (children can be added after login). */
     childCode: z.string().trim().min(4).max(12).optional(),
     inviteCode: z.string().optional(),
     batchId: z.string().optional(),
@@ -40,11 +50,6 @@ export const registerSchema = z
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
     message: 'Mentor invite code is required',
     path: ['inviteCode'],
-  })
-  // A parent account only makes sense with a child: the code is how access is granted.
-  .refine((v) => v.role !== 'PARENT' || !!v.childCode, {
-    message: "Your child's code is required",
-    path: ['childCode'],
   });
 
 export const loginSchema = z.object({
@@ -54,5 +59,6 @@ export const loginSchema = z.object({
   role: z.enum(['STUDENT', 'MENTOR', 'PARENT']),
 });
 
+export type CreateChildInput = z.infer<typeof createChildSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

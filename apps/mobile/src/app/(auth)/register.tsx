@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, TextField } from '@/components/ui';
-import { registerSchema, useRegister, type RegisterInput } from '@/features/auth';
+import { ADULT_AGE, registerSchema, useRegister, type RegisterInput } from '@/features/auth';
 import { QuizFooter, QuizLayout } from '@/features/onboarding/QuizLayout';
 import {
   FORMATS,
@@ -75,6 +75,7 @@ export default function StudentRegisterScreen() {
   });
   const [errors, setErrors] = useState<FieldErrors<RegisterInput>>({});
   const [dob, setDob] = useState('');
+  const [dobError, setDobError] = useState<string>();
   const [grade, setGrade] = useState<string>();
   const [gradeOpen, setGradeOpen] = useState(false);
   // Step 3: interests + class format
@@ -92,8 +93,16 @@ export default function StudentRegisterScreen() {
   const next = () => {
     if (step === 2) {
       const result = validate(registerSchema, account);
+      // Students under 18 join through a parent, who creates their profile.
+      const dobProblem = !isoDob
+        ? 'Enter your date of birth'
+        : age !== undefined && age < ADULT_AGE
+          ? `Under ${ADULT_AGE}? Ask your parent to sign up as a Parent in the app and create your profile.`
+          : undefined;
+      setDobError(dobProblem);
       if (result.errors) return setErrors(result.errors);
       setErrors({});
+      if (dobProblem) return;
     }
     if (step < TOTAL) return setStep(step + 1);
     register.mutate({
@@ -208,7 +217,7 @@ export default function StudentRegisterScreen() {
           keyboardType="number-pad"
           value={dob}
           onChangeText={(t) => setDob((prev) => maskDate(t, prev))}
-          error={dob.length === 10 && !isoDob ? 'Please enter a valid date' : undefined}
+          error={dob.length === 10 && !isoDob ? 'Please enter a valid date' : dobError}
         />
         <TextField
           icon="keypad-outline"

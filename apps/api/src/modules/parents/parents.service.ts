@@ -1,6 +1,9 @@
 import { randomInt } from 'node:crypto';
 
+import { ADULT_AGE, ageOn } from '../../lib/age.ts';
+import { hashPassword } from '../../lib/password.ts';
 import { prisma } from '../../lib/prisma.ts';
+import type { CreateChildInput } from '../auth/auth.schema.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 
 // No 0/O or 1/I/L so codes are easy to read out loud and type.
@@ -97,6 +100,35 @@ export const parentsService = {
       where: { parentId_childId: { parentId, childId: child.id } },
       create: { parentId, childId: child.id },
       update: {},
+    });
+    return child;
+  },
+
+  /**
+   * A parent makes the profile for a child under 18 (older students sign up
+   * themselves and share their code). The child logs in with this email and password.
+   */
+  async createChild(parentId: string, { password, dateOfBirth, ...input }: CreateChildInput) {
+    if (ageOn(dateOfBirth) >= ADULT_AGE) {
+      throw ApiError.badRequest(
+        'Your child is 18 or older. They sign up as a Student themselves and share their parent code with you.',
+      );
+    }
+    if (await prisma.user.findUnique({ where: { email: input.email } })) {
+      throw ApiError.conflict('An account with this email already exists');
+    }
+    // New students join the most recent batch until a mentor moves them.
+    const batch = await prisma.batch.findFirst({ orderBy: { createdAt: 'desc' } });
+    const child = await prisma.user.create({
+      data: {
+        ...input,
+        role: 'STUDENT',
+        dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
+        batchId: batch?.id,
+        passwordHash: await hashPassword(password),
+        parents: { create: { parentId } },
+      },
+      select: childSelect,
     });
     return child;
   },

@@ -6,6 +6,7 @@ import { authenticate, authorize } from '../../middlewares/authenticate.ts';
 import { validate } from '../../middlewares/validate.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { created, currentUser, ok, validated } from '../../utils/http.ts';
+import { createChildSchema, type CreateChildInput } from '../auth/auth.schema.ts';
 import { idParam } from '../users/users.schema.ts';
 import { parentsService } from './parents.service.ts';
 
@@ -18,6 +19,10 @@ const controller = {
   async link(req: Request, res: Response) {
     const { code } = validated<{ code: string }>(req, 'body');
     created(res, await parentsService.link(currentUser(req).sub, code));
+  },
+  async createChild(req: Request, res: Response) {
+    const input = validated<CreateChildInput>(req, 'body');
+    created(res, await parentsService.createChild(currentUser(req).sub, input));
   },
   async unlink(req: Request, res: Response) {
     const { id } = validated<{ id: string }>(req, 'params');
@@ -46,4 +51,5 @@ export const parentsRoutes = Router()
   .get('/code', authorize('STUDENT'), studentOnly, controller.myCode)
   .get('/children', parent, controller.children)
   .post('/children', parent, validate({ body: linkChildSchema }), controller.link)
+  .post('/children/new', parent, validate({ body: createChildSchema }), controller.createChild)
   .delete('/children/:id', parent, validate({ params: idParam }), controller.unlink);

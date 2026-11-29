@@ -7,7 +7,7 @@ import { registerSchema, useRegister, type RegisterInput } from '@/features/auth
 import { useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
-/** Parents sign up with their own details and, optionally, their child's code. */
+/** Parents sign up with their own details; children are added right after. */
 export default function ParentRegisterScreen() {
   const { spacing, colors } = useAppTheme();
   const register = useRegister();
@@ -16,12 +16,11 @@ export default function ParentRegisterScreen() {
     email: '',
     password: '',
     role: 'PARENT',
-    childCode: '',
   });
   const [errors, setErrors] = useState<FieldErrors<RegisterInput>>({});
 
   const update = (key: keyof RegisterInput) => (text: string) =>
-    setValues((v) => ({ ...v, [key]: key === 'childCode' ? text.toUpperCase() : text }));
+    setValues((v) => ({ ...v, [key]: text }));
 
   const onSubmit = () => {
     const result = validate(registerSchema, values);
@@ -70,18 +69,12 @@ export default function ParentRegisterScreen() {
             error={errors.password}
             hint="At least 8 characters"
           />
-          <TextField
-            icon="key-outline"
-            placeholder="Child code, e.g. MV7K2P"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={12}
-            value={values.childCode}
-            onChangeText={update('childCode')}
-            error={errors.childCode}
-            hint="Required. Your child finds it in their app under More → Parent Access"
-          />
         </View>
+
+        <AppText variant="caption" muted style={{ textAlign: 'center' }}>
+          After signing up you add your child: create their profile if they are under 18, or enter
+          the code from their app if they are 18 or older.
+        </AppText>
 
         {register.error ? <AppText color={colors.danger}>{register.error.message}</AppText> : null}
 

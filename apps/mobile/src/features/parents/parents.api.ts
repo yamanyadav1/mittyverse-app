@@ -77,6 +77,30 @@ export function useLinkChild() {
   });
 }
 
+export interface NewChildInput {
+  name: string;
+  email: string;
+  password: string;
+  /** YYYY-MM-DD; must be under 18. */
+  dateOfBirth: string;
+  grade?: string;
+  school?: string;
+}
+
+/** A parent creates the profile for a child under 18 (the child logs in with it). */
+export function useCreateChild() {
+  const qc = useQueryClient();
+  const switchChild = useSwitchChild();
+  return useMutation({
+    mutationFn: (input: NewChildInput) =>
+      api.post<{ id: string; name: string }>('/parents/children/new', input),
+    onSuccess: async (child) => {
+      await qc.invalidateQueries({ queryKey: parentKeys.children });
+      if (isParent()) switchChild(child.id);
+    },
+  });
+}
+
 export function useUnlinkChild() {
   const qc = useQueryClient();
   return useMutation({
