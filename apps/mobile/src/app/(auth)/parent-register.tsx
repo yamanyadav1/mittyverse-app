@@ -27,8 +27,7 @@ export default function ParentRegisterScreen() {
     const result = validate(registerSchema, values);
     if (result.errors) return setErrors(result.errors);
     setErrors({});
-    const { childCode, ...rest } = result.data;
-    register.mutate(childCode ? { ...rest, childCode } : rest);
+    register.mutate(result.data);
   };
 
   return (
@@ -73,14 +72,14 @@ export default function ParentRegisterScreen() {
           />
           <TextField
             icon="key-outline"
-            placeholder="Child code (optional)"
+            placeholder="Child code, e.g. MV7K2P"
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={12}
             value={values.childCode}
             onChangeText={update('childCode')}
             error={errors.childCode}
-            hint="Your child can find it in their app under More → Parent Access"
+            hint="Required. Your child finds it in their app under More → Parent Access"
           />
         </View>
 

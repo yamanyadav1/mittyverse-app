@@ -31,7 +31,7 @@ export const registerSchema = z
     email,
     password,
     role: z.enum(['STUDENT', 'MENTOR', 'PARENT']).default('STUDENT'),
-    /** Parents: a child's code to link right away (more children can be added later). */
+    /** Parents: required, links the first child (more can be added later). */
     childCode: z.string().trim().min(4).max(12).optional(),
     inviteCode: z.string().optional(),
     batchId: z.string().optional(),
@@ -40,6 +40,11 @@ export const registerSchema = z
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
     message: 'Mentor invite code is required',
     path: ['inviteCode'],
+  })
+  // A parent account only makes sense with a child: the code is how access is granted.
+  .refine((v) => v.role !== 'PARENT' || !!v.childCode, {
+    message: "Your child's code is required",
+    path: ['childCode'],
   });
 
 export const loginSchema = z.object({

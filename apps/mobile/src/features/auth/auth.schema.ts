@@ -16,12 +16,16 @@ export const registerSchema = z
     password: z.string().min(8, 'Password must be at least 8 characters'),
     role: roleSchema,
     inviteCode: z.string().trim().optional(),
-    /** Parents: the code from their child's app (optional, children can be added later). */
+    /** Parents: the code from their child's app (required; more children can be added later). */
     childCode: z.string().trim().optional(),
   })
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
     message: 'A mentor invite code is required',
     path: ['inviteCode'],
+  })
+  .refine((v) => v.role !== 'PARENT' || !!v.childCode, {
+    message: "Enter your child's code to continue",
+    path: ['childCode'],
   });
 
 export type LoginInput = z.infer<typeof loginSchema>;

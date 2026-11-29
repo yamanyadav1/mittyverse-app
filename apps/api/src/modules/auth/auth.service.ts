@@ -17,6 +17,8 @@ export const authService = {
     // Check the child's code first, so a typo doesn't leave a half-finished sign-up.
     const child =
       input.role === 'PARENT' && childCode ? await parentsService.childForCode(childCode) : null;
+    if (input.role === 'PARENT' && !child)
+      throw ApiError.badRequest("Your child's code is required");
 
     // New students join the most recent batch until a mentor moves them.
     const batchId =
