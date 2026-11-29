@@ -6,47 +6,69 @@ import {
   AppText,
   Button,
   ChoiceChip,
+  ErrorView,
   LoadingView,
   Screen,
   ScreenHeader,
   TextField,
 } from '@/components/ui';
 import { useLessons } from '@/features/lessons/lessons.api';
-import { useCreateTask } from '@/features/tasks/tasks.api';
+import { useCreateTask, useTask, useUpdateTask } from '@/features/tasks/tasks.api';
+import type { TaskDetail } from '@/types/models';
 import { useAppTheme } from '@/theme';
 import { formatDate } from '@/utils/format';
-import { dmyToIso, maskDate } from '@/utils/maskInput';
+import { dmyToIso, isoToDmy, maskDate } from '@/utils/maskInput';
+
+/** New task, or `?taskId=` to edit one. */
+export default function TaskFormScreen() {
+  const { taskId } = useLocalSearchParams<{ taskId?: string }>();
+  const q = useTask(taskId);
+  if (!taskId) return <TaskForm />;
+  if (q.isPending) return <LoadingView />;
+  if (q.isError) return <ErrorView error={q.error} onRetry={() => void q.refetch()} />;
+  return <TaskForm initial={q.data} />;
+}
 
 /** Mentors add homework to a session; students do it at home and send proof. */
-export default function NewTaskScreen() {
+function TaskForm({ initial }: { initial?: TaskDetail }) {
   const params = useLocalSearchParams<{ lessonId?: string }>();
   const { spacing } = useAppTheme();
   const lessons = useLessons();
   const create = useCreateTask();
+  const update = useUpdateTask(initial?.id ?? '');
+  const editing = !!initial;
   const [lessonId, setLessonId] = useState(params.lessonId);
-  const [title, setTitle] = useState('');
-  const [details, setDetails] = useState('');
-  const [due, setDue] = useState('');
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [details, setDetails] = useState(initial?.details ?? '');
+  const [due, setDue] = useState(isoToDmy(initial?.dueDate));
 
   const recent = (lessons.data ?? []).slice(0, 12);
   const chosen = lessonId ?? recent[0]?.id;
   const dueIso = due ? dmyToIso(due) : null;
   const dueError = due && !dueIso ? 'Enter a real date as DD/MM/YYYY' : undefined;
-  const canSave = !!chosen && title.trim().length >= 2 && !dueError;
+  const canSave = (editing || !!chosen) && title.trim().length >= 2 && !dueError;
 
   const save = () =>
-    create.mutate(
-      {
-        lessonId: chosen!,
-        title: title.trim(),
-        details: details.trim() || undefined,
-        dueDate: dueIso,
-      },
-      {
-        onSuccess: () => router.back(),
-        onError: (e) => Alert.alert('Save failed', e.message),
-      },
-    );
+    editing
+      ? update.mutate(
+          { title: title.trim(), details: details.trim() || null, dueDate: dueIso },
+          {
+            onSuccess: () => router.back(),
+            onError: (e) => Alert.alert('Save failed', e.message),
+          },
+        )
+      : create.mutate(
+          {
+            lessonId: chosen!,
+            title: title.trim(),
+            details: details.trim() || undefined,
+            dueDate: dueIso,
+          },
+          {
+            onSuccess: () => router.back(),
+            onError: (e) => Alert.alert('Save failed', e.message),
+          },
+        );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -56,22 +78,26 @@ export default function NewTaskScreen() {
         edges={['top', 'left', 'right', 'bottom']}
         footer={
           <Button
-            title="Add task"
+            title={editing ? 'Save changes' : 'Add task'}
             size="lg"
             disabled={!canSave}
-            loading={create.isPending}
+            loading={create.isPending || update.isPending}
             onPress={save}
           />
         }
       >
         <ScreenHeader
           back
-          title="New Task"
-          subtitle="Students do it at home and send a photo or video as proof."
+          title={editing ? 'Edit Task' : 'New Task'}
+          subtitle={
+            editing
+              ? `${initial.lesson.title} · ${formatDate(initial.lesson.date, { year: undefined })}`
+              : 'Students do it at home and send a photo or video as proof.'
+          }
         />
 
-        <AppText variant="label">Session</AppText>
-        {lessons.isPending ? (
+        {editing ? null : <AppText variant="label">Session</AppText>}
+        {editing ? null : lessons.isPending ? (
           <LoadingView />
         ) : (
           <View style={[styles.wrap, { gap: spacing.sm }]}>

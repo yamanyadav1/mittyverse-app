@@ -14,7 +14,16 @@ export const createVideoSchema = z.object({
   topic: z.string().trim().max(40).optional(),
 });
 
+/** Edit a video's details. A link video can also get a new link. */
+export const updateVideoSchema = z.object({
+  title: z.string().trim().min(2).max(150).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  topic: z.string().trim().max(40).nullable().optional(),
+  url: z.url().optional(),
+});
+
 export const listVideosQuery = paginationQuery.extend({ batchId: z.string().optional() });
 
 export type CreateVideoInput = z.infer<typeof createVideoSchema>;
+export type UpdateVideoInput = z.infer<typeof updateVideoSchema>;
 export type ListVideosQuery = z.infer<typeof listVideosQuery>;

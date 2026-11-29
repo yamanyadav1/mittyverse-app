@@ -22,6 +22,8 @@ import { TaskChecklist } from '@/features/lessons/TaskChecklist';
 import { classState, formatDuration, timeRange } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useLesson, useDeleteLesson } from '@/features/lessons/lessons.api';
+import { SessionAttendanceCard } from '@/features/lessons/SessionAttendance';
+import { VideoActions } from '@/features/videos/VideoActions';
 import { openVideo } from '@/features/videos/VideoCard';
 import { isExternalVideo, videoThumbnail } from '@/features/videos/videos.api';
 import { fonts, useAppTheme } from '@/theme';
@@ -31,34 +33,48 @@ import { formatDate } from '@/utils/format';
 const addVideo = (lessonId: string, topic?: string) =>
   router.push({ pathname: '/videos/new', params: { lessonId, ...(topic ? { topic } : {}) } });
 
-function VideoRow({ video }: { video: Video }) {
+function VideoRow({
+  video,
+  lessonId,
+  canEdit,
+}: {
+  video: Video;
+  lessonId: string;
+  canEdit: boolean;
+}) {
   const { colors, spacing, radius } = useAppTheme();
   const thumb = videoThumbnail(video);
   return (
-    <Pressable
-      onPress={() => openVideo(video)}
-      accessibilityRole="button"
-      accessibilityLabel={`Play ${video.title}`}
-      style={({ pressed }) => [styles.row, { gap: spacing.md, opacity: pressed ? 0.6 : 1 }]}
-    >
-      <View style={[styles.thumb, { borderRadius: radius.sm, backgroundColor: colors.primary }]}>
-        {thumb ? (
-          <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        ) : null}
-        <View style={styles.playDot}>
-          <Ionicons name="play" size={14} color="#fff" style={{ marginLeft: 2 }} />
+    <View style={[styles.row, { gap: spacing.sm }]}>
+      <Pressable
+        onPress={() => openVideo(video)}
+        accessibilityRole="button"
+        accessibilityLabel={`Play ${video.title}`}
+        style={({ pressed }) => [
+          styles.row,
+          { flex: 1, gap: spacing.md, opacity: pressed ? 0.6 : 1 },
+        ]}
+      >
+        <View style={[styles.thumb, { borderRadius: radius.sm, backgroundColor: colors.primary }]}>
+          {thumb ? (
+            <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          ) : null}
+          <View style={styles.playDot}>
+            <Ionicons name="play" size={14} color="#fff" style={{ marginLeft: 2 }} />
+          </View>
         </View>
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="label" numberOfLines={2}>
-          {video.title}
-        </AppText>
-        <AppText variant="caption" muted>
-          {isExternalVideo(video.url) ? 'YouTube' : 'Video'}
-        </AppText>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-    </Pressable>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="label" numberOfLines={2}>
+            {video.title}
+          </AppText>
+          <AppText variant="caption" muted>
+            {isExternalVideo(video.url) ? 'YouTube' : 'Video'}
+          </AppText>
+        </View>
+        {canEdit ? null : <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
+      </Pressable>
+      {canEdit ? <VideoActions video={video} lessonId={lessonId} /> : null}
+    </View>
   );
 }
 
@@ -117,7 +133,7 @@ function TopicCard({
       {open ? (
         <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
           {videos.map((v) => (
-            <VideoRow key={v.id} video={v} />
+            <VideoRow key={v.id} video={v} lessonId={lessonId} canEdit={canUpload} />
           ))}
           {canUpload ? (
             <Button
@@ -249,8 +265,16 @@ export default function LessonDetailScreen() {
 
         <View style={{ gap: spacing.sm }}>
           <SectionHeader title="What we did" />
-          <AppText>{lesson.content ?? lesson.summary}</AppText>
+          <AppText>{lesson.content || lesson.summary}</AppText>
         </View>
+
+        {lesson.attendance ? (
+          <SessionAttendanceCard
+            lesson={lesson}
+            attendance={lesson.attendance}
+            isMentor={isMentor}
+          />
+        ) : null}
 
         {lesson.tasks.length || isMentor ? (
           <View
@@ -301,7 +325,9 @@ export default function LessonDetailScreen() {
               onAction={() => addVideo(lesson.id)}
             />
             {other.length ? (
-              other.map((v) => <VideoRow key={v.id} video={v} />)
+              other.map((v) => (
+                <VideoRow key={v.id} video={v} lessonId={lesson.id} canEdit={isMentor} />
+              ))
             ) : (
               <AppText muted>
                 {lesson.topics.length
@@ -310,6 +336,14 @@ export default function LessonDetailScreen() {
               </AppText>
             )}
           </View>
+        ) : null}
+        {isMentor ? (
+          <Button
+            title="Edit session"
+            icon="create-outline"
+            variant="outline"
+            onPress={() => router.push({ pathname: '/lessons/new', params: { id: lesson.id } })}
+          />
         ) : null}
         {isMentor ? (
           <Button

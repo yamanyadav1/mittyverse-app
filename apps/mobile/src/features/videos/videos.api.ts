@@ -37,6 +37,40 @@ export function useAddVideo() {
   });
 }
 
+function useRefreshVideos() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: queryKeys.videos }),
+      qc.invalidateQueries({ queryKey: queryKeys.lessons }),
+    ]);
+}
+
+export interface UpdateVideoInput {
+  title?: string;
+  description?: string | null;
+  topic?: string | null;
+  /** Link videos only. */
+  url?: string;
+}
+
+/** Mentors and the admin: fix a video's title, topic, description or link. */
+export function useUpdateVideo(id: string) {
+  const refresh = useRefreshVideos();
+  return useMutation({
+    mutationFn: (input: UpdateVideoInput) => api.patch<Video>(`/videos/${id}`, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteVideo() {
+  const refresh = useRefreshVideos();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<void>(`/videos/${id}`),
+    onSuccess: refresh,
+  });
+}
+
 /** YouTube / Vimeo / Drive links open in the browser; uploaded files play in-app. */
 export const isExternalVideo = (url: string) =>
   /youtube\.com|youtu\.be|vimeo\.com|drive\.google\.com/.test(url);

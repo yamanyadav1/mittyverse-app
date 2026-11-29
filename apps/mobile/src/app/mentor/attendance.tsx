@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -47,9 +47,18 @@ const QUICK: Quick[] = [
  */
 export default function MentorAttendance() {
   const { colors, spacing, radius } = useAppTheme();
+  const params = useLocalSearchParams<{ date?: string; batchId?: string }>();
   const todayIso = toIsoDate(new Date());
-  const [date, setDate] = useState(todayIso);
-  const [batchId, setBatchId] = useState<string | null>(null);
+  const [date, setDate] = useState(params.date ?? todayIso);
+  const [batchId, setBatchId] = useState<string | null>(params.batchId ?? null);
+
+  // Opened from a session ("Mark" / "Edit"): jump to that day and class.
+  const [lastParams, setLastParams] = useState(params);
+  if (params.date !== lastParams.date || params.batchId !== lastParams.batchId) {
+    setLastParams(params);
+    if (params.date) setDate(params.date);
+    setBatchId(params.batchId ?? null);
+  }
   const [batchOpen, setBatchOpen] = useState(false);
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search.trim().toLowerCase());

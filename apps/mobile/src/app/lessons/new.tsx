@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Button,
+  ErrorView,
+  LoadingView,
   Screen,
   ScreenHeader,
   SegmentedControl,
@@ -13,11 +15,12 @@ import {
 } from '@/components/ui';
 import { SubjectPicker } from '@/features/lessons/SubjectPicker';
 import { TimeField, to24Hour, type ClockTime } from '@/features/lessons/TimeField';
+import type { LessonDetail } from '@/types/models';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { subjectsLabel } from '@/features/lessons/subjects';
-import { useCreateLesson } from '@/features/lessons/lessons.api';
+import { useCreateLesson, useLesson, useUpdateLesson } from '@/features/lessons/lessons.api';
 import { useAppTheme } from '@/theme';
-import { shiftDate, toIsoDate } from '@/utils/format';
+import { formatDate, shiftDate, toIsoDate } from '@/utils/format';
 
 type Day = 'today' | 'yesterday';
 
@@ -29,22 +32,51 @@ function toDateTime(date: string, time: ClockTime) {
   return new Date(y!, mo! - 1, d, t.hours, t.minutes);
 }
 
+/** Saved class time -> what the 12-hour field shows ("4:30" + PM). */
+function toClock(iso?: string | null): ClockTime {
+  if (!iso) return { text: '', period: 'PM' };
+  const d = new Date(iso);
+  const h = d.getHours();
+  return {
+    text: `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`,
+    period: h >= 12 ? 'PM' : 'AM',
+  };
+}
+
+/** New session, or `?id=` to edit one (mentors and the admin). */
+export default function LessonFormScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const q = useLesson(id ?? '');
+  if (!id) return <LessonForm />;
+  if (q.isPending) return <LoadingView />;
+  if (q.isError) return <ErrorView error={q.error} onRetry={() => void q.refetch()} />;
+  return <LessonForm initial={q.data} />;
+}
+
 /** Mentor posts "today's work". Date defaults to today, so it's usually just 2 fields. */
-export default function NewLessonScreen() {
+function LessonForm({ initial }: { initial?: LessonDetail }) {
   const { spacing, radius, colors } = useAppTheme();
   const create = useCreateLesson();
+  const update = useUpdateLesson(initial?.id ?? '');
+  const editing = !!initial;
   const [day, setDay] = useState<Day>('today');
-  const [title, setTitle] = useState('');
-  const [summary, setSummary] = useState('');
-  const [content, setContent] = useState('');
-  const [topics, setTopics] = useState('');
-  const [subjects, setSubjects] = useState<string[]>([]);
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [summary, setSummary] = useState(initial?.summary ?? '');
+  const [content, setContent] = useState(initial?.content ?? '');
+  const [topics, setTopics] = useState(initial?.topics.join(', ') ?? '');
+  const [subjects, setSubjects] = useState<string[]>(
+    initial?.subjects?.length ? initial.subjects : initial?.subject ? [initial.subject] : [],
+  );
   const [tasks, setTasks] = useState('');
-  const [startTime, setStartTime] = useState<ClockTime>({ text: '', period: 'PM' });
-  const [endTime, setEndTime] = useState<ClockTime>({ text: '', period: 'PM' });
+  const [startTime, setStartTime] = useState<ClockTime>(toClock(initial?.startsAt));
+  const [endTime, setEndTime] = useState<ClockTime>(toClock(initial?.endsAt));
 
   const today = toIsoDate(new Date());
-  const lessonDate = day === 'today' ? today : shiftDate(today, -1);
+  const lessonDate = initial
+    ? initial.date.slice(0, 10)
+    : day === 'today'
+      ? today
+      : shiftDate(today, -1);
   const startsAt = toDateTime(lessonDate, startTime);
   const endsAt = toDateTime(lessonDate, endTime);
   const badTime = 'Enter a time like 4:30 and pick AM or PM';
@@ -62,6 +94,23 @@ export default function NewLessonScreen() {
     .filter(Boolean);
   const cover = lessonCover({ id: 'new', title, topics: topicList, summary, subjects });
   const canSave = title.trim().length >= 2 && summary.trim().length >= 2 && !timeError;
+
+  const saveChanges = () =>
+    update.mutate(
+      {
+        startsAt: startsAt?.toISOString(),
+        endsAt: endsAt?.toISOString(),
+        title: title.trim(),
+        summary: summary.trim(),
+        content: content.trim(),
+        topics: topicList,
+        subjects: subjects.map((s) => s.trim()).filter(Boolean),
+      },
+      {
+        onSuccess: () => router.back(),
+        onError: (e) => Alert.alert('Save failed', e.message),
+      },
+    );
 
   const save = (thenAddVideo: boolean) =>
     create.mutate(
@@ -92,15 +141,21 @@ export default function NewLessonScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen scroll style={{ gap: spacing.lg }} edges={['top', 'left', 'right', 'bottom']}>
-        <ScreenHeader back title="Post Today's Work" />
-        <SegmentedControl
-          options={[
-            { value: 'today', label: 'Today' },
-            { value: 'yesterday', label: 'Yesterday' },
-          ]}
-          value={day}
-          onChange={setDay}
+        <ScreenHeader
+          back
+          title={editing ? 'Edit Session' : "Post Today's Work"}
+          subtitle={editing ? formatDate(lessonDate, { weekday: 'long' }) : undefined}
         />
+        {editing ? null : (
+          <SegmentedControl
+            options={[
+              { value: 'today', label: 'Today' },
+              { value: 'yesterday', label: 'Yesterday' },
+            ]}
+            value={day}
+            onChange={setDay}
+          />
+        )}
         <TimeField label="Starts at" value={startTime} onChange={setStartTime} error={startError} />
         <TimeField label="Ends at" value={endTime} onChange={setEndTime} error={endError} />
         <SubjectPicker value={subjects} onChange={setSubjects} />
@@ -130,14 +185,18 @@ export default function NewLessonScreen() {
           value={topics}
           onChangeText={setTopics}
         />
-        <TextField
-          label="Tasks for students (optional)"
-          placeholder={'Watch the class recording\nFinish the wiring\nUpload a photo of your build'}
-          hint="One task per line. Shown to students on their Home screen."
-          multiline
-          value={tasks}
-          onChangeText={setTasks}
-        />
+        {editing ? null : (
+          <TextField
+            label="Tasks for students (optional)"
+            placeholder={
+              'Watch the class recording\nFinish the wiring\nUpload a photo of your build'
+            }
+            hint="One task per line. Shown to students on their Home screen."
+            multiline
+            value={tasks}
+            onChangeText={setTasks}
+          />
+        )}
         <View
           style={[
             styles.preview,
@@ -158,22 +217,32 @@ export default function NewLessonScreen() {
             </AppText>
           </View>
         </View>
-        <View style={{ gap: spacing.sm }}>
+        {editing ? (
           <Button
-            title="Save & add video"
-            icon="videocam"
+            title="Save changes"
             size="lg"
             disabled={!canSave}
-            loading={create.isPending}
-            onPress={() => save(true)}
+            loading={update.isPending}
+            onPress={saveChanges}
           />
-          <Button
-            title="Save"
-            variant="outline"
-            disabled={!canSave || create.isPending}
-            onPress={() => save(false)}
-          />
-        </View>
+        ) : (
+          <View style={{ gap: spacing.sm }}>
+            <Button
+              title="Save & add video"
+              icon="videocam"
+              size="lg"
+              disabled={!canSave}
+              loading={create.isPending}
+              onPress={() => save(true)}
+            />
+            <Button
+              title="Save"
+              variant="outline"
+              disabled={!canSave || create.isPending}
+              onPress={() => save(false)}
+            />
+          </View>
+        )}
       </Screen>
     </KeyboardAvoidingView>
   );

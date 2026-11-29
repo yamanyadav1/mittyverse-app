@@ -43,6 +43,16 @@ export function useCreateLesson() {
   });
 }
 
+/** Mentors and the admin: change a session. Tasks are left as they are. */
+export function useUpdateLesson(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<Partial<CreateLessonInput>, 'tasks'>) =>
+      api.patch<Lesson>(`/lessons/${id}`, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons }),
+  });
+}
+
 /** Mentors: delete a session with its videos and tasks. */
 export function useDeleteLesson() {
   const qc = useQueryClient();

@@ -35,6 +35,42 @@ async function withMyAttendance<T extends { date: Date }>(viewer: TokenPayload, 
   return lessons.map((l) => ({ ...l, myAttendance: byDay.get(l.date.toISOString()) ?? null }));
 }
 
+/**
+ * Attendance for the session's day. Attendance is saved per day, so this is the class
+ * (the session's batch, or everyone when it has no batch) on that date.
+ * Mentors get the full register; students only the class totals (their own status is
+ * `myAttendance`).
+ */
+async function sessionAttendance(
+  viewer: TokenPayload,
+  lesson: { date: Date; batchId: string | null },
+) {
+  const students = await prisma.user.findMany({
+    where: { role: 'STUDENT', ...(lesson.batchId ? { batchId: lesson.batchId } : {}) },
+    select: {
+      id: true,
+      name: true,
+      avatarUrl: true,
+      attendance: { where: { date: lesson.date }, select: { status: true } },
+    },
+    orderBy: { name: 'asc' },
+  });
+  const register = students.map(({ attendance, ...s }) => ({
+    ...s,
+    status: attendance[0]?.status ?? null,
+  }));
+  const count = (status: string) => register.filter((s) => s.status === status).length;
+  return {
+    total: register.length,
+    marked: register.filter((s) => s.status).length,
+    present: count('PRESENT'),
+    late: count('LATE'),
+    absent: count('ABSENT'),
+    excused: count('EXCUSED'),
+    students: isStaff(viewer.role) ? register : undefined,
+  };
+}
+
 /** Lesson fields shared by the list and detail views, incl. tasks with the viewer's ticks. */
 function lessonInclude(viewer: TokenPayload) {
   return {
@@ -108,7 +144,7 @@ export const lessonsService = {
     });
     if (!lesson) throw ApiError.notFound('Lesson');
     const [withAttendance] = await withMyAttendance(viewer, [shapeTasks(lesson)]);
-    return withAttendance;
+    return { ...withAttendance, attendance: await sessionAttendance(viewer, lesson) };
   },
 
   create(
@@ -128,14 +164,14 @@ export const lessonsService = {
     });
   },
 
+  /** Any mentor (or the admin) can edit a session, like deleting it. */
   async update(
-    mentorId: string,
     id: string,
     { date, tasks, startsAt, endsAt, subject, subjects, ...data }: UpdateLessonInput,
   ) {
     return prisma.$transaction(async (tx) => {
       const { count } = await tx.lesson.updateMany({
-        where: { id, mentorId },
+        where: { id },
         data: {
           ...data,
           ...(subject !== undefined || subjects !== undefined

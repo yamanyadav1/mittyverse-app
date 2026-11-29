@@ -292,8 +292,27 @@ export interface Lesson {
   createdAt: string;
 }
 
+/** Attendance on the session's day for its class. */
+export interface SessionAttendance {
+  total: number;
+  marked: number;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  /** Mentors only: every student of the class and their status (null = not marked). */
+  students?: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    status: AttendanceStatus | null;
+  }[];
+}
+
 export interface LessonDetail extends Lesson {
   videos: Video[];
+  /** Missing on older API versions. */
+  attendance?: SessionAttendance;
 }
 
 export interface Holiday {

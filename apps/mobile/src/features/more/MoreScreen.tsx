@@ -192,13 +192,11 @@ export function MoreScreen() {
       <ScreenHeader title="More" />
 
       <Pressable
+        // The admin account has no profile to edit.
+        disabled={isAdmin}
         onPress={() =>
           router.push(
-            isParent || isAdmin
-              ? '/profile/edit'
-              : isStudent
-                ? '/student/profile'
-                : '/mentor/profile',
+            isParent ? '/profile/edit' : isStudent ? '/student/profile' : '/mentor/profile',
           )
         }
         accessibilityRole="button"
@@ -220,9 +218,11 @@ export function MoreScreen() {
                   : 'Mentor'}
           </AppText>
         </View>
-        <AppText variant="label" color={colors.primary}>
-          {isParent || isAdmin ? 'Edit' : 'View profile'}
-        </AppText>
+        {isAdmin ? null : (
+          <AppText variant="label" color={colors.primary}>
+            {isParent ? 'Edit' : 'View profile'}
+          </AppText>
+        )}
       </Pressable>
 
       {isParent ? <Group title="Family" items={family} /> : null}

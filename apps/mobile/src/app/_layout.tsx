@@ -60,6 +60,7 @@ export default function RootLayout() {
               <Stack.Screen name="fees/form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="lessons/new" options={{ presentation: 'modal' }} />
               <Stack.Screen name="videos/new" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="videos/edit" options={{ presentation: 'modal' }} />
             </Stack.Protected>
             <Stack.Protected guard={isAdmin}>
               <Stack.Screen name="admin" />

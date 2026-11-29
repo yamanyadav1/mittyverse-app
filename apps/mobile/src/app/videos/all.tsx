@@ -1,6 +1,8 @@
 import { View } from 'react-native';
 
 import { EmptyState, ErrorView, LoadingView, Screen, ScreenHeader } from '@/components/ui';
+import { useRole } from '@/features/auth';
+import { VideoActions } from '@/features/videos/VideoActions';
 import { VideoCard } from '@/features/videos/VideoCard';
 import { useVideos } from '@/features/videos/videos.api';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -11,6 +13,7 @@ export default function VideosScreen() {
   const { spacing } = useAppTheme();
   const { contentWidth, isTablet } = useResponsive();
   const q = useVideos(60);
+  const canEdit = useRole() === 'MENTOR';
   const cols = isTablet ? 3 : 2;
   const gap = spacing.md;
   const width = Math.floor((contentWidth - spacing.md * 2 - gap * (cols - 1)) / cols);
@@ -30,7 +33,10 @@ export default function VideosScreen() {
       ) : q.data.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: spacing.lg }}>
           {q.data.map((v) => (
-            <VideoCard key={v.id} video={v} width={width} />
+            <View key={v.id} style={{ width, gap: spacing.sm }}>
+              <VideoCard video={v} width={width} />
+              {canEdit ? <VideoActions video={v} /> : null}
+            </View>
           ))}
         </View>
       ) : (

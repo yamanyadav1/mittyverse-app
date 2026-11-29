@@ -11,8 +11,10 @@ import { idParam } from '../users/users.schema.ts';
 import {
   createVideoSchema,
   listVideosQuery,
+  updateVideoSchema,
   type CreateVideoInput,
   type ListVideosQuery,
+  type UpdateVideoInput,
 } from './videos.schema.ts';
 import { videosService } from './videos.service.ts';
 
@@ -26,8 +28,12 @@ const controller = {
     if (!stored) throw ApiError.badRequest('Upload a video file or provide a video URL');
     created(res, await videosService.create(currentUser(req).sub, stored, input));
   },
+  async update(req: Request, res: Response) {
+    const { id } = validated<{ id: string }>(req, 'params');
+    ok(res, await videosService.update(id, validated<UpdateVideoInput>(req, 'body')));
+  },
   async remove(req: Request, res: Response) {
-    await videosService.remove(currentUser(req).sub, validated<{ id: string }>(req, 'params').id);
+    await videosService.remove(validated<{ id: string }>(req, 'params').id);
     res.status(204).end();
   },
 };
@@ -44,4 +50,5 @@ export const videosRoutes = Router()
     validate({ body: createVideoSchema }),
     controller.create,
   )
+  .patch('/:id', staff, validate({ params: idParam, body: updateVideoSchema }), controller.update)
   .delete('/:id', staff, validate({ params: idParam }), controller.remove);

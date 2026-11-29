@@ -33,7 +33,7 @@ const controller = {
   async update(req: Request, res: Response) {
     const { id } = validated<{ id: string }>(req, 'params');
     const input = validated<UpdateLessonInput>(req, 'body');
-    ok(res, await lessonsService.update(currentUser(req).sub, id, input));
+    ok(res, await lessonsService.update(id, input));
   },
   async setTaskDone(req: Request, res: Response) {
     const { taskId } = validated<{ taskId: string }>(req, 'params');

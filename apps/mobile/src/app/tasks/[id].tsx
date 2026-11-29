@@ -28,18 +28,8 @@ import type { UploadFile } from '@/services/api/client';
 import { fonts, useAppTheme } from '@/theme';
 import type { GalleryItem, SubmissionFile, TaskDetail, TaskSubmission } from '@/types/models';
 import { formatDate, formatDateTime } from '@/utils/format';
+import { confirmThen } from '@/utils/confirm';
 import { pickMedia } from '@/utils/media';
-
-function confirmThen(title: string, message: string, action: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (globalThis.confirm?.(`${title}\n${message}`)) onYes();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: action, style: 'destructive', onPress: onYes },
-  ]);
-}
 
 const asGallery = (f: SubmissionFile, caption?: string | null): GalleryItem => ({
   id: f.id,
@@ -450,6 +440,12 @@ function MentorTask({ task }: { task: TaskDetail }) {
         </View>
       ) : null}
 
+      <Button
+        title="Edit task"
+        icon="create-outline"
+        variant="outline"
+        onPress={() => router.push({ pathname: '/tasks/new', params: { taskId: task.id } })}
+      />
       <Button
         title="Delete task"
         icon="trash-outline"

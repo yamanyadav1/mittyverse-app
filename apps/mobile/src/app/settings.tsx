@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Screen, ScreenHeader } from '@/components/ui';
+import { useIsAdmin } from '@/features/admin/admin.api';
 import { useSignOut } from '@/features/auth';
 import { useAppTheme } from '@/theme';
 
@@ -62,6 +63,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
 export default function SettingsScreen() {
   const { spacing } = useAppTheme();
   const signOut = useSignOut();
+  const isAdmin = useIsAdmin();
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   return (
@@ -70,11 +72,16 @@ export default function SettingsScreen() {
       <Group
         title="Account"
         rows={[
-          {
-            icon: 'person-circle-outline',
-            label: 'Edit Profile',
-            onPress: () => router.push('/profile/edit'),
-          },
+          // The admin account has no profile to edit.
+          ...(isAdmin
+            ? []
+            : [
+                {
+                  icon: 'person-circle-outline' as const,
+                  label: 'Edit Profile',
+                  onPress: () => router.push('/profile/edit'),
+                },
+              ]),
           {
             icon: 'notifications-outline',
             label: 'Notifications',

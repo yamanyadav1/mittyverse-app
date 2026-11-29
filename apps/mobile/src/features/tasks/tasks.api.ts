@@ -47,6 +47,16 @@ export function useCreateTask() {
   });
 }
 
+/** Mentors and the admin: fix a task's title, instructions or hand-in date. */
+export function useUpdateTask(id: string) {
+  const refresh = useRefreshTasks();
+  return useMutation({
+    mutationFn: (input: { title: string; details: string | null; dueDate: string | null }) =>
+      api.patch<LessonTask>(`/tasks/${id}`, input),
+    onSuccess: refresh,
+  });
+}
+
 export function useDeleteTask() {
   const refresh = useRefreshTasks();
   return useMutation({
