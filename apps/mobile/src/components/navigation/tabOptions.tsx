@@ -62,7 +62,10 @@ export function CenterTabButton(props: {
   onLongPress?: ((e: GestureResponderEvent) => void) | null;
   accessibilityState?: { selected?: boolean };
   'aria-selected'?: boolean;
+  /** Text under the circle (the parent app's centre tab is "Child"). */
+  label?: string;
 }) {
+  const label = props.label ?? 'Profile';
   const selected = props.accessibilityState?.selected ?? props['aria-selected'] ?? false;
   return (
     <Pressable
@@ -70,7 +73,7 @@ export function CenterTabButton(props: {
       onLongPress={props.onLongPress ?? undefined}
       accessibilityRole="tab"
       accessibilityState={{ selected }}
-      accessibilityLabel="Profile"
+      accessibilityLabel={label}
       style={centerStyles.wrap}
     >
       <View
@@ -82,7 +85,7 @@ export function CenterTabButton(props: {
         <Ionicons name={selected ? 'person' : 'person-outline'} size={26} color="#fff" />
       </View>
       <Text style={[centerStyles.label, { color: selected ? colors.primary : colors.textMuted }]}>
-        Profile
+        {label}
       </Text>
     </Pressable>
   );

@@ -6,5 +6,7 @@ import { useAuthStore } from '@/features/auth';
 export default function Index() {
   const user = useAuthStore((s) => s.user);
   if (!user) return <Redirect href="/welcome" />;
-  return <Redirect href={user.role === 'STUDENT' ? '/student' : '/mentor'} />;
+  if (user.role === 'STUDENT') return <Redirect href="/student" />;
+  if (user.role === 'PARENT') return <Redirect href="/parent" />;
+  return <Redirect href="/mentor" />;
 }

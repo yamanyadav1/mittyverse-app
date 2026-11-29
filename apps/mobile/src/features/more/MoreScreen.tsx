@@ -5,9 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Avatar, Screen, ScreenHeader } from '@/components/ui';
 import { useAuthStore, useSignOut } from '@/features/auth';
-import { useMyFees } from '@/features/fees/fees.api';
+import { useChildren } from '@/features/parents/parents.api';
 import { useAppTheme } from '@/theme';
-import { formatMoney } from '@/utils/format';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -84,49 +83,89 @@ export function MoreScreen() {
   const user = useAuthStore((s) => s.user);
   const signOut = useSignOut();
   const isStudent = user?.role === 'STUDENT';
-  const fees = useMyFees(isStudent);
-  const due = fees.data?.summary.due ?? 0;
+  const isParent = user?.role === 'PARENT';
+  const children = useChildren();
+  const childCount = children.data?.length ?? 0;
 
-  const learning: Item[] = isStudent
+  const family: Item[] = [
+    {
+      icon: 'people-circle-outline',
+      label: 'My Children',
+      hint: `${childCount} linked · switch or remove`,
+      href: '/children',
+    },
+    {
+      icon: 'person-add-outline',
+      label: 'Add a Child',
+      hint: "Use the code from your child's app",
+      href: '/add-child',
+    },
+  ];
+
+  const learning: Item[] = isParent
     ? [
-        {
-          icon: 'wallet-outline',
-          label: 'Fees & Payments',
-          hint: 'Dues, receipts and payment history',
-          href: '/fees',
-          badge: due > 0 ? `${formatMoney(due)} due` : undefined,
-        },
-        { icon: 'people-outline', label: 'My Mentors', hint: 'Who teaches you', href: '/mentors' },
         {
           icon: 'time-outline',
           label: 'Recent Classes',
           hint: 'Every session, with tasks and videos',
           href: '/sessions',
         },
+        {
+          icon: 'people-outline',
+          label: 'Mentors',
+          hint: 'Who teaches your child',
+          href: '/mentors',
+        },
         { icon: 'videocam-outline', label: 'Mentor Videos', href: '/videos/all' },
       ]
-    : [
-        {
-          icon: 'layers-outline',
-          label: 'Batches',
-          hint: 'Create batches and see student counts',
-          href: '/batches',
-        },
-        {
-          icon: 'time-outline',
-          label: 'All Sessions',
-          hint: 'Sessions you have posted',
-          href: '/sessions',
-        },
-        { icon: 'videocam-outline', label: 'Videos', href: '/videos/all' },
-      ];
+    : isStudent
+      ? [
+          {
+            icon: 'shield-checkmark-outline',
+            label: 'Parent Access',
+            hint: 'Your code for linking a parent',
+            href: '/parent-code',
+          },
+          {
+            icon: 'people-outline',
+            label: 'My Mentors',
+            hint: 'Who teaches you',
+            href: '/mentors',
+          },
+          {
+            icon: 'time-outline',
+            label: 'Recent Classes',
+            hint: 'Every session, with tasks and videos',
+            href: '/sessions',
+          },
+          { icon: 'videocam-outline', label: 'Mentor Videos', href: '/videos/all' },
+        ]
+      : [
+          {
+            icon: 'layers-outline',
+            label: 'Batches',
+            hint: 'Create batches and see student counts',
+            href: '/batches',
+          },
+          {
+            icon: 'time-outline',
+            label: 'All Sessions',
+            hint: 'Sessions you have posted',
+            href: '/sessions',
+          },
+          { icon: 'videocam-outline', label: 'Videos', href: '/videos/all' },
+        ];
 
   return (
     <Screen scroll style={{ gap: spacing.lg }}>
       <ScreenHeader title="More" />
 
       <Pressable
-        onPress={() => router.push(isStudent ? '/student/profile' : '/mentor/profile')}
+        onPress={() =>
+          router.push(
+            isParent ? '/profile/edit' : isStudent ? '/student/profile' : '/mentor/profile',
+          )
+        }
         accessibilityRole="button"
         style={[
           styles.me,
@@ -137,15 +176,20 @@ export function MoreScreen() {
         <View style={{ flex: 1 }}>
           <AppText variant="heading">{user?.name}</AppText>
           <AppText variant="caption" muted>
-            {isStudent ? `Student · ${user?.batch?.name ?? 'Mittyverse Makerspace'}` : 'Mentor'}
+            {isParent
+              ? `Parent · ${childCount} ${childCount === 1 ? 'child' : 'children'}`
+              : isStudent
+                ? `Student · ${user?.batch?.name ?? 'Mittyverse Makerspace'}`
+                : 'Mentor'}
           </AppText>
         </View>
         <AppText variant="label" color={colors.primary}>
-          View profile
+          {isParent ? 'Edit' : 'View profile'}
         </AppText>
       </Pressable>
 
-      <Group title={isStudent ? 'Learning' : 'Teaching'} items={learning} />
+      {isParent ? <Group title="Family" items={family} /> : null}
+      <Group title={isStudent || isParent ? 'Learning' : 'Teaching'} items={learning} />
       <Group
         title="Account"
         items={[

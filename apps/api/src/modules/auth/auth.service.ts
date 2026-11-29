@@ -3,16 +3,20 @@ import { signAccessToken } from '../../lib/jwt.ts';
 import { hashPassword, verifyPassword } from '../../lib/password.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
+import { parentsService } from '../parents/parents.service.ts';
 import { publicUserSelect } from '../users/users.select.ts';
 import type { LoginInput, RegisterInput } from './auth.schema.ts';
 
 export const authService = {
-  async register({ inviteCode, password, onboarding, ...input }: RegisterInput) {
+  async register({ inviteCode, password, onboarding, childCode, ...input }: RegisterInput) {
     if (input.role === 'MENTOR' && inviteCode !== env.MENTOR_INVITE_CODE) {
       throw ApiError.forbidden('Invalid mentor invite code');
     }
     const exists = await prisma.user.findUnique({ where: { email: input.email } });
     if (exists) throw ApiError.conflict('An account with this email already exists');
+    // Check the child's code first, so a typo doesn't leave a half-finished sign-up.
+    const child =
+      input.role === 'PARENT' && childCode ? await parentsService.childForCode(childCode) : null;
 
     // New students join the most recent batch until a mentor moves them.
     const batchId =
@@ -37,6 +41,7 @@ export const authService = {
       },
       select: publicUserSelect,
     });
+    if (child) await prisma.parentLink.create({ data: { parentId: user.id, childId: child.id } });
     return { user, accessToken: signAccessToken({ sub: user.id, role: user.role }) };
   },
 

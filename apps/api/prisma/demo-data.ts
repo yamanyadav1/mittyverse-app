@@ -8,7 +8,8 @@
  * dates relative to today, so "today's class" is always today.
  *
  * Run: DATABASE_URL=... npx tsx prisma/demo-data.ts
- * Logins (password Demo@1234): yaman@mitty.in (student), mentor@mitty.in (mentor)
+ * Logins (password Demo@1234): yaman@mitty.in (student), mentor@mitty.in (mentor),
+ *                               parent@mitty.in (parent of Yaman and Ananya)
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
@@ -64,7 +65,7 @@ const MENTORS = [
 
 const STUDENTS = [
   { key: 'yaman', name: 'Yaman Yadav', grade: 'Class 10' },
-  { key: 'ananya', name: 'Ananya Gupta', grade: 'Class 9' },
+  { key: 'ananya', name: 'Ananya Yadav', grade: 'Class 8' },
   { key: 'kabir', name: 'Kabir Singh', grade: 'Class 11' },
   { key: 'ishita', name: 'Ishita Verma', grade: 'Class 8' },
   { key: 'rohan', name: 'Rohan Das', grade: 'Class 10' },
@@ -554,11 +555,29 @@ async function main() {
     });
   }
 
+  // Parent: follows Yaman and Ananya. Yaman's code is fixed so it is easy to demo linking.
+  await prisma.user.update({ where: { id: students.yaman }, data: { parentCode: 'MV7K2P' } });
+  await prisma.user.create({
+    data: {
+      name: 'Rakesh Yadav',
+      email: `parent${DOMAIN}`,
+      passwordHash,
+      role: 'PARENT',
+      location: 'Gurugram, Haryana, India',
+      children: { create: [{ childId: students.yaman! }, { childId: students.ananya! }] },
+    },
+  });
+  // Ananya has cleared Term 2 already, so the two children look different.
+  await prisma.fee.updateMany({
+    where: { studentId: students.ananya!, title: 'Term 2 Fee' },
+    data: { status: 'PAID', paidAt: day(3), reference: 'MV-ANANYA-T2' },
+  });
+
   console.log(
     `Demo data ready: ${STUDENTS.length} students, ${MENTORS.length} mentors, ${SESSIONS.length} sessions in "${BATCH}".`,
   );
   console.log(
-    `Student login: yaman${DOMAIN} · Mentor login: mentor${DOMAIN} · Password: ${PASSWORD}`,
+    `Logins: yaman${DOMAIN} (student) · mentor${DOMAIN} (mentor) · parent${DOMAIN} (parent) · Password: ${PASSWORD}`,
   );
 }
 

@@ -1,5 +1,5 @@
 /** Shapes returned by the Mittyverse API (apps/api). */
-export type Role = 'STUDENT' | 'MENTOR' | 'ADMIN';
+export type Role = 'STUDENT' | 'MENTOR' | 'ADMIN' | 'PARENT';
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 export type Visibility = 'PUBLIC' | 'MENTORS' | 'PRIVATE';
 export type FeeStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'WAIVED';

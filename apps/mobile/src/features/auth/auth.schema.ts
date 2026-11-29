@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const roleSchema = z.enum(['STUDENT', 'MENTOR']);
+export const roleSchema = z.enum(['STUDENT', 'MENTOR', 'PARENT']);
 export type LoginRole = z.infer<typeof roleSchema>;
 
 export const loginSchema = z.object({
@@ -16,6 +16,8 @@ export const registerSchema = z
     password: z.string().min(8, 'Password must be at least 8 characters'),
     role: roleSchema,
     inviteCode: z.string().trim().optional(),
+    /** Parents: the code from their child's app (optional, children can be added later). */
+    childCode: z.string().trim().optional(),
   })
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
     message: 'A mentor invite code is required',

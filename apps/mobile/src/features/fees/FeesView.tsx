@@ -10,15 +10,19 @@ import {
   ScreenHeader,
   SectionHeader,
 } from '@/components/ui';
-import { FeeList } from '@/features/fees/FeeList';
-import { useMyFees } from '@/features/fees/fees.api';
+import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
+import { useActiveChild } from '@/features/parents/parents.api';
 import { fonts, useAppTheme } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { firstName, formatMoney } from '@/utils/format';
 
-/** Student fees: what is due, what is paid, and every fee item. */
-export default function FeesScreen() {
+import { FeeList } from './FeeList';
+import { useMyFees } from './fees.api';
+
+/** Parent app Fees tab: the selected child's dues, payments and every fee item. */
+export function FeesView() {
   const { colors, spacing, radius } = useAppTheme();
   const q = useMyFees();
+  const child = useActiveChild();
 
   return (
     <Screen
@@ -27,7 +31,11 @@ export default function FeesScreen() {
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
     >
-      <ScreenHeader back title="Fees & Payments" />
+      <ScreenHeader
+        title="Fees & Payments"
+        subtitle={child ? `For ${firstName(child.name)}` : undefined}
+      />
+      <ChildSwitcher />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (

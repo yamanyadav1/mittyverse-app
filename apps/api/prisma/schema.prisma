@@ -14,6 +14,7 @@ enum Role {
   STUDENT
   MENTOR
   ADMIN
+  PARENT
 }
 
 enum AttendanceStatus {
@@ -80,6 +81,9 @@ model User {
   batchId String?
   batch   Batch?  @relation(fields: [batchId], references: [id], onDelete: SetNull)
 
+  /// Students share this code with a parent so the parent can link to them.
+  parentCode String? @unique
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -94,6 +98,9 @@ model User {
   experiences      Experience[]
   educations       Education[]
   achievements     Achievement[]
+  /// Parent accounts: the children they follow. Students: their parents.
+  children         ParentLink[]     @relation("ParentOf")
+  parents          ParentLink[]     @relation("ChildOf")
 
   @@index([role])
   @@index([batchId])
@@ -293,4 +300,16 @@ model Achievement {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+/// A parent following a student (one parent can have several children and vice versa).
+model ParentLink {
+  parentId  String
+  parent    User     @relation("ParentOf", fields: [parentId], references: [id], onDelete: Cascade)
+  childId   String
+  child     User     @relation("ChildOf", fields: [childId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([parentId, childId])
+  @@index([childId])
 }

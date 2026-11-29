@@ -7,6 +7,7 @@ import { feesRoutes } from './modules/fees/fees.routes.ts';
 import { lessonsRoutes } from './modules/lessons/lessons.routes.ts';
 import { holidaysRoutes } from './modules/holidays/holidays.routes.ts';
 import { galleryRoutes } from './modules/gallery/gallery.routes.ts';
+import { parentsRoutes } from './modules/parents/parents.routes.ts';
 import { projectsRoutes } from './modules/projects/projects.routes.ts';
 import { usersRoutes } from './modules/users/users.routes.ts';
 import { videosRoutes } from './modules/videos/videos.routes.ts';
@@ -17,6 +18,7 @@ export const apiRouter = Router()
   })
   .use('/auth', authRoutes)
   .use('/users', usersRoutes)
+  .use('/parents', parentsRoutes)
   .use('/batches', batchesRoutes)
   .use('/attendance', attendanceRoutes)
   .use('/fees', feesRoutes)

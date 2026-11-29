@@ -82,7 +82,15 @@ export default function LoginScreen() {
         <Button title="Login" size="lg" onPress={onSubmit} loading={login.isPending} />
 
         <View style={{ alignItems: 'center', gap: spacing.sm }}>
-          <Link href={values.role === 'MENTOR' ? '/mentor-register' : '/register'}>
+          <Link
+            href={
+              values.role === 'MENTOR'
+                ? '/mentor-register'
+                : values.role === 'PARENT'
+                  ? '/parent-register'
+                  : '/register'
+            }
+          >
             <AppText muted>
               New to Mittyverse?{' '}
               <AppText color={colors.primary} variant="label">

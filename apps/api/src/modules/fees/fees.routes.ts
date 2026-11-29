@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { Router } from 'express';
 
-import { authenticate, authorize } from '../../middlewares/authenticate.ts';
+import { authenticate, authorize, parentView } from '../../middlewares/authenticate.ts';
 import { validate } from '../../middlewares/validate.ts';
 import { created, currentUser, ok, validated } from '../../utils/http.ts';
 import { idParam } from '../users/users.schema.ts';
@@ -33,7 +33,7 @@ const staff = authorize('MENTOR', 'ADMIN');
 
 export const feesRoutes = Router()
   .use(authenticate)
-  .get('/me', authorize('STUDENT'), controller.mine)
+  .get('/me', authorize('STUDENT'), parentView, controller.mine)
   .get('/students/:id', staff, validate({ params: idParam }), controller.forStudent)
   .post('/', staff, validate({ body: createFeeSchema }), controller.create)
   .patch('/:id', staff, validate({ params: idParam, body: updateFeeSchema }), controller.update);

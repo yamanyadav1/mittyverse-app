@@ -1,6 +1,7 @@
 import type { TokenPayload } from '../../lib/jwt.ts';
 import type { StoredFile } from '../../lib/storage.ts';
 import { prisma } from '../../lib/prisma.ts';
+import { isStaff } from '../../lib/roles.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
 import { userSummarySelect } from '../users/users.select.ts';
@@ -9,14 +10,14 @@ import type { CreateVideoInput, ListVideosQuery } from './videos.schema.ts';
 export const videosService = {
   async list(viewer: TokenPayload, { batchId, ...page }: ListVideosQuery) {
     // Students only ever see their own batch; videos without a batch are for everyone.
-    if (viewer.role === 'STUDENT') {
+    if (!isStaff(viewer.role)) {
       const me = await prisma.user.findUnique({
         where: { id: viewer.sub },
         select: { batchId: true },
       });
       batchId = me?.batchId ?? undefined;
     }
-    const scoped = viewer.role === 'STUDENT' || !!batchId;
+    const scoped = !isStaff(viewer.role) || !!batchId;
     const rows = await prisma.video.findMany({
       where: scoped ? { OR: [{ batchId: batchId ?? null }, { batchId: null }] } : {},
       include: { mentor: { select: userSummarySelect } },

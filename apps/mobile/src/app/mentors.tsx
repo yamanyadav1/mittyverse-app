@@ -12,6 +12,7 @@ import {
   ScreenHeader,
 } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
+import { useChildStore } from '@/features/parents/childStore';
 import { useProfile } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
 
@@ -19,7 +20,9 @@ import { useAppTheme } from '@/theme';
 export default function MyMentorsScreen() {
   const { colors, spacing, radius } = useAppTheme();
   const userId = useAuthStore((s) => s.user?.id);
-  const q = useProfile(userId);
+  // Parents see the mentors of the child they are viewing.
+  const childId = useChildStore((s) => s.childId);
+  const q = useProfile(childId ?? userId);
   const mentors = q.data?.mentors ?? [];
 
   return (

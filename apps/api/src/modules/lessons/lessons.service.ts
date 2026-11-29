@@ -1,6 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client.ts';
 import type { TokenPayload } from '../../lib/jwt.ts';
 import { prisma } from '../../lib/prisma.ts';
+import { isStaff } from '../../lib/roles.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
 import { userSummarySelect } from '../users/users.select.ts';
@@ -10,7 +11,7 @@ const toDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
 /** Students only see lessons for their batch (plus lessons not tied to a batch). */
 async function visibilityFilter(viewer: TokenPayload, batchId?: string) {
-  if (viewer.role !== 'STUDENT') return batchId ? { batchId } : {};
+  if (isStaff(viewer.role)) return batchId ? { batchId } : {};
   const me = await prisma.user.findUnique({ where: { id: viewer.sub }, select: { batchId: true } });
   return { OR: [{ batchId: null }, ...(me?.batchId ? [{ batchId: me.batchId }] : [])] };
 }

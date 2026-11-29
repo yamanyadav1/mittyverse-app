@@ -10,9 +10,11 @@ import { AttendanceCalendar } from '@/features/attendance/AttendanceCalendar';
 import { useMyAttendance } from '@/features/attendance/attendance.api';
 import { ATTENDANCE_META } from '@/features/attendance/attendance.ui';
 import { useLessons } from '@/features/lessons/lessons.api';
+import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
+import { useActiveChild } from '@/features/parents/parents.api';
 import { fonts, useAppTheme } from '@/theme';
 import type { AttendanceRecord } from '@/types/models';
-import { formatDate } from '@/utils/format';
+import { firstName, formatDate } from '@/utils/format';
 
 const attended = (r: AttendanceRecord) => r.status === 'PRESENT' || r.status === 'LATE';
 
@@ -31,6 +33,7 @@ function streakOf(records: AttendanceRecord[]) {
 function SummaryHero() {
   const { colors, spacing, radius } = useAppTheme();
   const q = useMyAttendance();
+  const child = useActiveChild();
   const s = q.data?.summary;
   const pct = s?.percentage ?? 0;
   const streak = q.data ? streakOf(q.data.records) : 0;
@@ -65,7 +68,7 @@ function SummaryHero() {
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <AppText variant="overline" color="rgba(255,255,255,0.8)">
-            Your attendance
+            {child ? `${firstName(child.name)}'s attendance` : 'Your attendance'}
           </AppText>
           <AppText
             color="#fff"
@@ -195,6 +198,7 @@ export default function StudentAttendance() {
   return (
     <Screen scroll onRefresh={onRefresh} refreshing={refreshing} style={{ gap: spacing.lg }}>
       <ScreenHeader title="Attendance" />
+      <ChildSwitcher />
       <SummaryHero />
       <AttendanceCalendar />
       <RecentRecords />

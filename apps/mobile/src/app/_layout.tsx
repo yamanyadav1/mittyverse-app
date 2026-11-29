@@ -20,6 +20,7 @@ export default function RootLayout() {
   const isAuthed = status === 'authenticated';
   const isStudent = isAuthed && role === 'STUDENT';
   const isMentor = isAuthed && (role === 'MENTOR' || role === 'ADMIN');
+  const isParent = isAuthed && role === 'PARENT';
 
   return (
     <AppProviders>
@@ -39,10 +40,12 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)/login" />
             <Stack.Screen name="(auth)/register" />
             <Stack.Screen name="(auth)/mentor-register" />
+            <Stack.Screen name="(auth)/parent-register" />
             <Stack.Screen name="(auth)/server" options={{ presentation: 'modal' }} />
           </Stack.Protected>
           <Stack.Protected guard={isStudent}>
             <Stack.Screen name="student" />
+            <Stack.Screen name="parent-code" />
           </Stack.Protected>
           <Stack.Protected guard={isMentor}>
             <Stack.Screen name="mentor" />
@@ -50,13 +53,17 @@ export default function RootLayout() {
             <Stack.Screen name="lessons/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="videos/new" options={{ presentation: 'modal' }} />
           </Stack.Protected>
+          <Stack.Protected guard={isParent}>
+            <Stack.Screen name="parent" />
+            <Stack.Screen name="children" />
+            <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
+          </Stack.Protected>
           <Stack.Protected guard={isAuthed}>
             <Stack.Screen name="lessons/[id]" />
             <Stack.Screen name="videos/all" />
             <Stack.Screen name="search" />
             <Stack.Screen name="notifications" />
             <Stack.Screen name="sessions" />
-            <Stack.Screen name="fees" />
             <Stack.Screen name="mentors" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="projects/all" />

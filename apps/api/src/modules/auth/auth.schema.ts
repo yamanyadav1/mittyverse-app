@@ -30,7 +30,9 @@ export const registerSchema = z
     name: z.string().trim().min(2).max(80),
     email,
     password,
-    role: z.enum(['STUDENT', 'MENTOR']).default('STUDENT'),
+    role: z.enum(['STUDENT', 'MENTOR', 'PARENT']).default('STUDENT'),
+    /** Parents: a child's code to link right away (more children can be added later). */
+    childCode: z.string().trim().min(4).max(12).optional(),
     inviteCode: z.string().optional(),
     batchId: z.string().optional(),
     onboarding: onboardingSchema.optional(),
@@ -44,7 +46,7 @@ export const loginSchema = z.object({
   email,
   password: z.string().min(1),
   /** The role tab the user picked on the login screen. */
-  role: z.enum(['STUDENT', 'MENTOR']),
+  role: z.enum(['STUDENT', 'MENTOR', 'PARENT']),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

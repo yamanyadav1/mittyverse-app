@@ -1,6 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client.ts';
 import type { TokenPayload } from '../../lib/jwt.ts';
 import { prisma } from '../../lib/prisma.ts';
+import { isStaff } from '../../lib/roles.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { userSummarySelect } from '../users/users.select.ts';
 import type { CreateProjectInput, UpdateProjectInput } from './projects.schema.ts';
@@ -15,7 +16,7 @@ export function projectVisibilityFilter(
 ): Prisma.ProjectWhereInput {
   if (ownerId && viewer.sub === ownerId) return {};
   const allowed: ('PUBLIC' | 'MENTORS')[] =
-    viewer.role === 'STUDENT' ? ['PUBLIC'] : ['PUBLIC', 'MENTORS'];
+    isStaff(viewer.role) ? ['PUBLIC', 'MENTORS'] : ['PUBLIC'];
   return {
     OR: [{ visibility: { in: allowed } }, { userId: viewer.sub }],
   };

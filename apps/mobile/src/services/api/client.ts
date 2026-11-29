@@ -1,3 +1,4 @@
+import { activeChildId } from '@/features/parents/childStore';
 import { serverUrl } from '@/services/storage/serverUrl';
 import { tokenStorage } from '@/services/storage/tokenStorage';
 
@@ -42,6 +43,16 @@ function errorMessage(status: number, payload: ErrorPayload, fallback: string) {
   return payload?.error?.message ?? fallback;
 }
 
+/** The parent's own endpoints; everything else they read is their child's. */
+const PARENT_OWN_PATHS = ['/auth', '/parents', '/users/me'];
+
+/** Parents view a linked child's data by naming the child (read-only, checked by the API). */
+function childHeader(path: string, method = 'GET'): Record<string, string> {
+  const childId = activeChildId();
+  if (!childId || method !== 'GET' || PARENT_OWN_PATHS.some((p) => path.startsWith(p))) return {};
+  return { 'X-Child-Id': childId };
+}
+
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown;
   auth?: boolean;
@@ -58,6 +69,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       Accept: 'application/json',
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token ? childHeader(path, rest.method) : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,

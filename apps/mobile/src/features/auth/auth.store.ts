@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { useChildStore } from '@/features/parents/childStore';
 import { tokenStorage } from '@/services/storage/tokenStorage';
 import type { AuthResponse, User } from '@/types/models';
 
@@ -43,10 +44,15 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signOut: async () => {
     await tokenStorage.clear();
+    useChildStore.getState().setChildId(null);
     set({ user: null, status: 'unauthenticated' });
   },
 }));
 
 /** Convenience: role of the logged-in user (mentor UI is also used by admins). */
 export const useRole = () =>
-  useAuthStore((s) => (s.user?.role === 'STUDENT' ? 'STUDENT' : s.user ? 'MENTOR' : null));
+  useAuthStore((s) => {
+    const role = s.user?.role;
+    if (!role) return null;
+    return role === 'ADMIN' ? 'MENTOR' : role;
+  });

@@ -1,4 +1,5 @@
 import type { TokenPayload } from '../../lib/jwt.ts';
+import { isStaff } from '../../lib/roles.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { projectVisibilityFilter } from '../projects/projects.service.ts';
 import { ApiError } from '../../utils/ApiError.ts';
@@ -22,7 +23,7 @@ export const usersService = {
    */
   async getProfile(viewer: TokenPayload, id: string) {
     const projectWhere = projectVisibilityFilter(viewer, id);
-    const canSeePrivate = viewer.sub === id || viewer.role !== 'STUDENT';
+    const canSeePrivate = viewer.sub === id || isStaff(viewer.role);
     const user = await prisma.user.findUnique({
       where: { id },
       select: {
