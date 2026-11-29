@@ -147,6 +147,25 @@ export interface Fee {
   dueDate: string;
   status: FeeStatus;
   paidAt: string | null;
+  reference?: string | null;
+  /** The period this fee pays for (YYYY-MM-DD dates). */
+  periodStart?: string | null;
+  periodEnd?: string | null;
+}
+
+/** Mentors' fees overview: one row per student. */
+export interface StudentFeeStatus {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  batch: { id: string; name: string } | null;
+  /** In paise. */
+  due: number;
+  overdue: boolean;
+  /** End of the latest paid period. */
+  paidUntil: string | null;
+  lastPaidAt: string | null;
+  feeCount: number;
 }
 
 export interface FeesReport {
@@ -197,6 +216,8 @@ export interface Lesson {
   topics: string[];
   /** Class type: a catalogue id (features/lessons/subjects.ts) or the mentor's own words. */
   subject?: string | null;
+  /** Every class type picked (newer lessons). */
+  subjects?: string[];
   mentor: UserSummary;
   batch: Batch | null;
   _count: { videos: number };

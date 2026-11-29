@@ -7,28 +7,32 @@ import { useAppTheme } from '@/theme';
 import { SUBJECTS, SUBJECT_GROUPS, subjectById } from './subjects';
 
 interface SubjectPickerProps {
-  /** A catalogue id, the mentor's own words, or undefined when not chosen yet. */
-  value?: string;
-  onChange: (value: string | undefined) => void;
+  /** Catalogue ids and at most one typed-in class type. */
+  value: string[];
+  onChange: (value: string[]) => void;
 }
 
-/** "What class was this?": Mittyverse programs, levels and add-ons, or type your own. */
+/**
+ * "What class was this?": pick any number of Mittyverse programs, levels, add-ons and
+ * events (e.g. Robotics + Explorer Program + Workshop), and/or type your own.
+ */
 export function SubjectPicker({ value, onChange }: SubjectPickerProps) {
   const { spacing } = useAppTheme();
-  const isCustomValue = !!value && !subjectById(value);
-  const [custom, setCustom] = useState(isCustomValue);
+  const picked = value.filter((v) => subjectById(v));
+  const typed = value.find((v) => !subjectById(v)) ?? '';
+  const [custom, setCustom] = useState(!!typed);
 
-  const pick = (id: string) => {
-    setCustom(false);
-    onChange(value === id ? undefined : id);
-  };
+  const emit = (ids: string[], text: string) => onChange([...ids, ...(text.trim() ? [text] : [])]);
+
+  const toggle = (id: string) =>
+    emit(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id], typed);
 
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ gap: 2 }}>
         <AppText variant="label">Class type</AppText>
         <AppText variant="caption" muted>
-          Pick what this class was. The class photo follows it.
+          Pick everything that fits, e.g. a program and a level. The class photo follows it.
         </AppText>
       </View>
 
@@ -42,8 +46,8 @@ export function SubjectPicker({ value, onChange }: SubjectPickerProps) {
               <ChoiceChip
                 key={s.id}
                 label={s.label}
-                selected={!custom && value === s.id}
-                onPress={() => pick(s.id)}
+                selected={picked.includes(s.id)}
+                onPress={() => toggle(s.id)}
               />
             ))}
           </View>
@@ -56,8 +60,8 @@ export function SubjectPicker({ value, onChange }: SubjectPickerProps) {
           icon="create-outline"
           selected={custom}
           onPress={() => {
-            setCustom(true);
-            onChange(isCustomValue ? value : undefined);
+            if (custom) emit(picked, '');
+            setCustom((c) => !c);
           }}
         />
       </View>
@@ -67,10 +71,15 @@ export function SubjectPicker({ value, onChange }: SubjectPickerProps) {
           placeholder="e.g. Space Science, Solar Car"
           maxLength={60}
           autoFocus
-          value={isCustomValue ? value : ''}
-          onChangeText={(t) => onChange(t.trim() ? t : undefined)}
-          hint="The photo is picked from the words you type, the title and the topics."
+          value={typed}
+          onChangeText={(t) => emit(picked, t)}
+          hint="The photo is picked from what you choose and type, the title and the topics."
         />
+      ) : null}
+      {picked.length ? (
+        <AppText variant="caption" muted>
+          {picked.length} selected
+        </AppText>
       ) : null}
     </View>
   );

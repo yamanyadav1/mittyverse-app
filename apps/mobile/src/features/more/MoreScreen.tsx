@@ -144,8 +144,14 @@ export function MoreScreen() {
           {
             icon: 'layers-outline',
             label: 'Batches',
-            hint: 'Create batches and see student counts',
+            hint: 'Create batches and add students',
             href: '/batches',
+          },
+          {
+            icon: 'wallet-outline',
+            label: 'Fees',
+            hint: 'Who has paid, for which period, and dues',
+            href: '/fees/overview',
           },
           {
             icon: 'time-outline',

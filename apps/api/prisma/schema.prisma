@@ -132,6 +132,9 @@ model Fee {
   status    FeeStatus @default(PENDING)
   paidAt    DateTime?
   reference String?
+  /// The period this fee pays for ("1 Oct - 31 Dec 2026").
+  periodStart DateTime? @db.Date
+  periodEnd   DateTime? @db.Date
   studentId String
   student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now())
@@ -206,7 +209,10 @@ model Lesson {
   content   String? // full details shown on the lesson page
   topics    String[]     @default([])
   /// Class type: a catalogue id from the app (e.g. "robotics") or the mentor's own words.
+  /// Kept for older app versions; `subjects` holds every type picked.
   subject   String?
+  /// Every class type picked (catalogue ids and/or the mentor's own words).
+  subjects  String[]     @default([])
   /// Optional class timing, used for "Live Now" / "Starts at" on the student home.
   startsAt  DateTime?
   endsAt    DateTime?

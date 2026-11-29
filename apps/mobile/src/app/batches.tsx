@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -17,7 +17,7 @@ import {
 import { useBatches, useCreateBatch } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
 
-/** Mentors create batches here; students are added to a batch from their profile. */
+/** Mentors create batches here; open a batch to see and add its students. */
 export default function BatchesScreen() {
   const { colors, spacing, radius } = useAppTheme();
   const batches = useBatches();
@@ -57,11 +57,7 @@ export default function BatchesScreen() {
         />
       </View>
 
-      <SectionHeader
-        title="All Batches"
-        actionLabel="Add students"
-        onAction={() => router.push('/mentor/students')}
-      />
+      <SectionHeader title="All Batches" />
       {batches.isPending ? (
         <LoadingView />
       ) : batches.isError ? (
@@ -74,8 +70,11 @@ export default function BatchesScreen() {
           ]}
         >
           {batches.data.map((b, i) => (
-            <View
+            <Pressable
               key={b.id}
+              onPress={() => router.push({ pathname: '/batch/[id]', params: { id: b.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${b.name}`}
               style={[
                 styles.row,
                 { gap: spacing.md },
@@ -94,18 +93,19 @@ export default function BatchesScreen() {
               <AppText variant="caption" muted>
                 {b._count?.students ?? 0} students
               </AppText>
-            </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
           ))}
         </View>
       ) : (
         <EmptyState
           icon="layers-outline"
           title="No batches yet"
-          message="Create your first batch, then add students to it from their profile."
+          message="Create your first batch, then open it to add students."
         />
       )}
       <AppText variant="caption" muted>
-        To move a student into a batch, open Students, tap the student and choose a batch.
+        Tap a batch to see its students and add new ones.
       </AppText>
     </Screen>
   );

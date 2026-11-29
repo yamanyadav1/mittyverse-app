@@ -1,7 +1,7 @@
 import { videoThumbnail } from '@/features/videos/videos.api';
 import type { Lesson } from '@/types/models';
 
-import { matchSubject, subjectById } from './subjects';
+import { lessonSubjects, matchSubject, pickedSubject } from './subjects';
 
 /** For classes on a subject we have no photo for: a varied maker photo, fixed per class. */
 const GENERIC = [
@@ -11,16 +11,18 @@ const GENERIC = [
 ];
 
 type CoverLesson = Pick<Lesson, 'id' | 'videos'> &
-  Partial<Pick<Lesson, 'title' | 'topics' | 'summary' | 'subject'>>;
+  Partial<Pick<Lesson, 'title' | 'topics' | 'summary' | 'subject' | 'subjects'>>;
 
 /**
  * The subject photo for a class: the class type the mentor picked, else the first subject
  * found in their typed class type, title, topics, then summary. Null when nothing matches.
  */
 export function subjectImage(lesson: CoverLesson) {
-  const picked = subjectById(lesson.subject);
+  const subjects = lessonSubjects(lesson);
+  const picked = pickedSubject(subjects);
   if (picked) return picked.image;
-  const texts = [lesson.subject, lesson.title, (lesson.topics ?? []).join(' '), lesson.summary];
+  // Typed-in class types first, then the title, topics and summary.
+  const texts = [...subjects, lesson.title, (lesson.topics ?? []).join(' '), lesson.summary];
   for (const text of texts) {
     const hit = matchSubject(text);
     if (hit) return hit.image;

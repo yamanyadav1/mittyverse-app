@@ -12,23 +12,21 @@ import {
   TextField,
 } from '@/components/ui';
 import { SubjectPicker } from '@/features/lessons/SubjectPicker';
+import { TimeField, to24Hour, type ClockTime } from '@/features/lessons/TimeField';
 import { lessonCover } from '@/features/lessons/lessonCover';
-import { subjectLabel } from '@/features/lessons/subjects';
+import { subjectsLabel } from '@/features/lessons/subjects';
 import { useCreateLesson } from '@/features/lessons/lessons.api';
 import { useAppTheme } from '@/theme';
 import { shiftDate, toIsoDate } from '@/utils/format';
-import { maskTime } from '@/utils/maskInput';
 
 type Day = 'today' | 'yesterday';
 
-/** Local date + "HH:MM" -> Date, or undefined when empty/invalid. */
-function toDateTime(date: string, time: string) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
-  if (!m) return undefined;
-  const [h, min] = [Number(m[1]), Number(m[2])];
-  if (h > 23 || min > 59) return undefined;
+/** Local date + 12-hour time -> Date; undefined when empty, null when invalid. */
+function toDateTime(date: string, time: ClockTime) {
+  const t = to24Hour(time);
+  if (!t) return t;
   const [y, mo, d] = date.split('-').map(Number);
-  return new Date(y!, mo! - 1, d, h, min);
+  return new Date(y!, mo! - 1, d, t.hours, t.minutes);
 }
 
 /** Mentor posts "today's work". Date defaults to today, so it's usually just 2 fields. */
@@ -40,26 +38,29 @@ export default function NewLessonScreen() {
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [topics, setTopics] = useState('');
-  const [subject, setSubject] = useState<string>();
+  const [subjects, setSubjects] = useState<string[]>([]);
   const [tasks, setTasks] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
+  const [startTime, setStartTime] = useState<ClockTime>({ text: '', period: 'PM' });
+  const [endTime, setEndTime] = useState<ClockTime>({ text: '', period: 'PM' });
 
   const today = toIsoDate(new Date());
   const lessonDate = day === 'today' ? today : shiftDate(today, -1);
   const startsAt = toDateTime(lessonDate, startTime);
   const endsAt = toDateTime(lessonDate, endTime);
-  const timeError =
-    (startTime && !startsAt) || (endTime && !endsAt)
-      ? 'Use 24-hour time, e.g. 16:30'
+  const badTime = 'Enter a time like 4:30 and pick AM or PM';
+  const startError = startsAt === null ? badTime : undefined;
+  const endError =
+    endsAt === null
+      ? badTime
       : startsAt && endsAt && endsAt <= startsAt
         ? 'End time must be after start time'
         : undefined;
+  const timeError = startError ?? endError;
   const topicList = topics
     .split(',')
     .map((t) => t.trim())
     .filter(Boolean);
-  const cover = lessonCover({ id: 'new', title, topics: topicList, summary, subject });
+  const cover = lessonCover({ id: 'new', title, topics: topicList, summary, subjects });
   const canSave = title.trim().length >= 2 && summary.trim().length >= 2 && !timeError;
 
   const save = (thenAddVideo: boolean) =>
@@ -72,7 +73,7 @@ export default function NewLessonScreen() {
         summary: summary.trim(),
         content: content.trim() || undefined,
         topics: topicList,
-        subject: subject?.trim() || undefined,
+        subjects: subjects.map((s) => s.trim()).filter(Boolean),
         tasks: tasks
           .split('\n')
           .map((t) => t.trim())
@@ -100,30 +101,9 @@ export default function NewLessonScreen() {
           value={day}
           onChange={setDay}
         />
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label="Starts at"
-              icon="time-outline"
-              placeholder="16:00"
-              keyboardType="numbers-and-punctuation"
-              value={startTime}
-              onChangeText={(t) => setStartTime((prev) => maskTime(t, prev))}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label="Ends at"
-              icon="time-outline"
-              placeholder="19:00"
-              keyboardType="numbers-and-punctuation"
-              value={endTime}
-              onChangeText={(t) => setEndTime((prev) => maskTime(t, prev))}
-              error={timeError}
-            />
-          </View>
-        </View>
-        <SubjectPicker value={subject} onChange={setSubject} />
+        <TimeField label="Starts at" value={startTime} onChange={setStartTime} error={startError} />
+        <TimeField label="Ends at" value={endTime} onChange={setEndTime} error={endError} />
+        <SubjectPicker value={subjects} onChange={setSubjects} />
         <TextField
           label="Title"
           placeholder="e.g. Building a line follower robot"
@@ -174,7 +154,7 @@ export default function NewLessonScreen() {
               {title.trim() || 'Your class'}
             </AppText>
             <AppText variant="caption" muted>
-              {subjectLabel(subject) ?? 'Class photo'} · shown to students
+              {subjectsLabel(subjects) ?? 'Class photo'} · shown to students
             </AppText>
           </View>
         </View>

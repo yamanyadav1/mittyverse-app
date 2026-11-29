@@ -208,3 +208,19 @@ export function matchSubject(text?: string | null) {
 /** Display name for a lesson's subject: the catalogue label, or the mentor's own words. */
 export const subjectLabel = (subject?: string | null) =>
   subjectById(subject)?.label ?? (subject?.trim() || null);
+
+/** "Robotics · Explorer Program": every class type picked, or null when none. */
+export const subjectsLabel = (subjects?: string[] | null) => {
+  const labels = (subjects ?? []).map(subjectLabel).filter(Boolean);
+  return labels.length ? labels.join(' · ') : null;
+};
+
+/** A lesson's class types, also for lessons saved by older app versions (one `subject`). */
+export const lessonSubjects = (l: { subjects?: string[] | null; subject?: string | null }) =>
+  l.subjects?.length ? l.subjects : l.subject ? [l.subject] : [];
+
+/** The photo to use for several picked types: a program first, then any other picked type. */
+export function pickedSubject(subjects: string[]) {
+  const picked = subjects.map(subjectById).filter((s): s is Subject => !!s);
+  return picked.find((s) => s.group === 'Programs') ?? picked[0] ?? null;
+}

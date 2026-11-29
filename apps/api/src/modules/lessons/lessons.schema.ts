@@ -10,6 +10,8 @@ const lessonFields = z.object({
   topics: z.array(z.string().trim().min(1).max(40)).max(15).default([]),
   /** Class type: an app catalogue id ("robotics") or the mentor's own words. */
   subject: z.string().trim().min(1).max(60).optional(),
+  /** Every class type picked: catalogue ids and/or the mentor's own words. */
+  subjects: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   /** Checklist items students tick off ("Watch the recording", "Finish the wiring"). */
   tasks: z.array(z.string().trim().min(2).max(120)).max(12).default([]),
   batchId: z.string().optional(),

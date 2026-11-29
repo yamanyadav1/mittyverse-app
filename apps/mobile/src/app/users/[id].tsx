@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { ChoiceChip, ErrorView, LoadingView, Screen, SectionHeader } from '@/components/ui';
@@ -40,8 +40,19 @@ function MentorExtras({ studentId, batchId }: { studentId: string; batchId?: str
       ) : (
         <LoadingView />
       )}
-      <SectionHeader title="Fees" />
-      {fees.data ? <FeeList items={fees.data.items} /> : <LoadingView />}
+      <SectionHeader
+        title="Fees"
+        actionLabel="Manage"
+        onAction={() => router.push({ pathname: '/fees/[studentId]', params: { studentId } })}
+      />
+      {fees.data ? (
+        <FeeList
+          items={fees.data.items}
+          onPressItem={() => router.push({ pathname: '/fees/[studentId]', params: { studentId } })}
+        />
+      ) : (
+        <LoadingView />
+      )}
     </View>
   );
 }

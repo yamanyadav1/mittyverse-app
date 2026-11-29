@@ -87,3 +87,27 @@ export function useSetStudentBatch(studentId: string) {
     },
   });
 }
+
+/** Students in one batch (the batch page). */
+export function useBatchStudents(batchId?: string) {
+  return useQuery({
+    queryKey: ['students', 'batch', batchId],
+    queryFn: () =>
+      api.get<StudentListItem[]>(`/users/students?batchId=${encodeURIComponent(batchId!)}`),
+    enabled: !!batchId,
+  });
+}
+
+/** Put a student into a batch, or take them out (null), from any list. */
+export function useMoveStudent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ studentId, batchId }: { studentId: string; batchId: string | null }) =>
+      api.patch<User>(`/users/${studentId}/batch`, { batchId }),
+    onSuccess: (_data, { studentId }) => {
+      void qc.invalidateQueries({ queryKey: ['students'] });
+      void qc.invalidateQueries({ queryKey: ['batches'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.profile(studentId) });
+    },
+  });
+}

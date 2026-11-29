@@ -9,6 +9,12 @@ import type { CreateLessonInput, ListLessonsQuery, UpdateLessonInput } from './l
 
 const toDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
+/** New apps send `subjects`; older ones a single `subject`. Store both in step. */
+function subjectFields(subject?: string, subjects?: string[]) {
+  const list = subjects ?? (subject ? [subject] : []);
+  return { subjects: list, subject: list[0] ?? null };
+}
+
 /** Students only see lessons for their batch (plus lessons not tied to a batch). */
 async function visibilityFilter(viewer: TokenPayload, batchId?: string) {
   if (isStaff(viewer.role)) return batchId ? { batchId } : {};
@@ -93,10 +99,14 @@ export const lessonsService = {
     return withAttendance;
   },
 
-  create(mentorId: string, { date, tasks, startsAt, endsAt, ...data }: CreateLessonInput) {
+  create(
+    mentorId: string,
+    { date, tasks, startsAt, endsAt, subject, subjects, ...data }: CreateLessonInput,
+  ) {
     return prisma.lesson.create({
       data: {
         ...data,
+        ...subjectFields(subject, subjects),
         date: toDate(date),
         startsAt: startsAt ? new Date(startsAt) : undefined,
         endsAt: endsAt ? new Date(endsAt) : undefined,
@@ -109,13 +119,16 @@ export const lessonsService = {
   async update(
     mentorId: string,
     id: string,
-    { date, tasks, startsAt, endsAt, ...data }: UpdateLessonInput,
+    { date, tasks, startsAt, endsAt, subject, subjects, ...data }: UpdateLessonInput,
   ) {
     return prisma.$transaction(async (tx) => {
       const { count } = await tx.lesson.updateMany({
         where: { id, mentorId },
         data: {
           ...data,
+          ...(subject !== undefined || subjects !== undefined
+            ? subjectFields(subject, subjects)
+            : {}),
           ...(date ? { date: toDate(date) } : {}),
           ...(startsAt !== undefined ? { startsAt: new Date(startsAt) } : {}),
           ...(endsAt !== undefined ? { endsAt: new Date(endsAt) } : {}),
