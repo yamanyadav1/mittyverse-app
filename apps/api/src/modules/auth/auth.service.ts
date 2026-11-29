@@ -1,6 +1,7 @@
 import { env } from '../../config/env.ts';
 import { signAccessToken } from '../../lib/jwt.ts';
 import { ADULT_AGE, ageOn } from '../../lib/age.ts';
+import { assertEmailFree } from '../../lib/emails.ts';
 import { hashPassword, verifyPassword } from '../../lib/password.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
@@ -16,8 +17,7 @@ export const authService = {
     if (input.role === 'MENTOR' && inviteCode !== env.MENTOR_INVITE_CODE) {
       throw ApiError.forbidden('Invalid mentor invite code');
     }
-    const exists = await prisma.user.findUnique({ where: { email: input.email } });
-    if (exists) throw ApiError.conflict('An account with this email already exists');
+    await assertEmailFree(input.email, input.role);
     // Students under 18 don't sign up themselves: a parent creates their profile.
     if (input.role === 'STUDENT') {
       const dob = onboarding?.dateOfBirth;
@@ -56,13 +56,16 @@ export const authService = {
   },
 
   async login({ email, password, role }: LoginInput) {
-    const record = await prisma.user.findUnique({ where: { email } });
+    // One email can belong to a parent and a student: the tab picked decides which.
+    // Admins may log in from any tab.
+    const accounts = await prisma.user.findMany({ where: { email } });
+    const record =
+      accounts.find((a) => a.role === role) ?? accounts.find((a) => a.role === 'ADMIN');
+    if (!record && accounts.length) {
+      throw ApiError.forbidden(`This account is not a ${role.toLowerCase()} account`);
+    }
     if (!record || !(await verifyPassword(password, record.passwordHash))) {
       throw ApiError.unauthorized('Invalid email or password');
-    }
-    // Admins may log in from either tab.
-    if (record.role !== role && record.role !== 'ADMIN') {
-      throw ApiError.forbidden(`This account is not a ${role.toLowerCase()} account`);
     }
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: record.id },

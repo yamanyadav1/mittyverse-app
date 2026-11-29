@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, ChoiceChip, TextField } from '@/components/ui';
-import { ADULT_AGE } from '@/features/auth';
+import { AppText, Button, ChoiceChip, SegmentedControl, TextField } from '@/components/ui';
+import { ADULT_AGE, useAuthStore } from '@/features/auth';
 import { GRADES, ageFrom } from '@/features/onboarding/onboarding.data';
 import { useAppTheme } from '@/theme';
 import { dmyToIso, maskDate } from '@/utils/maskInput';
@@ -27,6 +27,9 @@ export function CreateChildForm({
   const [dob, setDob] = useState('');
   const [grade, setGrade] = useState<string>();
   const [school, setSchool] = useState('');
+  const myEmail = useAuthStore((s) => s.user?.email) ?? '';
+  // The child can log in with the parent's own email (on the Student tab) or their own.
+  const [emailMode, setEmailMode] = useState<'mine' | 'other'>('mine');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -40,11 +43,11 @@ export function CreateChildForm({
     if (!isoDob || age === undefined) next.dob = 'Enter their date of birth as DD/MM/YYYY';
     else if (age >= ADULT_AGE)
       next.dob = `${ADULT_AGE} or older? They sign up as a Student and share their code with you.`;
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = 'Enter an email for their login';
+    const login = (emailMode === 'mine' ? myEmail : email).trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(login)) next.email = 'Enter an email for their login';
     if (password.length < 8) next.password = 'At least 8 characters';
     setErrors(next);
     if (Object.keys(next).length) return;
-    const login = email.trim().toLowerCase();
     create.mutate(
       {
         name: name.trim(),
@@ -106,17 +109,38 @@ export function CreateChildForm({
           Set up your child’s login. They use it on the Student tab of the app.
         </AppText>
       </View>
-      <TextField
-        label="Login email for your child"
-        icon="mail-outline"
-        autoCapitalize="none"
-        autoComplete="off"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={setEmail}
-        error={errors.email}
-        hint="Their own email, or one you manage for them"
-      />
+      <View style={{ gap: spacing.sm }}>
+        <AppText variant="label">Login email for your child</AppText>
+        <SegmentedControl
+          options={[
+            { value: 'mine', label: 'Use my email' },
+            { value: 'other', label: 'Different email' },
+          ]}
+          value={emailMode}
+          onChange={setEmailMode}
+        />
+      </View>
+      {emailMode === 'mine' ? (
+        <TextField
+          icon="mail-outline"
+          value={myEmail}
+          editable={false}
+          error={errors.email}
+          hint="Your child logs in on the Student tab with this email and their own password. You keep using the Parent tab."
+        />
+      ) : (
+        <TextField
+          icon="mail-outline"
+          placeholder="child@example.com"
+          autoCapitalize="none"
+          autoComplete="off"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+          error={errors.email}
+          hint="Their own email, or another one you manage for them"
+        />
+      )}
       <TextField
         label="Password for your child"
         icon="lock-closed-outline"
@@ -125,7 +149,11 @@ export function CreateChildForm({
         value={password}
         onChangeText={setPassword}
         error={errors.password}
-        hint="At least 8 characters"
+        hint={
+          emailMode === 'mine'
+            ? 'At least 8 characters. Keep it different from your own password.'
+            : 'At least 8 characters'
+        }
       />
 
       {create.error ? <AppText color={colors.danger}>{create.error.message}</AppText> : null}

@@ -24,7 +24,7 @@ const prisma = new PrismaClient({
 
 const passwordHash = await bcrypt.hash(password, 12);
 const admin = await prisma.user.upsert({
-  where: { email },
+  where: { email_role: { email, role: 'ADMIN' } },
   create: { email, name: 'Mittyverse Admin', role: 'ADMIN', passwordHash },
   update: { role: 'ADMIN', passwordHash },
   select: { id: true, email: true, role: true },

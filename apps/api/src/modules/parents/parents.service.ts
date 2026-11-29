@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 
 import { ADULT_AGE, ageOn } from '../../lib/age.ts';
+import { assertEmailFree } from '../../lib/emails.ts';
 import { hashPassword } from '../../lib/password.ts';
 import { prisma } from '../../lib/prisma.ts';
 import type { CreateChildInput } from '../auth/auth.schema.ts';
@@ -114,9 +115,8 @@ export const parentsService = {
         'Your child is 18 or older. They sign up as a Student themselves and share their parent code with you.',
       );
     }
-    if (await prisma.user.findUnique({ where: { email: input.email } })) {
-      throw ApiError.conflict('An account with this email already exists');
-    }
+    // The parent may use their own email: the child logs in on the Student tab.
+    await assertEmailFree(input.email, 'STUDENT');
     // New students join the most recent batch until a mentor moves them.
     const batch = await prisma.batch.findFirst({ orderBy: { createdAt: 'desc' } });
     const child = await prisma.user.create({

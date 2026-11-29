@@ -21,7 +21,7 @@ export default function AddChildScreen() {
             router.back();
             Alert.alert(
               'Profile created',
-              `${child.name} can now log in on the Student tab with ${child.email} and the password you set.`,
+              `${child.name} can now log in on the Student tab with ${child.email} and the password you set for them.`,
             );
           }}
           onLinked={(name) => {

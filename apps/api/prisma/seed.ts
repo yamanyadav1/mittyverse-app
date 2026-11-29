@@ -18,7 +18,7 @@ async function main() {
   });
 
   const mentor = await prisma.user.upsert({
-    where: { email: 'mentor@mittyverse.com' },
+    where: { email_role: { email: 'mentor@mittyverse.com', role: 'MENTOR' } },
     update: {},
     create: {
       name: 'Riya Mentor',
@@ -33,7 +33,7 @@ async function main() {
   for (const [i, name] of names.entries()) {
     const email = `student${i + 1}@mittyverse.com`;
     const student = await prisma.user.upsert({
-      where: { email },
+      where: { email_role: { email, role: 'STUDENT' } },
       update: {},
       create: {
         name,

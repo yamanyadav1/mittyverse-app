@@ -52,7 +52,8 @@ model Batch {
 model User {
   id           String   @id @default(cuid())
   name         String
-  email        String   @unique
+  /// Unique per role: a parent may use their own email for a child they created.
+  email        String
   passwordHash String
   role         Role     @default(STUDENT)
   avatarUrl    String?
@@ -103,6 +104,8 @@ model User {
   children         ParentLink[]     @relation("ParentOf")
   parents          ParentLink[]     @relation("ChildOf")
 
+  @@unique([email, role])
+  @@index([email])
   @@index([role])
   @@index([batchId])
 }
