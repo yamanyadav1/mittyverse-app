@@ -1,54 +1,9 @@
 import { videoThumbnail } from '@/features/videos/videos.api';
 import type { Lesson } from '@/types/models';
 
-/**
- * Class photos from mittyverse.com, one per subject. A class gets the photo whose keywords
- * appear in its title, topics or summary, so new classes pick the right photo automatically.
- * Order matters: more specific subjects come first ("drone" before "robot").
- * To add a subject: put a photo in assets/topics and add a line here.
- */
-const SUBJECTS: { image: number; keywords: RegExp }[] = [
-  {
-    image: require('../../../assets/topics/dron.jpg'),
-    keywords: /\b(drones?|quadcopters?|uav|flight|propellers?|fly(ing)?)\b/,
-  },
-  {
-    image: require('../../../assets/topics/3d-printing.jpg'),
-    keywords: /\b(3d|tinkercad|fusion ?360|cad|printing|printer|slicer|modell?ing)\b/,
-  },
-  {
-    image: require('../../../assets/topics/iot.jpg'),
-    keywords:
-      /\b(iot|internet of things|esp32|esp8266|nodemcu|wi-?fi|blynk|smart home|home automation|cloud|bluetooth)\b/,
-  },
-  {
-    image: require('../../../assets/brand/ai-ml.jpg'),
-    keywords:
-      /\b(ai|a\.i\.|artificial intelligence|machine learning|ml|deep learning|neural|chatgpt|gen ?ai|computer vision|teachable machine|models?|training data)\b/,
-  },
-  {
-    image: require('../../../assets/topics/coding.jpg'),
-    keywords:
-      /\b(python|coding|code|programming|scratch|javascript|java|c\+\+|html|css|web|apps?|algorithms?|game dev(elopment)?)\b/,
-  },
-  {
-    image: require('../../../assets/topics/design-thinking.jpg'),
-    keywords:
-      /\b(design thinking|ideas?|ideation|innovation|brainstorm(ing)?|entrepreneur(ship)?|problem solving|startup|pitch)\b/,
-  },
-  {
-    image: require('../../../assets/brand/robotics-pro.jpg'),
-    keywords:
-      /\b(robots?|robotics|line follow(er|ing)|servos?|motors?|rovers?|chassis|pid|obstacle|wheels?)\b/,
-  },
-  {
-    image: require('../../../assets/topics/creator1.jpg'),
-    keywords:
-      /\b(arduino|electronics?|circuits?|sensors?|ultrasonic|hc-sr04|leds?|breadboard|soldering|resistors?|microcontrollers?)\b/,
-  },
-];
+import { matchSubject, subjectById } from './subjects';
 
-/** For classes on a subject not listed above: a varied maker photo, fixed per class. */
+/** For classes on a subject we have no photo for: a varied maker photo, fixed per class. */
 const GENERIC = [
   require('../../../assets/topics/explorer.jpg'),
   require('../../../assets/brand/innovator.jpg'),
@@ -56,14 +11,18 @@ const GENERIC = [
 ];
 
 type CoverLesson = Pick<Lesson, 'id' | 'videos'> &
-  Partial<Pick<Lesson, 'title' | 'topics' | 'summary'>>;
+  Partial<Pick<Lesson, 'title' | 'topics' | 'summary' | 'subject'>>;
 
-/** The subject photo for a class, or null when nothing in its text matches. */
+/**
+ * The subject photo for a class: the class type the mentor picked, else the first subject
+ * found in their typed class type, title, topics, then summary. Null when nothing matches.
+ */
 export function subjectImage(lesson: CoverLesson) {
-  // The title decides first, then the topics, then the summary.
-  const texts = [lesson.title, (lesson.topics ?? []).join(' '), lesson.summary];
-  for (const text of texts.map((t) => (t ?? '').toLowerCase())) {
-    const hit = SUBJECTS.find((s) => s.keywords.test(text));
+  const picked = subjectById(lesson.subject);
+  if (picked) return picked.image;
+  const texts = [lesson.subject, lesson.title, (lesson.topics ?? []).join(' '), lesson.summary];
+  for (const text of texts) {
+    const hit = matchSubject(text);
     if (hit) return hit.image;
   }
   return null;

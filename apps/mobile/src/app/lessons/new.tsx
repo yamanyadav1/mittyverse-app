@@ -1,8 +1,19 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, ScreenHeader, SegmentedControl, TextField } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Screen,
+  ScreenHeader,
+  SegmentedControl,
+  TextField,
+} from '@/components/ui';
+import { SubjectPicker } from '@/features/lessons/SubjectPicker';
+import { lessonCover } from '@/features/lessons/lessonCover';
+import { subjectLabel } from '@/features/lessons/subjects';
 import { useCreateLesson } from '@/features/lessons/lessons.api';
 import { useAppTheme } from '@/theme';
 import { shiftDate, toIsoDate } from '@/utils/format';
@@ -22,13 +33,14 @@ function toDateTime(date: string, time: string) {
 
 /** Mentor posts "today's work". Date defaults to today, so it's usually just 2 fields. */
 export default function NewLessonScreen() {
-  const { spacing } = useAppTheme();
+  const { spacing, radius, colors } = useAppTheme();
   const create = useCreateLesson();
   const [day, setDay] = useState<Day>('today');
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [topics, setTopics] = useState('');
+  const [subject, setSubject] = useState<string>();
   const [tasks, setTasks] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -43,6 +55,11 @@ export default function NewLessonScreen() {
       : startsAt && endsAt && endsAt <= startsAt
         ? 'End time must be after start time'
         : undefined;
+  const topicList = topics
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const cover = lessonCover({ id: 'new', title, topics: topicList, summary, subject });
   const canSave = title.trim().length >= 2 && summary.trim().length >= 2 && !timeError;
 
   const save = (thenAddVideo: boolean) =>
@@ -54,10 +71,8 @@ export default function NewLessonScreen() {
         title: title.trim(),
         summary: summary.trim(),
         content: content.trim() || undefined,
-        topics: topics
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean),
+        topics: topicList,
+        subject: subject?.trim() || undefined,
         tasks: tasks
           .split('\n')
           .map((t) => t.trim())
@@ -108,6 +123,7 @@ export default function NewLessonScreen() {
             />
           </View>
         </View>
+        <SubjectPicker value={subject} onChange={setSubject} />
         <TextField
           label="Title"
           placeholder="e.g. Building a line follower robot"
@@ -137,11 +153,31 @@ export default function NewLessonScreen() {
         <TextField
           label="Tasks for students (optional)"
           placeholder={'Watch the class recording\nFinish the wiring\nUpload a photo of your build'}
-          hint="One task per line. Students tick them off on their Home screen."
+          hint="One task per line. Shown to students on their Home screen."
           multiline
           value={tasks}
           onChangeText={setTasks}
         />
+        <View
+          style={[
+            styles.preview,
+            { borderRadius: radius.lg, borderColor: colors.border, gap: spacing.md },
+          ]}
+        >
+          <Image
+            source={cover}
+            style={[styles.previewImg, { borderRadius: radius.md }]}
+            contentFit="cover"
+          />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="label" numberOfLines={2}>
+              {title.trim() || 'Your class'}
+            </AppText>
+            <AppText variant="caption" muted>
+              {subjectLabel(subject) ?? 'Class photo'} · shown to students
+            </AppText>
+          </View>
+        </View>
         <View style={{ gap: spacing.sm }}>
           <Button
             title="Save & add video"
@@ -162,3 +198,8 @@ export default function NewLessonScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  preview: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: 10 },
+  previewImg: { width: 96, height: 72 },
+});

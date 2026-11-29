@@ -205,6 +205,8 @@ model Lesson {
   summary   String // one-liner shown on the card
   content   String? // full details shown on the lesson page
   topics    String[]     @default([])
+  /// Class type: a catalogue id from the app (e.g. "robotics") or the mentor's own words.
+  subject   String?
   /// Optional class timing, used for "Live Now" / "Starts at" on the student home.
   startsAt  DateTime?
   endsAt    DateTime?

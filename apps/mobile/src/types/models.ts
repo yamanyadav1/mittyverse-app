@@ -194,6 +194,8 @@ export interface Lesson {
   summary: string;
   content: string | null;
   topics: string[];
+  /** Class type: a catalogue id (features/lessons/subjects.ts) or the mentor's own words. */
+  subject?: string | null;
   mentor: UserSummary;
   batch: Batch | null;
   _count: { videos: number };

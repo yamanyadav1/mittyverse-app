@@ -10,6 +10,7 @@ export interface CreateLessonInput {
   summary: string;
   content?: string;
   topics: string[];
+  subject?: string;
   tasks: string[];
   startsAt?: string;
   endsAt?: string;

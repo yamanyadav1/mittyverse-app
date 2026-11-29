@@ -1,44 +1,44 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { useAppTheme } from '@/theme';
+const MARK = require('../../../assets/brand/mark.png');
+const MARK_WHITE = require('../../../assets/brand/mark-white.png');
+const WORDMARK = require('../../../assets/brand/wordmark.png');
+const WORDMARK_WHITE = require('../../../assets/brand/wordmark-white.png');
 
-import { AppText } from './AppText';
-
-const LOGO = require('../../../assets/brand/logo.png');
-const LOGO_WHITE = require('../../../assets/brand/logo-white.png');
-/** Logo files are 2.9 : 1 (mountain mark + "MITTY VERSE" wordmark). */
-const RATIO = 2.9;
+/** Mountain mark is 356 x 283; the one-line "MITTYVERSE" wordmark is 853 x 91. */
+const MARK_RATIO = 356 / 283;
+const WORDMARK_RATIO = 853 / 91;
+/** Mark width relative to the wordmark. */
+const MARK_SCALE = 0.42;
 
 interface LogoProps {
-  /** Width of the logo image in points. */
+  /** Width of the "MITTYVERSE" wordmark in points; the mark sits centred above it. */
   width?: number;
   /** White logo for dark / purple backgrounds. */
   light?: boolean;
-  /** Shows "MAKERSPACE" under the logo. */
-  tagline?: boolean;
 }
 
-/** Official Mittyverse logo from mittyverse.com. */
-export function Logo({ width = 180, light, tagline = true }: LogoProps) {
-  const { colors } = useAppTheme();
+/** Official Mittyverse logo: the mountain mark with "MITTYVERSE" underneath. */
+export function Logo({ width = 180, light }: LogoProps) {
+  const markWidth = width * MARK_SCALE;
   return (
-    <View style={{ alignItems: 'center', gap: 6 }}>
+    <View
+      style={{ alignItems: 'center', gap: width * 0.045 }}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="Mittyverse"
+    >
       <Image
-        source={light ? LOGO_WHITE : LOGO}
-        style={{ width, height: width / RATIO }}
+        source={light ? MARK_WHITE : MARK}
+        style={{ width: markWidth, height: markWidth / MARK_RATIO }}
         contentFit="contain"
-        accessibilityLabel="Mittyverse"
       />
-      {tagline ? (
-        <AppText
-          variant="overline"
-          color={light ? 'rgba(255,255,255,0.85)' : colors.text}
-          style={{ letterSpacing: 4, fontSize: Math.max(10, width / 16) }}
-        >
-          Makerspace
-        </AppText>
-      ) : null}
+      <Image
+        source={light ? WORDMARK_WHITE : WORDMARK}
+        style={{ width, height: width / WORDMARK_RATIO }}
+        contentFit="contain"
+      />
     </View>
   );
 }
