@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Logo } from '@/components/ui';
 import { useHasNewActivity } from '@/features/notifications/activity';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -64,11 +64,7 @@ export function ProfileTopBar({ menu = [] }: { menu?: MenuItem[] }) {
         <View
           style={[
             styles.menu,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderRadius: radius.md,
-            },
+            { ...surfaceCard, backgroundColor: colors.surface, borderRadius: radius.md },
           ]}
         >
           {menu.map((m) => (

@@ -1,13 +1,13 @@
 import { colors } from './colors';
-import { fonts, radius, spacing, typography } from './tokens';
+import { fonts, radius, shadow, spacing, typography } from './tokens';
 
 export * from './tokens';
 export { colors } from './colors';
 export type { ColorPalette } from './colors';
 
-const theme = { colors, spacing, radius, typography, fonts };
+const theme = { colors, spacing, radius, typography, fonts, shadow };
 
-/** Single light theme: the brand is purple on white. */
+/** Single light theme: purple brand on a light grey page with white cards. */
 export function useAppTheme() {
   return theme;
 }

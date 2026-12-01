@@ -3,8 +3,9 @@ import { router, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, Avatar, Screen } from '@/components/ui';
 import { useAuthStore, useSignOut } from '@/features/auth';
+import { AppBar } from '@/features/home/HomeParts';
 import { useChildren } from '@/features/parents/parents.api';
 import { useAppTheme } from '@/theme';
 
@@ -18,7 +19,7 @@ interface Item {
   badge?: string;
 }
 
-function Row({ item, last }: { item: Item; last: boolean }) {
+function Row({ item, last, muted }: { item: Item; last: boolean; muted?: boolean }) {
   const { colors, spacing, radius } = useAppTheme();
   return (
     <Pressable
@@ -27,15 +28,24 @@ function Row({ item, last }: { item: Item; last: boolean }) {
       accessibilityLabel={item.label}
       style={({ pressed }) => [
         styles.row,
-        { gap: spacing.md, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' },
-        !last && { borderBottomWidth: 1, borderBottomColor: colors.border },
+        {
+          gap: spacing.md,
+          borderRadius: radius.md,
+          backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
+        },
+        !last && { marginBottom: 2 },
       ]}
     >
-      <View style={[styles.icon, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}>
-        <Ionicons name={item.icon} size={20} color={colors.primary} />
+      <View
+        style={[
+          styles.icon,
+          { backgroundColor: muted ? colors.surfaceAlt : '#EBDCFF', borderRadius: radius.md },
+        ]}
+      >
+        <Ionicons name={item.icon} size={20} color={muted ? colors.text : colors.primary} />
       </View>
       <View style={{ flex: 1 }}>
-        <AppText variant="label" style={{ fontSize: 16 }}>
+        <AppText variant="label" style={{ fontSize: 15 }}>
           {item.label}
         </AppText>
         {item.hint ? (
@@ -56,21 +66,22 @@ function Row({ item, last }: { item: Item; last: boolean }) {
   );
 }
 
-function Group({ title, items }: { title: string; items: Item[] }) {
-  const { colors, spacing, radius } = useAppTheme();
+function Group({ title, items, muted }: { title: string; items: Item[]; muted?: boolean }) {
+  const { colors, spacing, radius, shadow } = useAppTheme();
   return (
     <View style={{ gap: spacing.sm }}>
-      <AppText variant="overline" muted>
+      <AppText variant="overline" muted style={{ paddingHorizontal: 4 }}>
         {title}
       </AppText>
       <View
         style={[
           styles.card,
-          { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+          { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xs },
+          shadow.card,
         ]}
       >
         {items.map((it, i) => (
-          <Row key={it.label} item={it} last={i === items.length - 1} />
+          <Row key={it.label} item={it} last={i === items.length - 1} muted={muted} />
         ))}
       </View>
     </View>
@@ -79,7 +90,7 @@ function Group({ title, items }: { title: string; items: Item[] }) {
 
 /** The "More" tab: everything that is not a main tab, plus Logout. */
 export function MoreScreen() {
-  const { colors, spacing, radius } = useAppTheme();
+  const { colors, spacing, radius, shadow } = useAppTheme();
   const user = useAuthStore((s) => s.user);
   const signOut = useSignOut();
   const isStudent = user?.role === 'STUDENT';
@@ -133,26 +144,16 @@ export function MoreScreen() {
       ]
     : isStudent
       ? [
-          tasksItem,
+          { ...tasksItem, icon: 'checkmark-circle-outline', hint: undefined },
           {
-            icon: 'shield-checkmark-outline',
+            icon: 'people',
             label: 'Parent Access',
             hint: 'Your code for linking a parent',
             href: '/parent-code',
           },
-          {
-            icon: 'people-outline',
-            label: 'My Mentors',
-            hint: 'Who teaches you',
-            href: '/mentors',
-          },
-          {
-            icon: 'time-outline',
-            label: 'Recent Classes',
-            hint: 'Every session, with tasks and videos',
-            href: '/sessions',
-          },
-          { icon: 'videocam-outline', label: 'Mentor Videos', href: '/videos/all' },
+          { icon: 'play-circle-outline', label: 'Mentor Videos', href: '/videos/all' },
+          { icon: 'easel-outline', label: 'Recent Classes', href: '/sessions' },
+          { icon: 'people-outline', label: 'My Mentors', href: '/mentors' },
         ]
       : [
           ...(isAdmin
@@ -188,9 +189,7 @@ export function MoreScreen() {
         ];
 
   return (
-    <Screen scroll style={{ gap: spacing.lg }}>
-      <ScreenHeader title="More" />
-
+    <Screen scroll style={{ gap: spacing.lg }} header={<AppBar title="More" />}>
       <Pressable
         // The admin account has no profile to edit.
         disabled={isAdmin}
@@ -202,12 +201,16 @@ export function MoreScreen() {
         accessibilityRole="button"
         style={[
           styles.me,
-          { borderColor: colors.border, borderRadius: radius.lg, gap: spacing.md },
+          { backgroundColor: colors.surface, borderRadius: radius.lg, gap: spacing.md },
+          shadow.card,
         ]}
       >
-        <Avatar name={user?.name} uri={user?.avatarUrl} size={56} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="heading">{user?.name}</AppText>
+        <View style={[styles.blob, { backgroundColor: colors.primarySoft }]} />
+        <Avatar name={user?.name} uri={user?.avatarUrl} size={64} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="heading" numberOfLines={1}>
+            {user?.name}
+          </AppText>
           <AppText variant="caption" muted>
             {isParent
               ? `Parent · ${childCount} ${childCount === 1 ? 'child' : 'children'}`
@@ -217,12 +220,15 @@ export function MoreScreen() {
                   ? 'Admin · full access'
                   : 'Mentor'}
           </AppText>
+          {isAdmin ? null : (
+            <View style={[styles.viewPill, { backgroundColor: colors.primarySoft }]}>
+              <AppText variant="caption" color={colors.primary} style={{ fontWeight: '700' }}>
+                {isParent ? 'Edit' : 'View profile'}
+              </AppText>
+              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+            </View>
+          )}
         </View>
-        {isAdmin ? null : (
-          <AppText variant="label" color={colors.primary}>
-            {isParent ? 'Edit' : 'View profile'}
-          </AppText>
-        )}
       </Pressable>
 
       {isParent ? <Group title="Family" items={family} /> : null}
@@ -232,11 +238,11 @@ export function MoreScreen() {
       />
       <Group
         title="Account"
+        muted
         items={[
           {
             icon: 'settings-outline',
             label: 'Settings',
-            hint: 'Profile, app and support',
             href: '/settings',
           },
           { icon: 'notifications-outline', label: 'Notifications', href: '/notifications' },
@@ -249,9 +255,8 @@ export function MoreScreen() {
         style={({ pressed }) => [
           styles.logout,
           {
-            borderColor: colors.dangerSoft,
             borderRadius: radius.lg,
-            backgroundColor: pressed ? colors.dangerSoft : colors.surface,
+            backgroundColor: pressed ? '#FFC9C3' : colors.dangerSoft,
           },
         ]}
       >
@@ -265,17 +270,33 @@ export function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: 10 },
+  card: {},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 60,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  me: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: 14 },
+  me: { flexDirection: 'row', alignItems: 'center', padding: 16, overflow: 'hidden' },
+  blob: { position: 'absolute', right: -24, top: -24, width: 96, height: 96, borderRadius: 48 },
+  viewPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 6,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
   logout: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderWidth: 1.5,
     minHeight: 52,
   },
 });

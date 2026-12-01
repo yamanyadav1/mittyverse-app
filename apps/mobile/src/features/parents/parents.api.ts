@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { useAuthStore } from '@/features/auth';
+import { useAuthStore, type OnboardingAnswers } from '@/features/auth';
 import { api } from '@/services/api/client';
 
 import { activeChildId, useChildStore } from './childStore';
@@ -85,6 +85,8 @@ export interface NewChildInput {
   dateOfBirth: string;
   grade?: string;
   school?: string;
+  /** Answers from the same questions students see when they sign up. */
+  onboarding?: Omit<OnboardingAnswers, 'dateOfBirth'>;
 }
 
 /** A parent creates the profile for a child under 18 (the child logs in with it). */

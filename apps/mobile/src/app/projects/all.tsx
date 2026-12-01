@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, EmptyState, ErrorView, LoadingView, Screen, ScreenHeader } from '@/components/ui';
 import { VISIBILITY_META } from '@/features/projects/projects.api';
 import { useProfile } from '@/features/users/users.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import { formatDateTime } from '@/utils/format';
 
 const FALLBACK = require('../../../assets/brand/robotics-pro.jpg');
@@ -36,7 +36,7 @@ export default function AllProjectsScreen() {
               style={[
                 styles.card,
                 {
-                  borderColor: colors.border,
+                  ...surfaceCard,
                   borderRadius: radius.lg,
                   backgroundColor: colors.surface,
                 },

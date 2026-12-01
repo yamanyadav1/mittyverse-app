@@ -42,7 +42,7 @@ export function TextField({
           styles.box,
           {
             borderRadius: radius.md,
-            borderColor: error ? colors.danger : focused ? colors.primary : colors.border,
+            borderColor: error ? colors.danger : focused ? colors.primary : colors.outline,
             backgroundColor: colors.surface,
             paddingHorizontal: spacing.md,
             minHeight: multiline ? 110 : HIT_TARGET + 4,
@@ -114,5 +114,5 @@ export function TextField({
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', borderWidth: 1, gap: 12 },
-  input: { flex: 1, fontSize: 16 },
+  input: { flex: 1, fontSize: 15, fontFamily: 'PlusJakartaSans_400Regular' },
 });

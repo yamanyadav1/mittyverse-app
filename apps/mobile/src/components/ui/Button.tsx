@@ -27,7 +27,7 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
-  const { colors, radius, spacing } = useAppTheme();
+  const { colors, radius, spacing, shadow } = useAppTheme();
   const isDisabled = disabled || loading;
 
   const palette = {
@@ -66,7 +66,7 @@ export function Button({
       style={(state) => [
         styles.base,
         {
-          minHeight: size === 'lg' ? 54 : HIT_TARGET,
+          minHeight: size === 'lg' ? 52 : HIT_TARGET,
           borderRadius: radius.md,
           paddingHorizontal: spacing.lg,
           gap: spacing.sm,
@@ -74,6 +74,7 @@ export function Button({
           borderColor: palette.border,
           opacity: isDisabled ? 0.55 : 1,
         },
+        variant === 'primary' && !isDisabled ? shadow.card : null,
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}
@@ -83,7 +84,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
-          <Text style={[styles.label, { color: palette.fg, fontSize: size === 'lg' ? 17 : 15 }]}>
+          <Text style={[styles.label, { color: palette.fg, fontSize: size === 'lg' ? 16 : 14 }]}>
             {title}
           </Text>
           {iconRight ? <Ionicons name={iconRight} size={20} color={palette.fg} /> : null}
@@ -95,5 +96,5 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
-  label: { fontWeight: '700', letterSpacing: 0.2 },
+  label: { fontFamily: 'PlusJakartaSans_700Bold', letterSpacing: 0.1 },
 });

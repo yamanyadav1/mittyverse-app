@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Screen, ScreenHeader } from '@/components/ui';
 import { useIsAdmin } from '@/features/admin/admin.api';
 import { useSignOut } from '@/features/auth';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -29,7 +29,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
       <View
         style={[
           styles.card,
-          { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+          { ...surfaceCard, borderRadius: radius.lg, paddingHorizontal: spacing.md },
         ]}
       >
         {rows.map((r, i) => (

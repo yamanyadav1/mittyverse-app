@@ -1,10 +1,8 @@
-import { router } from 'expo-router';
-
 import { ErrorView, LoadingView, Screen } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
+import { AppBar } from '@/features/home/HomeParts';
 import { useAppTheme } from '@/theme';
 
-import { ProfileTopBar } from './ProfileTopBar';
 import { ProfileView } from './ProfileView';
 import { usePortfolioPdf } from './usePortfolioPdf';
 import { useProfile } from './users.api';
@@ -22,32 +20,29 @@ export function MyProfileScreen() {
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
       style={{ gap: spacing.md }}
+      header={<AppBar title="Profile" />}
     >
-      <ProfileTopBar
-        menu={[
-          {
-            label: 'Edit Profile',
-            icon: 'create-outline',
-            onPress: () => router.push('/profile/edit'),
-          },
-          {
-            label: pdf.busy === 'share' ? 'Preparing PDF…' : 'Share as PDF',
-            icon: 'share-social-outline',
-            onPress: pdf.share,
-          },
-          {
-            label: pdf.busy === 'download' ? 'Preparing PDF…' : 'Download as PDF',
-            icon: 'download-outline',
-            onPress: pdf.download,
-          },
-        ]}
-      />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <ProfileView profile={q.data} isOwn />
+        <ProfileView
+          profile={q.data}
+          isOwn
+          menu={[
+            {
+              label: pdf.busy === 'share' ? 'Preparing PDF…' : 'Share as PDF',
+              icon: 'share-social-outline',
+              onPress: pdf.share,
+            },
+            {
+              label: pdf.busy === 'download' ? 'Preparing PDF…' : 'Download as PDF',
+              icon: 'download-outline',
+              onPress: pdf.download,
+            },
+          ]}
+        />
       )}
     </Screen>
   );

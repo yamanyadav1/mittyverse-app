@@ -39,16 +39,10 @@ export function ChildSwitcher() {
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={`Show ${child.name}`}
-            style={[
-              styles.pill,
-              {
-                backgroundColor: active ? colors.primary : colors.surface,
-                borderColor: active ? colors.primary : colors.border,
-              },
-            ]}
+            style={[styles.pill, { backgroundColor: active ? colors.primary : '#EEEEEE' }]}
           >
-            <Avatar name={child.name} uri={child.avatarUrl} size={30} />
-            <AppText variant="label" color={active ? colors.onPrimary : colors.text}>
+            <Avatar name={child.name} uri={child.avatarUrl} size={28} />
+            <AppText variant="label" color={active ? colors.onPrimary : colors.textMuted}>
               {firstName(child.name)}
             </AppText>
           </Pressable>
@@ -58,12 +52,10 @@ export function ChildSwitcher() {
         onPress={() => router.push('/add-child')}
         accessibilityRole="button"
         accessibilityLabel="Add a child"
-        style={[styles.pill, styles.add, { borderColor: colors.primary }]}
+        style={[styles.pill, styles.add, { backgroundColor: colors.surfaceAlt }]}
       >
-        <View style={[styles.plus, { backgroundColor: colors.primarySoft }]}>
-          <Ionicons name="add" size={18} color={colors.primary} />
-        </View>
-        <AppText variant="label" color={colors.primary}>
+        <Ionicons name="add" size={18} color="#685393" />
+        <AppText variant="label" color="#685393">
           Add child
         </AppText>
       </Pressable>
@@ -76,12 +68,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1.5,
     borderRadius: 999,
     paddingLeft: 5,
     paddingRight: 16,
-    minHeight: 44,
+    minHeight: 40,
   },
-  add: { borderStyle: 'dashed' },
-  plus: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  add: { paddingLeft: 12, gap: 6 },
 });

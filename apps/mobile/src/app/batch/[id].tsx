@@ -19,7 +19,7 @@ import {
   useMoveStudent,
   useStudents,
 } from '@/features/users/users.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import type { StudentListItem } from '@/types/models';
 
 function confirmRemove(name: string, batch: string, onYes: () => void) {
@@ -135,7 +135,7 @@ export default function BatchScreen() {
 
   const card = [
     styles.card,
-    { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+    { ...surfaceCard, borderRadius: radius.lg, paddingHorizontal: spacing.md },
   ];
 
   return (

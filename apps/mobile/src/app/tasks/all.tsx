@@ -16,7 +16,7 @@ import {
 import { useRole } from '@/features/auth';
 import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
 import { openTask, useTasks } from '@/features/tasks/tasks.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import type { TaskItem } from '@/types/models';
 import { formatDate } from '@/utils/format';
 
@@ -52,9 +52,9 @@ function TaskCard({ task, mentor }: { task: TaskItem; mentor: boolean }) {
       style={({ pressed }) => [
         styles.card,
         {
+          ...surfaceCard,
           gap: spacing.md,
           borderRadius: radius.lg,
-          borderColor: colors.border,
           backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
         },
       ]}

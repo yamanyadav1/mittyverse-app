@@ -22,10 +22,7 @@ export function SegmentedControl<T extends string>({
   return (
     <View
       accessibilityRole="tablist"
-      style={[
-        styles.wrap,
-        { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderRadius: radius.md },
-      ]}
+      style={[styles.wrap, { backgroundColor: '#EEEEEE', borderRadius: radius.md }]}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -38,7 +35,7 @@ export function SegmentedControl<T extends string>({
             onPress={() => onChange(o.value)}
             style={[
               styles.item,
-              { borderRadius: radius.md - 3 },
+              { borderRadius: radius.md - 2 },
               active && { backgroundColor: colors.primary },
             ]}
           >
@@ -54,7 +51,7 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', padding: 4, borderWidth: 1 },
+  wrap: { flexDirection: 'row', padding: 4 },
   item: {
     flex: 1,
     flexDirection: 'row',

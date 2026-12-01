@@ -38,8 +38,12 @@ export function ScreenHeader({ title, overline, subtitle, back, right }: ScreenH
               {overline}
             </AppText>
           ) : null}
-          <AppText variant="title">{title}</AppText>
-          {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+          <AppText variant="display">{title}</AppText>
+          {subtitle ? (
+            <AppText variant="caption" muted style={{ fontSize: 13 }}>
+              {subtitle}
+            </AppText>
+          ) : null}
         </View>
         {right}
       </View>

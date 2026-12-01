@@ -109,7 +109,10 @@ export const parentsService = {
    * A parent makes the profile for a child under 18 (older students sign up
    * themselves and share their code). The child logs in with this email and password.
    */
-  async createChild(parentId: string, { password, dateOfBirth, ...input }: CreateChildInput) {
+  async createChild(
+    parentId: string,
+    { password, dateOfBirth, onboarding, ...input }: CreateChildInput,
+  ) {
     if (ageOn(dateOfBirth) >= ADULT_AGE) {
       throw ApiError.badRequest(
         'Your child is 18 or older. They sign up as a Student themselves and share their parent code with you.',
@@ -121,6 +124,7 @@ export const parentsService = {
     const batch = await prisma.batch.findFirst({ orderBy: { createdAt: 'desc' } });
     const child = await prisma.user.create({
       data: {
+        ...onboarding,
         ...input,
         role: 'STUDENT',
         dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),

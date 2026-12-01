@@ -33,6 +33,8 @@ export const createChildSchema = z.object({
   dateOfBirth: z.iso.date(),
   grade: z.string().trim().max(20).optional(),
   school: z.string().trim().max(120).optional(),
+  /** Same answers a student gives when signing up (interests, format, notes, time slots). */
+  onboarding: onboardingSchema.omit({ dateOfBirth: true }).optional(),
 });
 
 export const registerSchema = z

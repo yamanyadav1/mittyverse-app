@@ -12,7 +12,7 @@ import {
   ScreenHeader,
 } from '@/components/ui';
 import { useParentCode } from '@/features/parents/parents.api';
-import { fonts, useAppTheme } from '@/theme';
+import { fonts, surfaceCard, useAppTheme } from '@/theme';
 
 /** Students: the code a parent enters to follow them, and who is linked already. */
 export default function ParentCodeScreen() {
@@ -84,7 +84,7 @@ export default function ParentCodeScreen() {
                 style={[
                   styles.list,
                   {
-                    borderColor: colors.border,
+                    ...surfaceCard,
                     borderRadius: radius.lg,
                     paddingHorizontal: spacing.md,
                   },

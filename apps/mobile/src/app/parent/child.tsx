@@ -1,7 +1,7 @@
 import { ErrorView, LoadingView, Screen } from '@/components/ui';
+import { AppBar } from '@/features/home/HomeParts';
 import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
 import { useChildStore } from '@/features/parents/childStore';
-import { ProfileTopBar } from '@/features/users/ProfileTopBar';
 import { ProfileView } from '@/features/users/ProfileView';
 import { usePortfolioPdf } from '@/features/users/usePortfolioPdf';
 import { useProfile } from '@/features/users/users.api';
@@ -20,28 +20,30 @@ export default function ChildProfile() {
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
       style={{ gap: spacing.md }}
+      header={<AppBar title="Child" />}
     >
-      <ProfileTopBar
-        menu={[
-          {
-            label: pdf.busy === 'share' ? 'Preparing PDF…' : 'Share as PDF',
-            icon: 'share-social-outline',
-            onPress: pdf.share,
-          },
-          {
-            label: pdf.busy === 'download' ? 'Preparing PDF…' : 'Download as PDF',
-            icon: 'download-outline',
-            onPress: pdf.download,
-          },
-        ]}
-      />
       <ChildSwitcher />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <ProfileView profile={q.data} isOwn={false} />
+        <ProfileView
+          profile={q.data}
+          isOwn={false}
+          menu={[
+            {
+              label: pdf.busy === 'share' ? 'Preparing PDF…' : 'Share as PDF',
+              icon: 'share-social-outline',
+              onPress: pdf.share,
+            },
+            {
+              label: pdf.busy === 'download' ? 'Preparing PDF…' : 'Download as PDF',
+              icon: 'download-outline',
+              onPress: pdf.download,
+            },
+          ]}
+        />
       )}
     </Screen>
   );

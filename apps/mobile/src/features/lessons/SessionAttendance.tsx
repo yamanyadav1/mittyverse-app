@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Button, Chip, SectionHeader } from '@/components/ui';
 import { useIsAdmin } from '@/features/admin/admin.api';
 import { attendanceChip } from '@/features/attendance/attendance.ui';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import type { LessonDetail, SessionAttendance } from '@/types/models';
 
 const PREVIEW = 6;
@@ -65,12 +65,7 @@ export function SessionAttendanceCard({
     <View
       style={[
         styles.card,
-        {
-          borderRadius: radius.lg,
-          borderColor: colors.border,
-          padding: spacing.md,
-          gap: spacing.md,
-        },
+        { ...surfaceCard, borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
       ]}
     >
       <SectionHeader

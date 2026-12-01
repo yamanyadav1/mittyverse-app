@@ -24,7 +24,7 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
           <AppText variant="label" color={colors.primary}>
             {actionLabel}
           </AppText>
-          <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
         </Pressable>
       ) : null}
     </View>

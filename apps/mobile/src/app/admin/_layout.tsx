@@ -19,6 +19,7 @@ export default function AdminTabs() {
         name="attendance"
         options={{ title: 'Attendance', tabBarIcon: tabIcon('calendar') }}
       />
+      <Tabs.Screen name="fees" options={{ title: 'Fees', tabBarIcon: tabIcon('wallet') }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: tabIcon('grid') }} />
     </Tabs>
   );

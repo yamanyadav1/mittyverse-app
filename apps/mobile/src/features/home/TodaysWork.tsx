@@ -6,15 +6,12 @@ import { AppText, EmptyState } from '@/components/ui';
 import { Heading, openLesson } from '@/features/home/HomeParts';
 import { TaskChecklist } from '@/features/lessons/TaskChecklist';
 import { lessonCover } from '@/features/lessons/lessonCover';
-import { useResponsive } from '@/hooks/useResponsive';
 import { useAppTheme } from '@/theme';
 import type { Lesson } from '@/types/models';
 
-/** Today's class: video thumbnail next to the task list (stacked on narrow phones). */
+/** Today's class: a video banner, then each task as a card with its status. */
 export function TodaysWork({ lesson }: { lesson: Lesson | null }) {
-  const { colors, spacing, radius } = useAppTheme();
-  const { width } = useResponsive();
-  const sideBySide = width >= 360;
+  const { colors, spacing, radius, shadow } = useAppTheme();
   if (!lesson)
     return (
       <View style={{ gap: spacing.sm }}>
@@ -27,61 +24,50 @@ export function TodaysWork({ lesson }: { lesson: Lesson | null }) {
       </View>
     );
   return (
-    <View style={{ gap: spacing.md }}>
+    <View style={{ gap: spacing.sm }}>
       <Heading
         title="Today's Work"
         subtitle="What we did in today's class"
         action="View Details"
         onAction={() => openLesson(lesson.id)}
       />
-      <View style={{ flexDirection: sideBySide ? 'row' : 'column', gap: spacing.sm }}>
-        <Pressable
-          onPress={() => openLesson(lesson.id)}
-          accessibilityRole="button"
-          accessibilityLabel={`Open ${lesson.title}`}
-          style={[
-            styles.workThumb,
-            { borderRadius: radius.lg },
-            sideBySide && { flex: 1, height: undefined, minHeight: 150 },
-          ]}
-        >
-          <Image source={lessonCover(lesson)} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <View style={styles.scrim} />
-          <View style={styles.bigPlay}>
-            <Ionicons name="play" size={28} color="#fff" style={{ marginLeft: 3 }} />
-          </View>
-          <View style={styles.countBadge}>
-            <AppText variant="caption" color="#fff" style={{ fontWeight: '700' }}>
-              {lesson._count.videos} video{lesson._count.videos === 1 ? '' : 's'}
-            </AppText>
-          </View>
-        </Pressable>
+      <Pressable
+        onPress={() => openLesson(lesson.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${lesson.title}`}
+        style={[styles.workThumb, { borderRadius: radius.lg }, shadow.card]}
+      >
+        <Image source={lessonCover(lesson)} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <View style={styles.scrim} />
+        <View style={styles.bigPlay}>
+          <Ionicons name="play" size={26} color="#fff" style={{ marginLeft: 3 }} />
+        </View>
+        <View style={styles.countBadge}>
+          <AppText variant="caption" color="#fff" style={{ fontWeight: '700' }}>
+            {lesson._count.videos} video{lesson._count.videos === 1 ? '' : 's'}
+          </AppText>
+        </View>
+      </Pressable>
+      {lesson.tasks.length ? (
+        <TaskChecklist tasks={lesson.tasks} cards />
+      ) : (
         <View
           style={[
-            styles.checkCard,
-            {
-              borderRadius: radius.lg,
-              backgroundColor: colors.surfaceAlt,
-              borderColor: colors.border,
-              padding: sideBySide ? spacing.sm + 2 : spacing.md,
-            },
-            sideBySide && { flex: 1.15 },
+            styles.summary,
+            { borderRadius: radius.lg, backgroundColor: colors.surface, padding: spacing.md },
+            shadow.card,
           ]}
         >
-          {lesson.tasks.length ? (
-            <TaskChecklist tasks={lesson.tasks} compact={sideBySide} />
-          ) : (
-            <AppText muted>{lesson.summary}</AppText>
-          )}
+          <AppText muted>{lesson.summary}</AppText>
         </View>
-      </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   workThumb: {
-    height: 180,
+    height: 160,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -113,5 +99,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  checkCard: { borderWidth: 1, justifyContent: 'center' },
+  summary: {},
 });

@@ -27,7 +27,7 @@ export function ChoiceChip({ label, selected, onPress, icon }: ChoiceChipProps) 
         styles.chip,
         {
           borderRadius: radius.pill,
-          borderColor: selected ? colors.primary : colors.border,
+          borderColor: selected ? colors.primary : colors.outline,
           backgroundColor: selected
             ? colors.primary
             : pressed
@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: HIT_TARGET - 4,
-    paddingHorizontal: 16,
-    borderWidth: 1.5,
+    minHeight: HIT_TARGET - 8,
+    paddingHorizontal: 14,
+    borderWidth: 1,
   },
 });

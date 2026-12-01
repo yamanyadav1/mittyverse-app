@@ -14,7 +14,7 @@ import {
 import { useAuthStore } from '@/features/auth';
 import { useChildStore } from '@/features/parents/childStore';
 import { useProfile } from '@/features/users/users.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 
 /** Mentors who taught the student's recent classes. */
 export default function MyMentorsScreen() {
@@ -36,7 +36,7 @@ export default function MyMentorsScreen() {
         <View
           style={[
             styles.card,
-            { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+            { ...surfaceCard, borderRadius: radius.lg, paddingHorizontal: spacing.md },
           ]}
         >
           {mentors.map((m, i) => (

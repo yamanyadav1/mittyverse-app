@@ -7,6 +7,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
+  DatePickerModal,
   Avatar,
   Button,
   EmptyState,
@@ -19,10 +20,11 @@ import {
 import { HolidayToggle } from '@/features/attendance/HolidayToggle';
 import { useDailyAttendance, useMarkAttendance } from '@/features/attendance/attendance.api';
 import { timeRange } from '@/features/lessons/classTime';
+import { AppBar } from '@/features/home/HomeParts';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useLessons } from '@/features/lessons/lessons.api';
 import { useBatches } from '@/features/users/users.api';
-import { fonts, useAppTheme } from '@/theme';
+import { fonts, surfaceCard, useAppTheme } from '@/theme';
 import type { AttendanceStatus } from '@/types/models';
 import { shiftDate, toIsoDate } from '@/utils/format';
 
@@ -50,13 +52,20 @@ export default function MentorAttendance() {
   const params = useLocalSearchParams<{ date?: string; batchId?: string }>();
   const todayIso = toIsoDate(new Date());
   const [date, setDate] = useState(params.date ?? todayIso);
+  // The week shown in the strip. Arrows move only this; the chosen day stays until tapped.
+  const [weekOf, setWeekOf] = useState(params.date ?? todayIso);
+  const [picking, setPicking] = useState(false);
+  const chooseDate = (iso: string) => {
+    setDate(iso);
+    setWeekOf(iso);
+  };
   const [batchId, setBatchId] = useState<string | null>(params.batchId ?? null);
 
   // Opened from a session ("Mark" / "Edit"): jump to that day and class.
   const [lastParams, setLastParams] = useState(params);
   if (params.date !== lastParams.date || params.batchId !== lastParams.batchId) {
     setLastParams(params);
-    if (params.date) setDate(params.date);
+    if (params.date) chooseDate(params.date);
     setBatchId(params.batchId ?? null);
   }
   const [batchOpen, setBatchOpen] = useState(false);
@@ -127,12 +136,12 @@ export default function MentorAttendance() {
     );
   };
 
-  const start = weekStart(date);
+  const start = weekStart(weekOf);
   const days = Array.from({ length: 7 }, (_, i) => shiftDate(start, i));
   const lesson = lessons.data?.find((l) => l.date.slice(0, 10) === date) ?? null;
   const batchName = batches.data?.find((b) => b.id === batchId)?.name ?? 'All batches';
   const visible = query ? rows.filter((r) => r.name.toLowerCase().includes(query)) : rows;
-  const monthLabel = new Date(`${date}T12:00:00`).toLocaleDateString('en-IN', {
+  const monthLabel = new Date(`${start}T12:00:00`).toLocaleDateString('en-IN', {
     month: 'long',
     year: 'numeric',
   });
@@ -142,6 +151,7 @@ export default function MentorAttendance() {
       scroll
       style={{ gap: spacing.lg }}
       onRefresh={() => void q.refetch()}
+      header={<AppBar title="Attendance" />}
       refreshing={q.isRefetching}
       footer={
         total ? (
@@ -225,7 +235,19 @@ export default function MentorAttendance() {
             {monthLabel}
           </AppText>
           <Pressable
-            onPress={() => setDate(shiftDate(date, -7))}
+            onPress={() => setPicking(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Pick a date"
+            hitSlop={6}
+            style={[styles.pick, { borderColor: colors.outline, borderRadius: radius.pill }]}
+          >
+            <Ionicons name="calendar-outline" size={15} color={colors.primary} />
+            <AppText variant="caption" color={colors.primary} style={{ fontWeight: '700' }}>
+              Pick date
+            </AppText>
+          </Pressable>
+          <Pressable
+            onPress={() => setWeekOf(shiftDate(start, -7))}
             accessibilityLabel="Previous week"
             hitSlop={8}
             style={styles.arrow}
@@ -233,9 +255,7 @@ export default function MentorAttendance() {
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
           </Pressable>
           <Pressable
-            onPress={() =>
-              setDate((d) => (shiftDate(d, 7) > todayIso ? todayIso : shiftDate(d, 7)))
-            }
+            onPress={() => setWeekOf(shiftDate(start, 7))}
             disabled={start >= weekStart(todayIso)}
             accessibilityLabel="Next week"
             hitSlop={8}
@@ -253,7 +273,7 @@ export default function MentorAttendance() {
               <Pressable
                 key={d}
                 disabled={future}
-                onPress={() => setDate(d)}
+                onPress={() => chooseDate(d)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={d}
@@ -283,6 +303,15 @@ export default function MentorAttendance() {
         </View>
       </View>
 
+      <DatePickerModal
+        visible={picking}
+        value={date}
+        max={todayIso}
+        title="Attendance for which day?"
+        onSelect={chooseDate}
+        onClose={() => setPicking(false)}
+      />
+
       {/* The class on this day */}
       {lesson ? (
         <Pressable
@@ -291,7 +320,7 @@ export default function MentorAttendance() {
           style={[
             styles.row,
             styles.classCard,
-            { gap: spacing.md, borderColor: colors.border, borderRadius: radius.lg },
+            { ...surfaceCard, gap: spacing.md, borderRadius: radius.lg },
           ]}
         >
           <Image source={lessonCover(lesson)} style={styles.classImg} contentFit="cover" />
@@ -314,8 +343,8 @@ export default function MentorAttendance() {
             styles.row,
             styles.classCard,
             {
+              ...surfaceCard,
               gap: spacing.sm,
-              borderColor: colors.border,
               borderRadius: radius.lg,
               backgroundColor: colors.surfaceAlt,
             },
@@ -409,7 +438,7 @@ export default function MentorAttendance() {
             style={[
               styles.list,
               {
-                borderColor: colors.border,
+                ...surfaceCard,
                 borderRadius: radius.lg,
                 paddingHorizontal: spacing.md,
               },
@@ -513,7 +542,21 @@ const styles = StyleSheet.create({
     maxWidth: 170,
   },
   chip: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  arrow: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  pick: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginRight: 6,
+  },
+  arrow: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   day: { flex: 1, alignItems: 'center', paddingVertical: 8, borderWidth: 1, gap: 2 },
   classCard: { borderWidth: 1, padding: 10 },
   classImg: { width: 64, height: 48, borderRadius: 8 },

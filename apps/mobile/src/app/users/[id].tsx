@@ -9,6 +9,7 @@ import { FeeList } from '@/features/fees/FeeList';
 import { useStudentFees } from '@/features/fees/fees.api';
 import { ProfileTopBar } from '@/features/users/ProfileTopBar';
 import { ProfileView } from '@/features/users/ProfileView';
+import { StudentDetails } from '@/features/users/StudentDetails';
 import { useBatches, useProfile, useSetStudentBatch } from '@/features/users/users.api';
 import { useAppTheme } from '@/theme';
 
@@ -77,6 +78,11 @@ export default function UserProfileScreen() {
           extra={
             role === 'MENTOR' && q.data.role === 'STUDENT' ? (
               <MentorExtras studentId={q.data.id} batchId={q.data.batch?.id} />
+            ) : null
+          }
+          footer={
+            role === 'MENTOR' && q.data.role === 'STUDENT' ? (
+              <StudentDetails profile={q.data} />
             ) : null
           }
         />

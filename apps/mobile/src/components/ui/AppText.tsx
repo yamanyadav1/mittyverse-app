@@ -1,6 +1,6 @@
-import { Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
-import { useAppTheme, type AppTheme } from '@/theme';
+import { resolveFont, useAppTheme, type AppTheme } from '@/theme';
 
 type Variant = keyof AppTheme['typography'];
 
@@ -14,11 +14,13 @@ export function AppText({ variant = 'body', muted = false, color, style, ...rest
   const { colors, typography } = useAppTheme();
   return (
     <Text
-      style={[
-        typography[variant],
-        { color: color ?? (muted ? colors.textMuted : colors.text) },
-        style,
-      ]}
+      style={resolveFont(
+        StyleSheet.flatten([
+          typography[variant],
+          { color: color ?? (muted ? colors.textMuted : colors.text) },
+          style,
+        ]) as TextStyle,
+      )}
       {...rest}
     />
   );

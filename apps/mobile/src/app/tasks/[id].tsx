@@ -25,7 +25,7 @@ import {
   useWithdrawSubmission,
 } from '@/features/tasks/tasks.api';
 import type { UploadFile } from '@/services/api/client';
-import { fonts, useAppTheme } from '@/theme';
+import { fonts, surfaceCard, useAppTheme } from '@/theme';
 import type { GalleryItem, SubmissionFile, TaskDetail, TaskSubmission } from '@/types/models';
 import { formatDate, formatDateTime } from '@/utils/format';
 import { confirmThen } from '@/utils/confirm';
@@ -91,12 +91,7 @@ function TaskHeader({ task }: { task: TaskDetail }) {
   const { colors, spacing, radius } = useAppTheme();
   const overdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
   return (
-    <View
-      style={[
-        styles.card,
-        { borderColor: colors.border, borderRadius: radius.lg + 4, gap: spacing.sm },
-      ]}
-    >
+    <View style={[styles.card, { ...surfaceCard, borderRadius: radius.lg + 4, gap: spacing.sm }]}>
       <AppText
         style={{ fontFamily: fonts.display, fontWeight: '700', fontSize: 24, lineHeight: 30 }}
       >

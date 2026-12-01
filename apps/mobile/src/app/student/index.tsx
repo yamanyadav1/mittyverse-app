@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { Screen } from '@/components/ui';
 import { ClassFeed } from '@/features/home/ClassFeed';
-import { Greeting, TopBar } from '@/features/home/HomeParts';
+import { AppBar, Greeting } from '@/features/home/HomeParts';
 import { useAppTheme } from '@/theme';
 
 export default function StudentHome() {
@@ -18,8 +18,13 @@ export default function StudentHome() {
   };
 
   return (
-    <Screen scroll onRefresh={onRefresh} refreshing={refreshing} style={{ gap: spacing.lg }}>
-      <TopBar profileHref="/student/profile" />
+    <Screen
+      scroll
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+      style={{ gap: spacing.lg }}
+      header={<AppBar title="Student Home" profileHref="/student/profile" />}
+    >
       <Greeting headline={"Let's Build\nSomething Great!"} />
       <ClassFeed />
     </Screen>

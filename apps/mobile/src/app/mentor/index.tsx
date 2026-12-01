@@ -8,16 +8,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { useDailyAttendance } from '@/features/attendance/attendance.api';
 import {
+  AppBar,
   ClassHero,
   Greeting,
   RecentClasses,
-  TopBar,
   openLesson,
   pickFeatured,
   useNow,
 } from '@/features/home/HomeParts';
 import { useLessons } from '@/features/lessons/lessons.api';
-import { fonts, useAppTheme } from '@/theme';
+import { fonts, surfaceCard, useAppTheme } from '@/theme';
 import { toIsoDate } from '@/utils/format';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -69,15 +69,17 @@ function PostWorkHero() {
 function QuickAction({
   icon,
   label,
-  hint,
   href,
   onPress,
+  accent,
 }: {
   icon: IconName;
   label: string;
   hint?: string;
   href?: Href;
   onPress?: () => void;
+  /** First tile gets the lavender icon (Stitch). */
+  accent?: boolean;
 }) {
   const { colors, radius } = useAppTheme();
   return (
@@ -88,29 +90,24 @@ function QuickAction({
       style={({ pressed }) => [
         styles.action,
         {
+          ...surfaceCard,
           borderRadius: radius.lg,
-          borderColor: colors.border,
           backgroundColor: pressed ? colors.primarySoft : colors.surface,
         },
       ]}
     >
-      <View style={[styles.actionIcon, { backgroundColor: colors.primarySoft }]}>
-        <Ionicons name={icon} size={22} color={colors.primary} />
+      <View style={[styles.actionIcon, { backgroundColor: accent ? '#EBDCFF' : '#EEEEEE' }]}>
+        <Ionicons name={icon} size={22} color={accent ? colors.primary : colors.textMuted} />
       </View>
-      <AppText variant="label" style={{ fontSize: 13, textAlign: 'center' }} numberOfLines={1}>
+      <AppText variant="label" style={{ fontSize: 12, textAlign: 'center' }} numberOfLines={1}>
         {label}
       </AppText>
-      {hint ? (
-        <AppText variant="caption" muted style={{ fontSize: 11 }} numberOfLines={1}>
-          {hint}
-        </AppText>
-      ) : null}
     </Pressable>
   );
 }
 
 export default function MentorHome() {
-  const { spacing } = useAppTheme();
+  const { colors, spacing } = useAppTheme();
   const qc = useQueryClient();
   const lessons = useLessons();
   const now = useNow();
@@ -132,39 +129,19 @@ export default function MentorHome() {
     attendance.data?.filter((r) => r.status === 'PRESENT' || r.status === 'LATE').length ?? 0;
 
   return (
-    <Screen scroll onRefresh={onRefresh} refreshing={refreshing} style={{ gap: spacing.lg }}>
-      <TopBar profileHref="/mentor/profile" />
-      <Greeting headline={'Ready to Inspire\nYour Makers?'} />
-      {lessons.isPending ? (
-        <LoadingView />
-      ) : lessons.isError ? (
-        <ErrorView error={lessons.error} onRetry={() => void lessons.refetch()} />
-      ) : featured ? (
-        <ClassHero
-          lesson={featured}
-          now={now}
-          extra={
-            <View style={[styles.row, { gap: 6 }]}>
-              <Ionicons name="people-outline" size={15} color="rgba(255,255,255,0.85)" />
-              <AppText variant="caption" color="rgba(255,255,255,0.85)">
-                {marked ? `${present}/${total} present` : `${total} students · attendance pending`}
-                {featured.tasks.length ? ` · ${featured.tasks.length} tasks` : ''}
-              </AppText>
-            </View>
-          }
-          actions={[
-            { label: 'Attendance', icon: 'checkbox-outline', onPress: markAttendance },
-            { label: 'Open Class', icon: 'arrow-forward', onPress: () => openLesson(featured.id) },
-          ]}
-        />
-      ) : (
-        <PostWorkHero />
-      )}
-
+    <Screen
+      scroll
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+      style={{ gap: spacing.lg }}
+      header={<AppBar title="Mentor Home" />}
+    >
+      <Greeting headline={'Ready to Inspire\nYour Makers?'} tone="primary" />
       <View style={[styles.row, { gap: spacing.sm }]}>
         <QuickAction
-          icon="add-circle-outline"
+          icon="camera-outline"
           label="Post Work"
+          accent
           hint="Today's class"
           onPress={postWork}
         />
@@ -182,6 +159,32 @@ export default function MentorHome() {
         />
         <QuickAction icon="clipboard-outline" label="Tasks" hint="Check proof" href="/tasks/all" />
       </View>
+
+      {lessons.isPending ? (
+        <LoadingView />
+      ) : lessons.isError ? (
+        <ErrorView error={lessons.error} onRetry={() => void lessons.refetch()} />
+      ) : featured ? (
+        <ClassHero
+          lesson={featured}
+          now={now}
+          extra={
+            <View style={[styles.row, { gap: 6 }]}>
+              <Ionicons name="people-outline" size={15} color={colors.textMuted} />
+              <AppText variant="caption" muted>
+                {marked ? `${present}/${total} present` : `${total} students · attendance pending`}
+                {featured.tasks.length ? ` · ${featured.tasks.length} tasks` : ''}
+              </AppText>
+            </View>
+          }
+          actions={[
+            { label: 'Attendance', icon: 'checkbox-outline', onPress: markAttendance },
+            { label: 'Open Class', icon: 'arrow-forward', onPress: () => openLesson(featured.id) },
+          ]}
+        />
+      ) : (
+        <PostWorkHero />
+      )}
 
       <RecentClasses
         lessons={recent}
@@ -221,7 +224,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 14,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     borderWidth: 1,
   },
   actionIcon: {

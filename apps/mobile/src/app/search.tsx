@@ -15,7 +15,7 @@ import { useLessons } from '@/features/lessons/lessons.api';
 import { VideoCard } from '@/features/videos/VideoCard';
 import { useVideos } from '@/features/videos/videos.api';
 import { useResponsive } from '@/hooks/useResponsive';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import { formatDate } from '@/utils/format';
 
 /** Search sessions (title, topics, summary) and mentor videos. */
@@ -62,7 +62,7 @@ export default function SearchScreen() {
                 style={[
                   styles.list,
                   {
-                    borderColor: colors.border,
+                    ...surfaceCard,
                     borderRadius: radius.lg,
                     paddingHorizontal: spacing.md,
                   },

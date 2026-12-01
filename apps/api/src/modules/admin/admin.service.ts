@@ -21,39 +21,66 @@ export const adminService = {
   async overview() {
     const since = new Date(Date.now() - 30 * DAY);
     const now = new Date();
-    const [roles, batches, sessions30, attendance30, unpaid, toReview, recentUsers, recentLessons] =
-      await Promise.all([
-        prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
-        prisma.batch.count(),
-        prisma.lesson.count({ where: { date: { gte: since } } }),
-        prisma.attendance.groupBy({
-          by: ['status'],
-          where: { date: { gte: since } },
-          _count: { _all: true },
-        }),
-        prisma.fee.findMany({
-          where: { status: { in: ['PENDING', 'OVERDUE'] } },
-          select: { amount: true, studentId: true, dueDate: true },
-        }),
-        prisma.taskSubmission.count({ where: { status: 'SUBMITTED' } }),
-        prisma.user.findMany({
-          where: { role: { in: PEOPLE } },
-          orderBy: { createdAt: 'desc' },
-          take: 6,
-          select: { id: true, name: true, role: true, avatarUrl: true, createdAt: true },
-        }),
-        prisma.lesson.findMany({
-          orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-          take: 5,
-          select: {
-            id: true,
-            title: true,
-            date: true,
-            mentor: { select: { id: true, name: true } },
-            batch: { select: { name: true } },
-          },
-        }),
-      ]);
+    const [
+      roles,
+      batches,
+      sessions30,
+      attendance30,
+      unpaid,
+      toReview,
+      recentUsers,
+      recentLessons,
+      liveLessons,
+    ] = await Promise.all([
+      prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+      prisma.batch.count(),
+      prisma.lesson.count({ where: { date: { gte: since } } }),
+      prisma.attendance.groupBy({
+        by: ['status'],
+        where: { date: { gte: since } },
+        _count: { _all: true },
+      }),
+      prisma.fee.findMany({
+        where: { status: { in: ['PENDING', 'OVERDUE'] } },
+        select: { amount: true, studentId: true, dueDate: true },
+      }),
+      prisma.taskSubmission.count({ where: { status: 'SUBMITTED' } }),
+      prisma.user.findMany({
+        where: { role: { in: PEOPLE } },
+        orderBy: { createdAt: 'desc' },
+        take: 6,
+        select: { id: true, name: true, role: true, avatarUrl: true, createdAt: true },
+      }),
+      prisma.lesson.findMany({
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        take: 5,
+        select: {
+          id: true,
+          title: true,
+          date: true,
+          mentor: { select: { id: true, name: true } },
+          batch: { select: { name: true } },
+        },
+      }),
+      // Classes running right now (between their start and end time).
+      prisma.lesson.findMany({
+        where: { startsAt: { lte: now }, endsAt: { gte: now } },
+        orderBy: { startsAt: 'asc' },
+        select: {
+          id: true,
+          title: true,
+          summary: true,
+          topics: true,
+          subject: true,
+          subjects: true,
+          date: true,
+          startsAt: true,
+          endsAt: true,
+          mentor: { select: { id: true, name: true, avatarUrl: true } },
+          batch: { select: { name: true } },
+        },
+      }),
+    ]);
     const count = (role: Role) => roles.find((r) => r.role === role)?._count._all ?? 0;
     return {
       students: count('STUDENT'),
@@ -68,6 +95,7 @@ export const adminService = {
       submissionsToReview: toReview,
       recentUsers,
       recentLessons,
+      liveLessons,
     };
   },
 

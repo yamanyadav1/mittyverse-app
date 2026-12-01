@@ -20,7 +20,7 @@ import {
   type AdminPerson,
   type PersonRole,
 } from '@/features/admin/admin.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 
 const FILTERS: { value: PersonRole | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'Everyone' },
@@ -105,9 +105,9 @@ export default function AdminPeople() {
               style={({ pressed }) => [
                 styles.card,
                 {
+                  ...surfaceCard,
                   gap: spacing.md,
                   borderRadius: radius.lg,
-                  borderColor: colors.border,
                   backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
                 },
               ]}

@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
@@ -8,11 +9,14 @@ import { ParentGate } from '@/features/parents/ParentGate';
 import { UpdateBanner } from '@/features/updates/UpdateBanner';
 import { AppProviders } from '@/providers/AppProviders';
 import { colors } from '@/theme';
+import { FONT_FILES } from '@/theme/fonts';
 
 export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
   const role = useAuthStore((s) => s.user?.role);
   const bootstrap = useAuthStore((s) => s.bootstrap);
+  // Brand fonts; if they fail to load the app still opens with system fonts.
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
 
   useEffect(() => {
     void bootstrap();
@@ -27,7 +31,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <StatusBar style="dark" />
-      {status === 'idle' || status === 'loading' ? (
+      {status === 'idle' || status === 'loading' || (!fontsLoaded && !fontError) ? (
         <LoadingView />
       ) : (
         <MaybeParentGate parent={isParent}>

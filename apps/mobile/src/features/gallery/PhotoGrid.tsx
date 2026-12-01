@@ -52,8 +52,16 @@ export function PhotoGrid({ items, onPressItem, columns, showDates }: PhotoGridP
                 },
               ]}
             >
-              <AppText variant="caption" color="#fff" numberOfLines={1} style={{ fontSize: 11 }}>
-                {formatDateTime(item.createdAt)}
+              <AppText
+                variant="caption"
+                color="#fff"
+                numberOfLines={2}
+                style={{ fontSize: size < 140 ? 10 : 11, lineHeight: size < 140 ? 13 : 15 }}
+              >
+                {/* Small tiles put the time on its own line. */}
+                {size < 140
+                  ? formatDateTime(item.createdAt).replace(', ', '\n')
+                  : formatDateTime(item.createdAt)}
               </AppText>
             </View>
           ) : null}

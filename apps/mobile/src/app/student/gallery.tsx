@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { EmptyState, ErrorView, Fab, LoadingView, Screen, ScreenHeader } from '@/components/ui';
+import { Button, EmptyState, ErrorView, LoadingView, Screen, ScreenHeader } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
+import { AppBar } from '@/features/home/HomeParts';
 import { MediaViewer } from '@/features/gallery/MediaViewer';
 import { PhotoGrid } from '@/features/gallery/PhotoGrid';
 import { UploadSheet } from '@/features/gallery/UploadSheet';
@@ -53,7 +54,8 @@ export default function StudentGallery() {
         scroll
         onRefresh={() => void q.refetch()}
         refreshing={q.isRefetching}
-        style={{ gap: spacing.md, paddingBottom: 96 }}
+        style={{ gap: spacing.md }}
+        header={<AppBar title="Gallery" />}
       >
         <ScreenHeader
           title="My Gallery"
@@ -62,13 +64,23 @@ export default function StudentGallery() {
               ? `${plural(photos, 'photo')} · ${plural(videos, 'video')}`
               : 'Photos and videos of your work'
           }
+          right={
+            <Button
+              title="Upload"
+              icon="cloud-upload-outline"
+              accessibilityLabel="Upload photo or video"
+              loading={upload.isPending}
+              onPress={() => void onAdd()}
+              style={{ paddingHorizontal: spacing.md, minHeight: 44 }}
+            />
+          }
         />
         {q.isPending ? (
           <LoadingView />
         ) : q.isError ? (
           <ErrorView error={q.error} onRetry={() => void q.refetch()} />
         ) : items.length ? (
-          <PhotoGrid items={items} onPressItem={setPreview} columns={isTablet ? 4 : 2} showDates />
+          <PhotoGrid items={items} onPressItem={setPreview} columns={isTablet ? 5 : 3} showDates />
         ) : (
           <EmptyState
             icon="images-outline"
@@ -79,13 +91,6 @@ export default function StudentGallery() {
           />
         )}
       </Screen>
-      <Fab
-        icon="add"
-        label="Upload photo or video"
-        round
-        onPress={onAdd}
-        loading={upload.isPending}
-      />
       <UploadSheet
         file={picked}
         uploading={upload.isPending}

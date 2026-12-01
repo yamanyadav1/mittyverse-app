@@ -8,15 +8,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Logo } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
 import { isToday } from '@/features/lessons/LessonCard';
-import { classState, formatDuration, startClock } from '@/features/lessons/classTime';
+import { classState, formatDuration, startClock, timeRange } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useHasNewActivity } from '@/features/notifications/activity';
 import { useResponsive } from '@/hooks/useResponsive';
 import { fonts, useAppTheme } from '@/theme';
 import type { Lesson } from '@/types/models';
 import { firstName, formatDate, greeting } from '@/utils/format';
-
-const MARK = require('../../../assets/brand/mark.png');
 
 export const openLesson = (id: string) =>
   router.push({ pathname: '/lessons/[id]', params: { id } });
@@ -62,7 +60,7 @@ function IconButton({
       hitSlop={6}
       style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Ionicons name={icon} size={25} color={colors.text} />
+      <Ionicons name={icon} size={24} color={colors.textMuted} />
       {dot ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
     </Pressable>
   );
@@ -75,7 +73,7 @@ export function TopBar({ profileHref }: { profileHref: Href }) {
   return (
     <View style={[styles.row, { gap: 4 }]}>
       <View style={{ flex: 1, alignItems: 'flex-start' }}>
-        <Logo width={140} />
+        <Logo width={124} />
       </View>
       <IconButton icon="search-outline" label="Search" onPress={() => router.push('/search')} />
       <IconButton
@@ -90,14 +88,63 @@ export function TopBar({ profileHref }: { profileHref: Href }) {
         accessibilityLabel="My profile"
         style={{ marginLeft: 6 }}
       >
-        <Avatar name={user?.name} uri={user?.avatarUrl} size={44} />
+        <Avatar name={user?.name} uri={user?.avatarUrl} size={36} />
+      </Pressable>
+    </View>
+  );
+}
+
+const MARK = require('../../../assets/brand/mark.png');
+
+/**
+ * Sticky app bar for tab screens (Stitch design): logo mark and the page name on the
+ * left; search, notifications and profile photo on the right.
+ */
+const PROFILE_BY_ROLE: Record<string, Href> = {
+  STUDENT: '/student/profile',
+  PARENT: '/parent/child',
+  MENTOR: '/mentor/profile',
+  ADMIN: '/admin/more',
+};
+
+export function AppBar({ title, profileHref }: { title: string; profileHref?: Href }) {
+  const { colors, spacing, shadow } = useAppTheme();
+  const user = useAuthStore((s) => s.user);
+  const profile = profileHref ?? PROFILE_BY_ROLE[user?.role ?? 'STUDENT'] ?? '/';
+  const hasNew = useHasNewActivity();
+  return (
+    <View
+      style={[
+        styles.appBar,
+        { backgroundColor: colors.surface, paddingHorizontal: spacing.md },
+        shadow.card,
+      ]}
+    >
+      <Image source={MARK} style={styles.appBarMark} contentFit="contain" />
+      <AppText variant="heading" numberOfLines={1} style={{ flex: 1 }}>
+        {title}
+      </AppText>
+      <IconButton icon="search-outline" label="Search" onPress={() => router.push('/search')} />
+      <IconButton
+        icon="notifications-outline"
+        label="Notifications"
+        dot={hasNew}
+        onPress={() => router.push('/notifications')}
+      />
+      <Pressable
+        onPress={() => router.push(profile)}
+        accessibilityRole="button"
+        accessibilityLabel="My profile"
+        style={{ marginLeft: 4 }}
+      >
+        <Avatar name={user?.name} uri={user?.avatarUrl} size={34} />
       </Pressable>
     </View>
   );
 }
 
 /** "Good evening, Name 👋" with a big serif headline. */
-export function Greeting({ headline }: { headline: string }) {
+export function Greeting({ headline, tone }: { headline: string; tone?: 'primary' }) {
   const { colors } = useAppTheme();
   const { isTablet } = useResponsive();
   const user = useAuthStore((s) => s.user);
@@ -105,17 +152,16 @@ export function Greeting({ headline }: { headline: string }) {
   const now = useNow();
   return (
     <View style={styles.hello}>
-      <Image source={MARK} style={styles.helloMark} contentFit="contain" />
-      <AppText muted style={{ fontSize: 16 }}>
+      <AppText variant="label" muted>
         {greeting(now)}, {firstName(user?.name)} 👋
       </AppText>
       <AppText
         style={{
           fontFamily: fonts.display,
-          fontWeight: '700',
-          fontSize: isTablet ? 44 : 32,
-          lineHeight: isTablet ? 50 : 37,
-          color: colors.text,
+          fontSize: isTablet ? 40 : 28,
+          lineHeight: isTablet ? 48 : 36,
+          letterSpacing: -0.4,
+          color: tone === 'primary' ? '#3B1179' : colors.text,
         }}
       >
         {headline}
@@ -140,12 +186,12 @@ export function Heading({
   return (
     <View style={[styles.row, { alignItems: 'flex-end', gap: 8 }]}>
       <View style={{ flex: 1 }}>
-        <AppText
-          style={{ fontFamily: fonts.display, fontWeight: '700', fontSize: 24, lineHeight: 29 }}
-        >
-          {title}
-        </AppText>
-        {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+        <AppText variant="heading">{title}</AppText>
+        {subtitle ? (
+          <AppText variant="caption" muted>
+            {subtitle}
+          </AppText>
+        ) : null}
       </View>
       {action && onAction ? (
         <Pressable
@@ -170,7 +216,7 @@ interface HeroAction {
   onPress: () => void;
 }
 
-/** Dark photo card for the featured class: status pill, mentor, live progress, actions. */
+/** Featured class card: photo on top with the status pill, then title, mentor, time, progress, actions. */
 export function ClassHero({
   lesson,
   now,
@@ -179,25 +225,22 @@ export function ClassHero({
 }: {
   lesson: Lesson;
   now: Date;
-  /** Buttons at the bottom right; defaults to "Open Class". */
+  /** Buttons at the bottom; the last one is the main (filled) button. Defaults to "Open Class". */
   actions?: HeroAction[];
   /** Extra line under the mentor (e.g. "12/15 students present"). */
   extra?: ReactNode;
 }) {
-  const { colors, spacing, radius } = useAppTheme();
+  const { colors, spacing, radius, shadow } = useAppTheme();
   const state = classState(lesson, now);
+  const range = timeRange(lesson);
   const pill =
     state.kind === 'live'
-      ? { label: 'Live Now', color: colors.danger, icon: 'radio-outline' as const }
+      ? { label: 'Live Now', bg: colors.danger, dot: true }
       : state.kind === 'upcoming'
-        ? {
-            label: `Starts at ${startClock(lesson)}`,
-            color: colors.primary,
-            icon: 'time-outline' as const,
-          }
+        ? { label: `Starts at ${startClock(lesson)}`, bg: colors.primary, dot: false }
         : state.kind === 'ended'
-          ? { label: 'Completed', color: colors.success, icon: 'checkmark-circle' as const }
-          : { label: "Today's Class", color: colors.primary, icon: 'today-outline' as const };
+          ? { label: 'Completed', bg: colors.success, dot: false }
+          : { label: "Today's Class", bg: colors.primary, dot: false };
   const buttons = actions ?? [
     { label: 'Open Class', icon: 'arrow-forward' as const, onPress: () => openLesson(lesson.id) },
   ];
@@ -206,117 +249,125 @@ export function ClassHero({
     // A plain container: the buttons inside are the tap targets (no nested buttons).
     <View
       accessibilityLabel={`${pill.label}: ${lesson.title}`}
-      style={[styles.hero, { borderRadius: radius.lg + 4 }]}
+      style={[
+        styles.hero,
+        { borderRadius: radius.lg, backgroundColor: colors.surface },
+        shadow.raised,
+      ]}
     >
-      <Image source={lessonCover(lesson)} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <LinearGradient
-        colors={['rgba(20,8,40,0.96)', 'rgba(20,8,40,0.75)', 'rgba(20,8,40,0.15)']}
-        locations={[0, 0.5, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={{ padding: spacing.md + 4, gap: 10, flex: 1 }}>
-        <View style={[styles.pill, { backgroundColor: '#fff' }]}>
-          <Ionicons name={pill.icon} size={14} color={pill.color} />
-          <AppText variant="caption" color={pill.color} style={{ fontWeight: '800' }}>
+      <View style={styles.heroPhoto}>
+        <Image source={lessonCover(lesson)} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <LinearGradient
+          colors={['rgba(26,28,28,0)', 'rgba(26,28,28,0.4)']}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[styles.pill, { backgroundColor: pill.bg }]}>
+          {pill.dot ? <View style={styles.liveDot} /> : null}
+          <AppText variant="caption" color="#fff" style={{ fontWeight: '700' }}>
             {pill.label}
           </AppText>
         </View>
-        <AppText variant="overline" color="rgba(255,255,255,0.8)">
-          {state.kind === 'live' ? 'Current class' : 'Class'}
-        </AppText>
-        <AppText
-          color="#fff"
-          numberOfLines={2}
-          style={{
-            fontFamily: fonts.display,
-            fontWeight: '700',
-            fontSize: 26,
-            lineHeight: 30,
-            maxWidth: '82%',
-          }}
-        >
-          {lesson.title}
-        </AppText>
-        <View style={[styles.row, { gap: 10 }]}>
-          <Avatar name={lesson.mentor.name} uri={lesson.mentor.avatarUrl} size={36} />
-          <View>
-            <AppText variant="caption" color="rgba(255,255,255,0.75)">
-              Mentor
-            </AppText>
-            <AppText variant="label" color="#fff">
-              {lesson.mentor.name}
-            </AppText>
-          </View>
-        </View>
-        {extra}
-        <View style={{ flex: 1 }} />
-        {state.kind === 'live' ? (
-          <View style={{ gap: 6 }}>
-            <View style={[styles.row, { gap: 6 }]}>
-              <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
-              <AppText variant="caption" color="rgba(255,255,255,0.85)">
-                {formatDuration(state.elapsedMin)} elapsed · {formatDuration(state.remainingMin)}{' '}
-                remaining
+      </View>
+
+      <View style={{ padding: spacing.md, gap: spacing.md }}>
+        <View style={{ gap: 6 }}>
+          <AppText variant="overline" color={colors.primary}>
+            {state.kind === 'live' ? 'Current class' : 'Class'}
+          </AppText>
+          <AppText variant="heading" numberOfLines={2}>
+            {lesson.title}
+          </AppText>
+          <View style={[styles.row, { gap: spacing.sm, justifyContent: 'space-between' }]}>
+            <View style={[styles.row, { gap: spacing.sm, flexShrink: 1 }]}>
+              <Avatar name={lesson.mentor.name} uri={lesson.mentor.avatarUrl} size={28} />
+              <AppText variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>
+                {lesson.mentor.name}
               </AppText>
             </View>
-            <View style={[styles.row, { gap: 10 }]}>
-              <View style={[styles.track, { flex: 1 }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${state.progress * 100}%`, backgroundColor: '#8B5CF6' },
-                  ]}
-                />
+            {range ? (
+              <View style={[styles.row, { gap: 4 }]}>
+                <Ionicons name="time-outline" size={15} color={colors.textMuted} />
+                <AppText variant="caption" muted>
+                  {range}
+                </AppText>
               </View>
-              <AppText variant="caption" color="#fff">
-                {Math.round(state.progress * 100)}%
+            ) : null}
+          </View>
+          {extra}
+        </View>
+
+        {state.kind === 'live' ? (
+          <View
+            style={[
+              styles.progressBox,
+              { backgroundColor: colors.surfaceAlt, borderRadius: radius.md },
+            ]}
+          >
+            <View style={[styles.row, { justifyContent: 'space-between', gap: 8 }]}>
+              <AppText variant="caption" color={colors.primary} style={{ fontWeight: '700' }}>
+                In Progress
               </AppText>
+              <AppText variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>
+                {formatDuration(state.elapsedMin)} elapsed · {formatDuration(state.remainingMin)}{' '}
+                left
+              </AppText>
+            </View>
+            <View style={[styles.track, { backgroundColor: '#E2E2E2' }]}>
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${state.progress * 100}%`, backgroundColor: colors.primary },
+                ]}
+              />
             </View>
           </View>
         ) : null}
-        <View
-          style={[styles.row, { gap: spacing.sm, justifyContent: 'flex-end', flexWrap: 'wrap' }]}
-        >
-          {buttons.map((b, i) => (
-            <Pressable
-              key={b.label}
-              onPress={b.onPress}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.heroBtn,
-                i === buttons.length - 1
-                  ? { backgroundColor: '#fff' }
-                  : { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' },
-                pressed && { opacity: 0.8 },
-              ]}
-            >
-              <AppText
-                variant="label"
-                color={i === buttons.length - 1 ? colors.primary : '#fff'}
-                style={{ fontSize: 15 }}
+
+        <View style={{ gap: spacing.sm }}>
+          {buttons.map((b, i) => {
+            const main = i === buttons.length - 1;
+            return (
+              <Pressable
+                key={b.label}
+                onPress={b.onPress}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.heroBtn,
+                  { borderRadius: radius.md },
+                  main
+                    ? { backgroundColor: pressed ? colors.primaryPressed : colors.primary }
+                    : {
+                        borderWidth: 1.5,
+                        borderColor: colors.primary,
+                        backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                      },
+                ]}
               >
-                {b.label}
-              </AppText>
-              <Ionicons
-                name={b.icon}
-                size={18}
-                color={i === buttons.length - 1 ? colors.primary : '#fff'}
-              />
-            </Pressable>
-          ))}
+                <AppText
+                  variant="label"
+                  color={main ? '#fff' : colors.primary}
+                  style={{ fontWeight: '700' }}
+                >
+                  {b.label}
+                </AppText>
+                <Ionicons name={b.icon} size={18} color={main ? '#fff' : colors.primary} />
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </View>
   );
 }
 
-/** Past sessions as a vertical list: photo, title, date and video count. */
+/** How many recent classes show before "Show more". */
+const RECENT_STEP = 4;
+
+/** Past sessions as a vertical list (4 at first, "Show more" for the rest). */
 export function RecentClasses({
   lessons,
   title = 'Recent Classes',
-  subtitle = 'Continue learning from your past sessions',
+  subtitle,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -324,72 +375,76 @@ export function RecentClasses({
   lessons: Lesson[];
   title?: string;
   subtitle?: string;
-  /** Older sessions exist on the server: show a "Show older classes" button. */
+  /** Older sessions exist on the server. */
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
 }) {
-  const { colors, spacing, radius } = useAppTheme();
+  const { colors, spacing, radius, shadow } = useAppTheme();
+  const [limit, setLimit] = useState(RECENT_STEP);
   if (!lessons.length) return null;
+  const visible = lessons.slice(0, limit);
+  const more = lessons.length > limit || (hasMore && !!onLoadMore);
+  const showMore = () => {
+    // Load older ones from the server when everything loaded is already shown.
+    if (lessons.length <= limit + RECENT_STEP && hasMore) onLoadMore?.();
+    setLimit((n) => n + RECENT_STEP * 2);
+  };
   return (
-    <View style={{ gap: spacing.md }}>
+    <View style={{ gap: spacing.sm }}>
       <Heading title={title} subtitle={subtitle} />
       <View style={{ gap: spacing.sm }}>
-        {lessons.map((l) => {
-          const videos = l._count?.videos ?? 0;
-          return (
-            <Pressable
-              key={l.id}
-              onPress={() => openLesson(l.id)}
-              accessibilityRole="button"
-              accessibilityLabel={`${l.title}, ${formatDate(l.date)}`}
-              style={({ pressed }) => [
-                styles.recent,
-                {
-                  borderRadius: radius.lg,
-                  borderColor: colors.border,
-                  backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                  gap: spacing.md,
-                },
-              ]}
-            >
-              <Image
-                source={lessonCover(l)}
-                style={[styles.recentImg, { borderRadius: radius.md }]}
-                contentFit="cover"
-              />
-              <View style={{ flex: 1, gap: 4 }}>
-                <AppText variant="label" numberOfLines={2}>
-                  {l.title}
-                </AppText>
-                <View style={[styles.row, { gap: 6 }]}>
-                  <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
-                  <AppText variant="caption" muted>
-                    {formatDate(l.date)}
-                  </AppText>
-                </View>
-                <View style={[styles.row, { gap: 6 }]}>
-                  <Ionicons name="play-circle-outline" size={14} color={colors.primary} />
-                  <AppText variant="caption" color={colors.primary}>
-                    {videos ? `${videos} video${videos === 1 ? '' : 's'}` : 'Class notes'}
-                  </AppText>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Pressable>
-          );
-        })}
+        {visible.map((l) => (
+          <Pressable
+            key={l.id}
+            onPress={() => openLesson(l.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${l.title}, ${formatDate(l.date)}`}
+            style={({ pressed }) => [
+              styles.recent,
+              {
+                borderRadius: radius.lg,
+                backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                gap: spacing.md,
+              },
+              shadow.card,
+            ]}
+          >
+            <Image
+              source={lessonCover(l)}
+              style={[styles.recentImg, { borderRadius: radius.md }]}
+              contentFit="cover"
+            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <AppText variant="label" numberOfLines={1} style={{ fontSize: 16 }}>
+                {l.title}
+              </AppText>
+              <AppText variant="caption" muted numberOfLines={1}>
+                {formatDate(l.date, { weekday: 'short', year: undefined })} · {l.mentor.name}
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+          </Pressable>
+        ))}
       </View>
-      {hasMore && onLoadMore ? (
+      {more ? (
         <Pressable
-          onPress={onLoadMore}
+          onPress={showMore}
           disabled={loadingMore}
           accessibilityRole="button"
-          style={[styles.more, { borderColor: colors.border, borderRadius: radius.md }]}
+          style={({ pressed }) => [
+            styles.more,
+            {
+              borderColor: colors.outline,
+              borderRadius: radius.md,
+              backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+            },
+          ]}
         >
           <AppText variant="label" color={colors.primary}>
-            {loadingMore ? 'Loading…' : 'Show older classes'}
+            {loadingMore ? 'Loading…' : 'Show more'}
           </AppText>
+          <Ionicons name="chevron-down" size={16} color={colors.primary} />
         </Pressable>
       ) : null}
     </View>
@@ -409,35 +464,40 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#fff',
   },
-  hello: { gap: 4, paddingVertical: 4 },
-  helloMark: { position: 'absolute', right: 0, top: 4, width: 120, height: 96, opacity: 0.12 },
-  hero: { minHeight: 300, overflow: 'hidden' },
+  hello: { gap: 4, paddingTop: 4 },
+  appBar: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 60, zIndex: 2 },
+  appBarMark: { width: 30, height: 30, marginRight: 4 },
+  hero: { overflow: 'hidden' },
+  heroPhoto: { height: 176, padding: 16 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: 3 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
+  progressBox: { padding: 10, gap: 6 },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 4 },
   heroBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    borderRadius: 999,
+    minHeight: 46,
     paddingHorizontal: 18,
-    paddingVertical: 10,
-    marginTop: 4,
   },
-  recent: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: 10 },
-  recentImg: { width: 96, height: 72 },
-  more: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, minHeight: 46 },
+  recent: { flexDirection: 'row', alignItems: 'center', padding: 8 },
+  recentImg: { width: 64, height: 64 },
+  more: {
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    minHeight: 46,
+  },
 });

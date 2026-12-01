@@ -16,7 +16,9 @@ import {
   TextField,
 } from '@/components/ui';
 import { useFeesOverview } from '@/features/fees/fees.api';
-import { useAppTheme } from '@/theme';
+import { AppBar } from '@/features/home/HomeParts';
+import { useSegments } from 'expo-router';
+import { surfaceCard, useAppTheme } from '@/theme';
 import type { StudentFeeStatus } from '@/types/models';
 import { formatDate, formatMoney } from '@/utils/format';
 
@@ -30,6 +32,8 @@ function statusLine(s: StudentFeeStatus) {
 
 /** Mentors: every student's fees at a glance; tap a student to manage their fees. */
 export default function FeesOverviewScreen() {
+  // Opened as the admin's Fees tab: no back arrow, app bar on top.
+  const inTab = useSegments()[0] === 'admin';
   const { colors, spacing, radius } = useAppTheme();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -47,9 +51,14 @@ export default function FeesOverviewScreen() {
       scroll
       style={{ gap: spacing.lg }}
       onRefresh={() => void q.refetch()}
+      header={inTab ? <AppBar title="Fees" /> : undefined}
       refreshing={q.isRefetching}
     >
-      <ScreenHeader back title="Fees" subtitle="Who has paid, for which period, and what is due" />
+      <ScreenHeader
+        back={!inTab}
+        title="Fees"
+        subtitle="Who has paid, for which period, and what is due"
+      />
 
       <View style={[styles.row, { gap: spacing.sm }]}>
         <View style={{ flex: 1 }}>
@@ -113,9 +122,9 @@ export default function FeesOverviewScreen() {
               style={({ pressed }) => [
                 styles.card,
                 {
+                  ...surfaceCard,
                   gap: spacing.md,
                   borderRadius: radius.lg,
-                  borderColor: colors.border,
                   backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
                 },
               ]}

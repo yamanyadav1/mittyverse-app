@@ -21,7 +21,9 @@ import {
   useSetPassword,
   type PersonRole,
 } from '@/features/admin/admin.api';
-import { useAppTheme } from '@/theme';
+import { StudentDetails } from '@/features/users/StudentDetails';
+import { useProfile } from '@/features/users/users.api';
+import { surfaceCard, useAppTheme } from '@/theme';
 import { formatDate, formatDateTime, formatMoney } from '@/utils/format';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -85,6 +87,12 @@ function LinkRow({
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
   );
+}
+
+/** The student's sign-up answers (date of birth, interests, notes, time slots). */
+function AdminStudentDetails({ id }: { id: string }) {
+  const profile = useProfile(id);
+  return profile.data ? <StudentDetails profile={profile.data} /> : null;
 }
 
 /** Admin sets a new password for someone who forgot theirs. */
@@ -164,7 +172,7 @@ export default function PersonScreen() {
   const role = user.role as PersonRole;
   const card = [
     styles.card,
-    { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+    { ...surfaceCard, borderRadius: radius.lg, paddingHorizontal: spacing.md },
   ];
 
   const confirmDelete = () => {
@@ -359,6 +367,8 @@ export default function PersonScreen() {
             )}
           </Section>
         ) : null}
+
+        {role === 'STUDENT' ? <AdminStudentDetails id={user.id} /> : null}
 
         <Section title="Account">
           <ResetPassword id={user.id} name={user.name} />

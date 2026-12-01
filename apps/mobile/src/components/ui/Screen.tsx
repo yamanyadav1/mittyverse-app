@@ -21,6 +21,8 @@ interface ScreenProps extends PropsWithChildren {
   refreshing?: boolean;
   /** Sticky element rendered below the content (e.g. a Save bar). */
   footer?: ReactElement | null;
+  /** Sticky bar above the content (the app bar on tab screens). */
+  header?: ReactElement | null;
   scrollProps?: ScrollViewProps;
 }
 
@@ -37,6 +39,7 @@ export function Screen({
   onRefresh,
   refreshing = false,
   footer,
+  header,
   scrollProps,
 }: ScreenProps) {
   const { colors, spacing } = useAppTheme();
@@ -55,6 +58,7 @@ export function Screen({
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={edges}>
+      {header ?? null}
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.scroll}

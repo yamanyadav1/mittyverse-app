@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, EmptyState, LoadingView, Screen, ScreenHeader } from '@/components/ui';
 import { useActivity, useMarkSeen, useSeenAt } from '@/features/notifications/activity';
 import { openVideo } from '@/features/videos/VideoCard';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 
 function timeAgo(ms: number) {
   const min = Math.round((Date.now() - ms) / 60000);
@@ -46,7 +46,7 @@ function NotificationsList({ lastVisit }: { lastVisit: number }) {
         <View
           style={[
             styles.list,
-            { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+            { ...surfaceCard, borderRadius: radius.lg, paddingHorizontal: spacing.md },
           ]}
         >
           {items.slice(0, 30).map((item, i) => {

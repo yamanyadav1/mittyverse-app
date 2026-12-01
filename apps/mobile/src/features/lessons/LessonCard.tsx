@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Chip } from '@/components/ui';
 import { attendanceChip } from '@/features/attendance/attendance.ui';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import type { Lesson } from '@/types/models';
 import { formatDate, toIsoDate } from '@/utils/format';
 
@@ -66,8 +66,8 @@ export function LessonFeatureCard({ lesson, showAttendance }: LessonCardProps) {
       style={({ pressed }) => [
         styles.feature,
         {
+          ...surfaceCard,
           borderRadius: radius.lg,
-          borderColor: colors.border,
           backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
           gap: spacing.sm,
         },

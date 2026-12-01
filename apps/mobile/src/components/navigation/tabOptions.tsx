@@ -9,7 +9,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
-import { colors } from '@/theme';
+import { colors, shadow } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -39,15 +39,14 @@ export function tabScreenOptions(isTablet: boolean, bottomInset: number) {
     tabBarInactiveTintColor: colors.textMuted,
     tabBarStyle: {
       backgroundColor: colors.surface,
-      borderTopColor: colors.border,
-      height: (isTablet ? 64 : 58) + bottom,
-      paddingTop: 6,
+      borderTopWidth: 0,
+      height: (isTablet ? 68 : 64) + bottom,
+      paddingTop: 8,
       paddingBottom: bottom,
+      ...shadow.raised,
     },
-    tabBarLabelStyle: { fontWeight: '600' as const, fontSize: 11 },
-    // Active tab sits on a soft purple pill.
-    tabBarActiveBackgroundColor: colors.primarySoft,
-    tabBarItemStyle: { borderRadius: 14, marginHorizontal: 2, marginVertical: 2 },
+    tabBarLabelStyle: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 11 },
+    tabBarItemStyle: { marginHorizontal: 2 },
     tabBarLabelPosition: isTablet ? ('beside-icon' as const) : ('below-icon' as const),
     sceneStyle: { backgroundColor: colors.background },
   };
@@ -80,6 +79,7 @@ export function CenterTabButton(props: {
         style={[
           centerStyles.circle,
           { backgroundColor: selected ? colors.primaryPressed : colors.primary },
+          shadow.raised,
         ]}
       >
         <Ionicons name={selected ? 'person' : 'person-outline'} size={26} color="#fff" />
@@ -94,19 +94,12 @@ export function CenterTabButton(props: {
 const centerStyles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   circle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     marginTop: -24,
-    borderWidth: 4,
-    borderColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#2E1065',
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
   },
-  label: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  label: { fontSize: 11, fontFamily: 'PlusJakartaSans_600SemiBold', marginTop: 4 },
 });

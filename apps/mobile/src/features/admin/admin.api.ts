@@ -19,6 +19,20 @@ export interface AdminOverview {
   studentsWithDues: number;
   submissionsToReview: number;
   recentUsers: (Pick<UserSummary, 'id' | 'name' | 'role' | 'avatarUrl'> & { createdAt: string })[];
+  /** Classes running right now. */
+  liveLessons?: {
+    id: string;
+    title: string;
+    summary: string;
+    topics: string[];
+    subject: string | null;
+    subjects: string[];
+    date: string;
+    startsAt: string;
+    endsAt: string;
+    mentor: { id: string; name: string; avatarUrl: string | null };
+    batch: { name: string } | null;
+  }[];
   recentLessons: {
     id: string;
     title: string;

@@ -26,7 +26,7 @@ import { SessionAttendanceCard } from '@/features/lessons/SessionAttendance';
 import { VideoActions } from '@/features/videos/VideoActions';
 import { openVideo } from '@/features/videos/VideoCard';
 import { isExternalVideo, videoThumbnail } from '@/features/videos/videos.api';
-import { fonts, useAppTheme } from '@/theme';
+import { fonts, surfaceCard, useAppTheme } from '@/theme';
 import type { Video } from '@/types/models';
 import { formatDate } from '@/utils/format';
 
@@ -101,8 +101,9 @@ function TopicCard({
       style={[
         styles.card,
         {
+          ...surfaceCard,
           borderRadius: radius.lg,
-          borderColor: open ? colors.primary : colors.border,
+          borderColor: open ? colors.primary : 'transparent',
           padding: spacing.md,
         },
       ]}
@@ -278,10 +279,7 @@ export default function LessonDetailScreen() {
 
         {lesson.tasks.length || isMentor ? (
           <View
-            style={[
-              styles.card,
-              { borderRadius: radius.lg, borderColor: colors.border, padding: spacing.md },
-            ]}
+            style={[styles.card, { ...surfaceCard, borderRadius: radius.lg, padding: spacing.md }]}
           >
             <SectionHeader
               title="Tasks"

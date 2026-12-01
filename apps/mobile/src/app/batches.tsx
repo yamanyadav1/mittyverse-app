@@ -15,7 +15,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { useBatches, useCreateBatch } from '@/features/users/users.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 
 /** Mentors create batches here; open a batch to see and add its students. */
 export default function BatchesScreen() {
@@ -66,7 +66,7 @@ export default function BatchesScreen() {
         <View
           style={[
             styles.list,
-            { borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+            { ...surfaceCard, borderRadius: radius.lg, paddingHorizontal: spacing.md },
           ]}
         >
           {batches.data.map((b, i) => (

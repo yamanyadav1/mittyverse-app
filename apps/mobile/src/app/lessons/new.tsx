@@ -19,7 +19,7 @@ import type { LessonDetail } from '@/types/models';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { subjectsLabel } from '@/features/lessons/subjects';
 import { useCreateLesson, useLesson, useUpdateLesson } from '@/features/lessons/lessons.api';
-import { useAppTheme } from '@/theme';
+import { surfaceCard, useAppTheme } from '@/theme';
 import { formatDate, shiftDate, toIsoDate } from '@/utils/format';
 
 type Day = 'today' | 'yesterday';
@@ -198,10 +198,7 @@ function LessonForm({ initial }: { initial?: LessonDetail }) {
           />
         )}
         <View
-          style={[
-            styles.preview,
-            { borderRadius: radius.lg, borderColor: colors.border, gap: spacing.md },
-          ]}
+          style={[styles.preview, { ...surfaceCard, borderRadius: radius.lg, gap: spacing.md }]}
         >
           <Image
             source={cover}
