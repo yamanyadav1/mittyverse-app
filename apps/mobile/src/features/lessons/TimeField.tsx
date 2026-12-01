@@ -40,7 +40,7 @@ export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
           <TextField
             label={label}
             icon="time-outline"
-            placeholder="04:00"
+            placeholder="4:00"
             keyboardType="number-pad"
             inputMode="numeric"
             maxLength={5}

@@ -43,4 +43,15 @@ export function isoToDmy(iso?: string | null) {
   return `${d}/${mo}/${y}`;
 }
 
-export const maskTime = (next: string, prev: string) => maskDigits(next, prev, [2, 2], ':');
+/**
+ * Clock time while typing: "4" -> "4", "40" -> "4:0", "400" -> "4:00", "430" -> "4:30",
+ * "1030" -> "10:30", "0400" -> "04:00". A 2-digit hour only with 4 digits (or a leading 0),
+ * so "400" never becomes "40:0".
+ */
+export function maskTime(next: string, _prev?: string) {
+  const d = next.replace(/\D/g, '').slice(0, 4);
+  if (d.length <= 1) return d;
+  if (d.length === 2) return Number(d) <= 12 ? d : `${d[0]}:${d[1]}`;
+  if (d.length === 3) return d[0] === '0' ? `${d.slice(0, 2)}:${d[2]}` : `${d[0]}:${d.slice(1)}`;
+  return `${d.slice(0, 2)}:${d.slice(2)}`;
+}

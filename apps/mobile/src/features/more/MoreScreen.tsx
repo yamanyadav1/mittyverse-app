@@ -164,6 +164,12 @@ export function MoreScreen() {
                   hint: 'Every student, mentor and parent',
                   href: '/admin/people',
                 } as Item,
+                {
+                  icon: 'key-outline',
+                  label: 'Mentor invite code',
+                  hint: 'The code new mentors sign up with',
+                  href: '/invite-code',
+                } as Item,
               ]
             : []),
           tasksItem,

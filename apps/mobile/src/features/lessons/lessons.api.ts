@@ -7,7 +7,8 @@ import type { Lesson, LessonDetail, Page } from '@/types/models';
 export interface CreateLessonInput {
   date: string;
   title: string;
-  summary: string;
+  /** Optional: the server uses the first line of `content` (or the title). */
+  summary?: string;
   content?: string;
   topics: string[];
   subjects?: string[];

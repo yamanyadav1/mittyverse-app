@@ -9,6 +9,16 @@ import type { CreateLessonInput, ListLessonsQuery, UpdateLessonInput } from './l
 
 const toDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
+/** Card one-liner: the given summary, else the first line of the details, else the title. */
+function summaryOf(summary: string | undefined, content: string | undefined, title: string) {
+  if (summary) return summary;
+  const line = content
+    ?.split('\n')
+    .map((l) => l.trim())
+    .find(Boolean);
+  return (line ?? title).slice(0, 300);
+}
+
 /** New apps send `subjects`; older ones a single `subject`. Store both in step. */
 function subjectFields(subject?: string, subjects?: string[]) {
   const list = subjects ?? (subject ? [subject] : []);
@@ -149,11 +159,12 @@ export const lessonsService = {
 
   create(
     mentorId: string,
-    { date, tasks, startsAt, endsAt, subject, subjects, ...data }: CreateLessonInput,
+    { date, tasks, startsAt, endsAt, subject, subjects, summary, ...data }: CreateLessonInput,
   ) {
     return prisma.lesson.create({
       data: {
         ...data,
+        summary: summaryOf(summary, data.content, data.title),
         ...subjectFields(subject, subjects),
         date: toDate(date),
         startsAt: startsAt ? new Date(startsAt) : undefined,
@@ -167,13 +178,19 @@ export const lessonsService = {
   /** Any mentor (or the admin) can edit a session, like deleting it. */
   async update(
     id: string,
-    { date, tasks, startsAt, endsAt, subject, subjects, ...data }: UpdateLessonInput,
+    { date, tasks, startsAt, endsAt, subject, subjects, summary, ...data }: UpdateLessonInput,
   ) {
     return prisma.$transaction(async (tx) => {
+      // New details or title without a summary: refresh the card line from them.
+      const refreshed =
+        (summary ?? (data.content !== undefined || data.title))
+          ? summaryOf(summary, data.content, data.title ?? '')
+          : undefined;
       const { count } = await tx.lesson.updateMany({
         where: { id },
         data: {
           ...data,
+          ...(refreshed ? { summary: refreshed } : {}),
           ...(subject !== undefined || subjects !== undefined
             ? subjectFields(subject, subjects)
             : {}),

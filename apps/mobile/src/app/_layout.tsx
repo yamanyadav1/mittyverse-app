@@ -69,6 +69,7 @@ export default function RootLayout() {
             <Stack.Protected guard={isAdmin}>
               <Stack.Screen name="admin" />
               <Stack.Screen name="people/[id]" />
+              <Stack.Screen name="invite-code" />
             </Stack.Protected>
             <Stack.Protected guard={isParent}>
               <Stack.Screen name="parent" />

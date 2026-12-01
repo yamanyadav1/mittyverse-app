@@ -5,7 +5,8 @@ import { paginationQuery } from '../../utils/pagination.ts';
 const lessonFields = z.object({
   date: z.iso.date(),
   title: z.string().trim().min(2).max(150),
-  summary: z.string().trim().min(2).max(300),
+  /** One-liner for cards. Optional: the first line of `content` (or the title) is used. */
+  summary: z.string().trim().min(2).max(300).optional(),
   content: z.string().trim().max(10_000).optional(),
   topics: z.array(z.string().trim().min(1).max(40)).max(15),
   /** Class type: an app catalogue id ("robotics") or the mentor's own words. */

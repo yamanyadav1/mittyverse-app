@@ -61,7 +61,6 @@ function LessonForm({ initial }: { initial?: LessonDetail }) {
   const editing = !!initial;
   const [day, setDay] = useState<Day>('today');
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [summary, setSummary] = useState(initial?.summary ?? '');
   const [content, setContent] = useState(initial?.content ?? '');
   const [topics, setTopics] = useState(initial?.topics.join(', ') ?? '');
   const [subjects, setSubjects] = useState<string[]>(
@@ -92,8 +91,8 @@ function LessonForm({ initial }: { initial?: LessonDetail }) {
     .split(',')
     .map((t) => t.trim())
     .filter(Boolean);
-  const cover = lessonCover({ id: 'new', title, topics: topicList, summary, subjects });
-  const canSave = title.trim().length >= 2 && summary.trim().length >= 2 && !timeError;
+  const cover = lessonCover({ id: 'new', title, topics: topicList, summary: content, subjects });
+  const canSave = title.trim().length >= 2 && !timeError;
 
   const saveChanges = () =>
     update.mutate(
@@ -101,7 +100,6 @@ function LessonForm({ initial }: { initial?: LessonDetail }) {
         startsAt: startsAt?.toISOString(),
         endsAt: endsAt?.toISOString(),
         title: title.trim(),
-        summary: summary.trim(),
         content: content.trim(),
         topics: topicList,
         subjects: subjects.map((s) => s.trim()).filter(Boolean),
@@ -119,7 +117,6 @@ function LessonForm({ initial }: { initial?: LessonDetail }) {
         startsAt: startsAt?.toISOString(),
         endsAt: endsAt?.toISOString(),
         title: title.trim(),
-        summary: summary.trim(),
         content: content.trim() || undefined,
         topics: topicList,
         subjects: subjects.map((s) => s.trim()).filter(Boolean),
@@ -166,14 +163,8 @@ function LessonForm({ initial }: { initial?: LessonDetail }) {
           onChangeText={setTitle}
         />
         <TextField
-          label="Short summary"
-          placeholder="What the class did today, in one line"
-          value={summary}
-          onChangeText={setSummary}
-        />
-        <TextField
-          label="Details (optional)"
-          placeholder="Steps, notes, homework..."
+          label="What we did (optional)"
+          placeholder="Steps, notes, homework... The first line shows on the class card."
           multiline
           value={content}
           onChangeText={setContent}
