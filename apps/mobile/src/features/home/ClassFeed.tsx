@@ -7,7 +7,13 @@ import { ClassHero, RecentClasses, pickFeatured, useNow } from './HomeParts';
 import { TodaysWork } from './TodaysWork';
 
 /** Today's class, today's work and recent classes (student home and parent home). */
-export function ClassFeed({ emptyContent }: { emptyContent?: ReactNode }) {
+export function ClassFeed({
+  emptyContent,
+  showTodaysWork = true,
+}: {
+  emptyContent?: ReactNode;
+  showTodaysWork?: boolean;
+}) {
   const lessons = useLessons();
   const now = useNow();
 
@@ -21,7 +27,7 @@ export function ClassFeed({ emptyContent }: { emptyContent?: ReactNode }) {
   return (
     <>
       {featured ? <ClassHero lesson={featured} now={now} /> : null}
-      <TodaysWork lesson={featured} />
+      {showTodaysWork ? <TodaysWork lesson={featured} /> : null}
       <RecentClasses
         lessons={recent}
         hasMore={lessons.hasNextPage}

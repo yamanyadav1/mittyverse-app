@@ -27,7 +27,7 @@ export default function StudentHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Student Home" profileHref="/student/profile" />}
     >
-      <ClassFeed emptyContent={<StudentStarter />} />
+      <ClassFeed emptyContent={<StudentStarter />} showTodaysWork={false} />
       <LearningLibrary />
     </Screen>
   );
