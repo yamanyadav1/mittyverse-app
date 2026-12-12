@@ -1,6 +1,5 @@
 import { randomInt } from 'node:crypto';
 
-import { ADULT_AGE, ageOn } from '../../lib/age.ts';
 import { assertEmailFree } from '../../lib/emails.ts';
 import { hashPassword } from '../../lib/password.ts';
 import { prisma } from '../../lib/prisma.ts';
@@ -105,19 +104,11 @@ export const parentsService = {
     return child;
   },
 
-  /**
-   * A parent makes the profile for a child under 18 (older students sign up
-   * themselves and share their code). The child logs in with this email and password.
-   */
+  /** Create and link an under-18 student's account in one operation. */
   async createChild(
     parentId: string,
     { password, dateOfBirth, onboarding, ...input }: CreateChildInput,
   ) {
-    if (ageOn(dateOfBirth) >= ADULT_AGE) {
-      throw ApiError.badRequest(
-        'Your child is 18 or older. They sign up as a Student themselves and share their parent code with you.',
-      );
-    }
     // The parent may use their own email: the child logs in on the Student tab.
     await assertEmailFree(input.email, 'STUDENT');
     // New students join the most recent batch until a mentor moves them.

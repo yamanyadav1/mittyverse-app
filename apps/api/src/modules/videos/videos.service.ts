@@ -4,22 +4,22 @@ import { prisma } from '../../lib/prisma.ts';
 import { isStaff } from '../../lib/roles.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
+import { studentFeedScope } from '../lessons/lessons.service.ts';
 import { userSummarySelect } from '../users/users.select.ts';
 import type { CreateVideoInput, ListVideosQuery, UpdateVideoInput } from './videos.schema.ts';
 
 export const videosService = {
   async list(viewer: TokenPayload, { batchId, ...page }: ListVideosQuery) {
-    // Students only ever see their own batch; videos without a batch are for everyone.
-    if (!isStaff(viewer.role)) {
-      const me = await prisma.user.findUnique({
-        where: { id: viewer.sub },
-        select: { batchId: true },
-      });
-      batchId = me?.batchId ?? undefined;
-    }
-    const scoped = !isStaff(viewer.role) || !!batchId;
+    const studentScope = isStaff(viewer.role) ? null : await studentFeedScope(viewer.sub);
     const rows = await prisma.video.findMany({
-      where: scoped ? { OR: [{ batchId: batchId ?? null }, { batchId: null }] } : {},
+      where: studentScope
+        ? {
+            ...studentScope.content,
+            AND: [{ OR: [{ lessonId: null }, { lesson: studentScope.lesson }] }],
+          }
+        : batchId
+          ? { OR: [{ batchId }, { batchId: null }] }
+          : {},
       include: { mentor: { select: userSummarySelect } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...cursorArgs(page),

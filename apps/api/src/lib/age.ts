@@ -1,12 +1,18 @@
-/** Age that students sign up on their own; younger ones join through a parent. */
+/** Minimum age for student self-signup. Younger students join through a parent. */
 export const ADULT_AGE = 18;
+export const MAX_STUDENT_AGE = 119;
 
-/** Full years since a YYYY-MM-DD birthday (today in UTC). */
+/** India calendar date as YYYY-MM-DD, independent of the server time zone. */
+export function indiaCalendarDate(date: Date) {
+  return new Date(date.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+/** Full years since a validated YYYY-MM-DD birthday. */
 export function ageOn(dateOfBirth: string, today = new Date()) {
-  const [y, m, d] = dateOfBirth.split('-').map(Number) as [number, number, number];
-  let age = today.getUTCFullYear() - y;
-  const beforeBirthday =
-    today.getUTCMonth() + 1 < m || (today.getUTCMonth() + 1 === m && today.getUTCDate() < d);
-  if (beforeBirthday) age -= 1;
-  return age;
+  const currentDate = indiaCalendarDate(today);
+  return (
+    Number(currentDate.slice(0, 4)) -
+    Number(dateOfBirth.slice(0, 4)) -
+    Number(currentDate.slice(5) < dateOfBirth.slice(5))
+  );
 }

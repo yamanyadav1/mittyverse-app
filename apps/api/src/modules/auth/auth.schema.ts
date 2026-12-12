@@ -1,15 +1,25 @@
 import { z } from 'zod';
 
+import { ADULT_AGE, MAX_STUDENT_AGE, ageOn } from '../../lib/age.ts';
+
 const email = z.email().trim().toLowerCase();
 const password = z.string().min(8).max(128);
 
 const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
 const slot = z.enum(['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT']);
 const tags = z.array(z.string().trim().min(1).max(60)).max(20);
+const validDob = z.iso.date('Enter a valid date of birth').refine((dob) => {
+  const age = ageOn(dob);
+  return age >= 0 && age <= MAX_STUDENT_AGE;
+}, 'Enter a valid date of birth');
+const adultDob = validDob.refine(
+  (dob) => ageOn(dob) >= ADULT_AGE,
+  `Students must be at least ${ADULT_AGE} to sign up on their own. Younger students join through a parent.`,
+);
 
 /** Answers from the student sign-up quiz. Everything is optional. */
 export const onboardingSchema = z.object({
-  dateOfBirth: z.iso.date().optional(),
+  dateOfBirth: adultDob.optional(),
   grade: z.string().trim().max(20).optional(),
   school: z.string().trim().max(120).optional(),
   location: z.string().trim().max(80).optional(),
@@ -30,7 +40,10 @@ export const createChildSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email,
   password,
-  dateOfBirth: z.iso.date(),
+  dateOfBirth: validDob.refine(
+    (dob) => ageOn(dob) < ADULT_AGE,
+    `Students ${ADULT_AGE} or older sign up themselves and can share their parent code.`,
+  ),
   grade: z.string().trim().max(20).optional(),
   school: z.string().trim().max(120).optional(),
   /** Same answers a student gives when signing up (interests, format, notes, time slots). */
@@ -52,6 +65,10 @@ export const registerSchema = z
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
     message: 'Mentor invite code is required',
     path: ['inviteCode'],
+  })
+  .refine((v) => v.role !== 'STUDENT' || !!v.onboarding?.dateOfBirth, {
+    message: 'Enter your date of birth',
+    path: ['onboarding', 'dateOfBirth'],
   });
 
 export const loginSchema = z.object({

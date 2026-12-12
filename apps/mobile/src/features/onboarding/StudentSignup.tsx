@@ -2,10 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, SegmentedControl, TextField } from '@/components/ui';
+import { AppText, Button, DatePickerModal, SegmentedControl, TextField } from '@/components/ui';
 import {
   ADULT_AGE,
   registerSchema,
@@ -22,27 +21,20 @@ import {
   NEEDS,
   TIME_SLOTS,
   ageFrom,
+  indiaToday,
   toAvailability,
   type LearningFormat,
   type Slot,
 } from './onboarding.data';
-import { fonts, useAppTheme } from '@/theme';
+import { HIT_TARGET, fonts, useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
-import { maskDate } from '@/utils/maskInput';
+import { dmyToIso, isoToDmy, maskDate } from '@/utils/maskInput';
 
 const TOTAL = 5;
 const HERO = require('../../../assets/brand/innovator.jpg');
 
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
-
-/** "DD/MM/YYYY" while typing -> "YYYY-MM-DD" (or undefined if incomplete/invalid). */
-function parseDob(text: string) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
-  if (!m) return undefined;
-  const iso = `${m[3]}-${m[2]}-${m[1]}`;
-  return Number.isNaN(Date.parse(iso)) ? undefined : iso;
-}
 
 /** Small rounded-square chip used for interests (selected = filled purple). */
 function Tag({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
@@ -77,7 +69,7 @@ interface ForChild {
 
 /**
  * Student sign-up: intro + 4 short questions. Mentors use /mentor-register.
- * With `forChild`, a parent fills the same steps to create the profile of a child under 18.
+ * With `forChild`, a parent fills the same steps for a child under 18.
  */
 export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const { colors, spacing, radius } = useAppTheme();
@@ -99,7 +91,8 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   });
   const [errors, setErrors] = useState<FieldErrors<RegisterInput>>({});
   const [dob, setDob] = useState('');
-  const [dobError, setDobError] = useState<string>();
+  const [dobTouched, setDobTouched] = useState(false);
+  const [dobPickerOpen, setDobPickerOpen] = useState(false);
   const [grade, setGrade] = useState<string>();
   const [gradeOpen, setGradeOpen] = useState(false);
   // Step 3: interests + class format
@@ -110,8 +103,18 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   // Step 5: time slots
   const [slots, setSlots] = useState<(Slot | 'WEEKEND')[]>(['EVENING']);
 
-  const isoDob = parseDob(dob);
-  const age = ageFrom(isoDob);
+  const today = indiaToday();
+  const isoDob = dmyToIso(dob);
+  const age = ageFrom(isoDob, today);
+  const dobProblem = !dob
+    ? 'Enter a date of birth'
+    : age === undefined
+      ? 'Enter a valid date of birth'
+      : child && age >= ADULT_AGE
+        ? `Students ${ADULT_AGE} or older sign up themselves and can share their parent code.`
+        : !child && age < ADULT_AGE
+          ? `Under ${ADULT_AGE}? Ask your parent to create your student profile.`
+          : undefined;
   const back = () =>
     step > 1 ? setStep(step - 1) : forChild ? forChild.onCancel() : router.back();
   const loginEmail = child && emailMode === 'mine' ? parentEmail : account.email;
@@ -119,25 +122,13 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const next = () => {
     if (step === 2) {
       const result = validate(registerSchema, { ...account, email: loginEmail });
-      // Students under 18 join through a parent, who creates their profile;
-      // a parent creates profiles only for children under 18.
-      const dobProblem = !isoDob
-        ? child
-          ? "Enter your child's date of birth"
-          : 'Enter your date of birth'
-        : age === undefined
-          ? undefined
-          : child && age >= ADULT_AGE
-            ? `${ADULT_AGE} or older? They sign up as a Student themselves and share their code with you.`
-            : !child && age < ADULT_AGE
-              ? `Under ${ADULT_AGE}? Ask your parent to sign up as a Parent in the app and create your profile.`
-              : undefined;
-      setDobError(dobProblem);
+      setDobTouched(true);
       if (result.errors) return setErrors(result.errors);
       setErrors({});
       if (dobProblem) return;
     }
     if (step < TOTAL) return setStep(step + 1);
+    if (!isoDob || dobProblem) return setStep(2);
     const answers = {
       grade,
       interests,
@@ -152,7 +143,7 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
           name: account.name.trim(),
           email,
           password: account.password,
-          dateOfBirth: isoDob!,
+          dateOfBirth: isoDob,
           grade,
           onboarding: answers,
         },
@@ -267,13 +258,51 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
           onChangeText={(name) => setAccount((a) => ({ ...a, name }))}
           error={errors.name}
         />
-        <TextField
-          icon="calendar-outline"
-          placeholder="Date of Birth (DD/MM/YYYY)"
-          keyboardType="number-pad"
-          value={dob}
-          onChangeText={(t) => setDob((prev) => maskDate(t, prev))}
-          error={dob.length === 10 && !isoDob ? 'Please enter a valid date' : dobError}
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <TextField
+              label="Date of birth"
+              placeholder="DD/MM/YYYY"
+              keyboardType="number-pad"
+              value={dob}
+              onChangeText={(t) => setDob((prev) => maskDate(t, prev))}
+              onBlur={() => setDobTouched(true)}
+              error={dobTouched || dob.length === 10 ? dobProblem : undefined}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Choose date of birth"
+            onPress={() => setDobPickerOpen(true)}
+            style={{
+              width: HIT_TARGET + 4,
+              height: HIT_TARGET + 4,
+              marginTop: 24,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.md,
+              backgroundColor: colors.primarySoft,
+            }}
+          >
+            <Ionicons name="calendar-outline" size={22} color={colors.primary} />
+          </Pressable>
+        </View>
+        <DatePickerModal
+          visible={dobPickerOpen}
+          title="Date of birth"
+          value={
+            age !== undefined && isoDob
+              ? isoDob
+              : child
+                ? today
+                : `${Number(today.slice(0, 4)) - ADULT_AGE}-01-01`
+          }
+          max={today}
+          onClose={() => setDobPickerOpen(false)}
+          onSelect={(date) => {
+            setDob(isoToDmy(date));
+            setDobTouched(true);
+          }}
         />
         <TextField
           icon="keypad-outline"

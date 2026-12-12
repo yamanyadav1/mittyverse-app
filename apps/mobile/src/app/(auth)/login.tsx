@@ -64,9 +64,6 @@ export default function LoginScreen() {
         </View>
 
         <View style={{ gap: spacing.md }}>
-          <AppText variant="display" accessibilityRole="header">
-            LMS Login
-          </AppText>
           <SegmentedControl
             options={ROLE_OPTIONS}
             value={values.role}

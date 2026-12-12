@@ -85,13 +85,15 @@ export function toAvailability(picked: (Slot | 'WEEKEND')[]) {
   return { preset, days } as const;
 }
 
-/** Age in whole years from an ISO date (YYYY-MM-DD). */
-export function ageFrom(iso?: string) {
+/** Use the makerspace's calendar for age eligibility, even on phones set to another zone. */
+export function indiaToday() {
+  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+/** Age in whole years from a valid ISO date (YYYY-MM-DD). */
+export function ageFrom(iso?: string | null, today = indiaToday()) {
   if (!iso) return undefined;
-  const dob = new Date(`${iso}T00:00:00`);
-  const now = new Date();
-  let age = now.getFullYear() - dob.getFullYear();
-  const m = now.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age -= 1;
+  const age =
+    Number(today.slice(0, 4)) - Number(iso.slice(0, 4)) - Number(today.slice(5) < iso.slice(5));
   return age >= 0 && age < 120 ? age : undefined;
 }

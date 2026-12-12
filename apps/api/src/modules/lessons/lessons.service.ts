@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client.ts';
+import { indiaCalendarDate } from '../../lib/age.ts';
 import type { TokenPayload } from '../../lib/jwt.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { isStaff } from '../../lib/roles.ts';
@@ -25,11 +26,25 @@ function subjectFields(subject?: string, subjects?: string[]) {
   return { subjects: list, subject: list[0] ?? null };
 }
 
-/** Students only see lessons for their batch (plus lessons not tied to a batch). */
+/** A student's feed starts at sign-up, within their batch and shared content. */
+export async function studentFeedScope(studentId: string) {
+  const me = await prisma.user.findUniqueOrThrow({
+    where: { id: studentId },
+    select: { batchId: true, createdAt: true },
+  });
+  const content = {
+    createdAt: { gte: me.createdAt },
+    OR: [{ batchId: null }, ...(me.batchId ? [{ batchId: me.batchId }] : [])],
+  };
+  return {
+    content,
+    lesson: { ...content, date: { gte: toDate(indiaCalendarDate(me.createdAt)) } },
+  };
+}
+
 export async function visibilityFilter(viewer: TokenPayload, batchId?: string) {
   if (isStaff(viewer.role)) return batchId ? { batchId } : {};
-  const me = await prisma.user.findUnique({ where: { id: viewer.sub }, select: { batchId: true } });
-  return { OR: [{ batchId: null }, ...(me?.batchId ? [{ batchId: me.batchId }] : [])] };
+  return (await studentFeedScope(viewer.sub)).lesson;
 }
 
 /** Attach the viewing student's attendance for each lesson day ("Present ✓" on the card). */

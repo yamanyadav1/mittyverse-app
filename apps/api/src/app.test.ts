@@ -2,7 +2,9 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import { createApp } from './app.ts';
+import { ageOn, indiaCalendarDate } from './lib/age.ts';
 import { signAccessToken } from './lib/jwt.ts';
+import { createChildSchema, registerSchema } from './modules/auth/auth.schema.ts';
 
 const app = createApp();
 
@@ -40,4 +42,59 @@ describe('API basics', () => {
     const res = await request(app).get('/api/v1/does-not-exist');
     expect(res.status).toBe(404);
   });
+});
+
+describe('Student date of birth', () => {
+  const year = Number(indiaCalendarDate(new Date()).slice(0, 4));
+  const account = {
+    name: 'Test Student',
+    email: 'student@example.test',
+    password: 'test-password',
+  };
+
+  it('accepts a valid adult leap-day birthday for self-signup and a child DOB for parent signup', () => {
+    const dateOfBirth = '2000-02-29';
+    expect(registerSchema.safeParse({ ...account, onboarding: { dateOfBirth } }).success).toBe(
+      true,
+    );
+    expect(
+      createChildSchema.safeParse({ ...account, dateOfBirth: `${year - 10}-01-01` }).success,
+    ).toBe(true);
+  });
+
+  it('counts the eighteenth birthday from midnight in India', () => {
+    expect(ageOn('2008-12-12', new Date('2026-12-11T18:29:59Z'))).toBe(17);
+    expect(ageOn('2008-12-12', new Date('2026-12-11T18:30:00Z'))).toBe(18);
+  });
+
+  it.each([
+    ['an impossible date', '2000-02-31', 'valid date of birth'],
+    ['an underage student', `${year - 10}-01-01`, 'at least 18'],
+    ['a future date', `${year + 1}-01-01`, 'valid date of birth'],
+    ['an implausibly old date', '1800-01-01', 'valid date of birth'],
+    ['a missing date', undefined, 'Enter your date of birth'],
+  ])('rejects %s when signing up', async (_case, dateOfBirth, message) => {
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ ...account, role: 'STUDENT', onboarding: { dateOfBirth } });
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.fieldErrors.onboarding.join(' ')).toContain(message);
+  });
+
+  it.each([
+    ['a future date', `${year + 1}-01-01`, 'valid date of birth'],
+    ['an impossible date', `${year - 10}-02-31`, 'valid date of birth'],
+    ['an adult', `${year - 20}-01-01`, 'sign up themselves'],
+  ])(
+    'blocks a parent from creating a child profile using %s',
+    async (_case, dateOfBirth, message) => {
+      const token = signAccessToken({ sub: 'parent-id', role: 'PARENT' });
+      const res = await request(app)
+        .post('/api/v1/parents/children/new')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...account, dateOfBirth });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.fieldErrors.dateOfBirth.join(' ')).toContain(message);
+    },
+  );
 });
