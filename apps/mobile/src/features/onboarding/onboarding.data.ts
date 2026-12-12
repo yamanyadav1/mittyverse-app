@@ -60,6 +60,11 @@ export const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'] as const;
 export const WEEKEND = ['SAT', 'SUN'] as const;
 export type Day = (typeof WEEKDAYS)[number] | (typeof WEEKEND)[number];
 export type Slot = 'MORNING' | 'AFTERNOON' | 'EVENING' | 'NIGHT';
+export interface TimeRange {
+  startTime: string;
+  endTime: string;
+}
+export type SignupTimeSlots = Record<Slot, TimeRange>;
 
 /** Rows on the "Preferred Time Slots" step. WEEKEND is a day choice, not a time. */
 export const TIME_SLOTS: { value: Slot | 'WEEKEND'; label: string; hint: string }[] = [
@@ -69,6 +74,20 @@ export const TIME_SLOTS: { value: Slot | 'WEEKEND'; label: string; hint: string 
   { value: 'NIGHT', label: 'Night', hint: '6:00 – 9:00 PM' },
   { value: 'WEEKEND', label: 'Weekend', hint: 'Sat – Sun' },
 ];
+
+function formatClock(time: string) {
+  const hour = Number(time.slice(0, 2));
+  return `${hour % 12 || 12}:${time.slice(3)} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+export function signupTimeSlotOptions(timings?: Partial<SignupTimeSlots>) {
+  return TIME_SLOTS.map((slot) => {
+    const range = slot.value === 'WEEKEND' ? undefined : timings?.[slot.value];
+    return range
+      ? { ...slot, hint: `${formatClock(range.startTime)} – ${formatClock(range.endTime)}` }
+      : slot;
+  });
+}
 
 /**
  * Turns the ticked rows into the API's availability shape: the chosen times on

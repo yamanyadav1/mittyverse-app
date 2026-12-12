@@ -38,6 +38,12 @@ enum FeeStatus {
   WAIVED
 }
 
+model SignupTimeSlot {
+  code      String @id
+  startTime String @db.VarChar(5)
+  endTime   String @db.VarChar(5)
+}
+
 model Batch {
   id        String    @id @default(cuid())
   name      String    @unique

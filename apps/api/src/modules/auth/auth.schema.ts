@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
 import { ADULT_AGE, MAX_STUDENT_AGE, ageOn } from '../../lib/age.ts';
+import { slotCode, timeRange } from '../signup-time-slots/signup-time-slots.schema.ts';
 
 const email = z.email().trim().toLowerCase();
 const password = z.string().min(8).max(128);
 
 const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
-const slot = z.enum(['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT']);
 const tags = z.array(z.string().trim().min(1).max(60)).max(20);
 const validDob = z.iso.date('Enter a valid date of birth').refine((dob) => {
   const age = ageOn(dob);
@@ -30,7 +30,8 @@ export const onboardingSchema = z.object({
   availability: z
     .object({
       preset: z.enum(['ANYTIME', 'WEEKDAYS', 'WEEKENDS', 'CUSTOM']),
-      days: z.partialRecord(day, z.array(slot).max(4)).default({}),
+      days: z.partialRecord(day, z.array(slotCode).max(4)).default({}),
+      timeSlots: z.partialRecord(slotCode, timeRange).optional(),
     })
     .optional(),
 });

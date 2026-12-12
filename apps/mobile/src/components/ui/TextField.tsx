@@ -84,7 +84,7 @@ export function TextField({
             style,
           ]}
         />
-        {isSecret ? (
+        {isSecret && rest.editable !== false ? (
           <Pressable
             onPress={() => setHidden((h) => !h)}
             accessibilityRole="button"

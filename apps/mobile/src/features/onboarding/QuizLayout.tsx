@@ -107,12 +107,14 @@ export function QuizFooter({
   nextLabel = 'Next',
   nextIcon = 'arrow-forward',
   loading,
+  disabled,
 }: {
   onBack?: () => void;
   onNext: () => void;
   nextLabel?: string;
   nextIcon?: 'arrow-forward' | 'checkmark';
   loading?: boolean;
+  disabled?: boolean;
 }) {
   const { colors, radius } = useAppTheme();
   return (
@@ -132,15 +134,16 @@ export function QuizFooter({
       )}
       <Pressable
         onPress={onNext}
-        disabled={loading}
+        disabled={loading || disabled}
         accessibilityRole="button"
         accessibilityLabel={nextLabel}
+        accessibilityState={{ disabled: !!(loading || disabled), busy: !!loading }}
         style={({ pressed }) => [
           styles.next,
           {
             borderRadius: radius.md,
             backgroundColor: pressed ? colors.primaryPressed : colors.primary,
-            opacity: loading ? 0.6 : 1,
+            opacity: loading || disabled ? 0.6 : 1,
           },
         ]}
       >

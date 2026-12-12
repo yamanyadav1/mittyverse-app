@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { SignupTimeSlots } from '@/features/onboarding/onboarding.data';
+
 export const roleSchema = z.enum(['STUDENT', 'MENTOR', 'PARENT']);
 export type LoginRole = z.infer<typeof roleSchema>;
 
@@ -43,5 +45,6 @@ export interface OnboardingAnswers {
   availability?: {
     preset: 'ANYTIME' | 'WEEKDAYS' | 'WEEKENDS' | 'CUSTOM';
     days: Partial<Record<string, string[]>>;
+    timeSlots?: Partial<SignupTimeSlots>;
   };
 }

@@ -56,6 +56,7 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={isMentor}>
               <Stack.Screen name="mentor" />
+              <Stack.Screen name="signup-time-slots" />
               <Stack.Screen name="batches" />
               <Stack.Screen name="batch/[id]" />
               <Stack.Screen name="tasks/new" options={{ presentation: 'modal' }} />

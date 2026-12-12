@@ -3,7 +3,12 @@ import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { FORMATS, TIME_SLOTS, ageFrom } from '@/features/onboarding/onboarding.data';
+import {
+  FORMATS,
+  ageFrom,
+  signupTimeSlotOptions,
+  type SignupTimeSlots,
+} from '@/features/onboarding/onboarding.data';
 import { useAppTheme } from '@/theme';
 import type { Profile } from '@/types/models';
 import { formatDate } from '@/utils/format';
@@ -19,7 +24,11 @@ interface Answers {
   topInterest?: string | null;
   learningFormat?: string | null;
   learningNeeds?: string[];
-  availability?: { preset?: string; days?: Partial<Record<string, string[]>> } | null;
+  availability?: {
+    preset?: string;
+    days?: Partial<Record<string, string[]>>;
+    timeSlots?: Partial<SignupTimeSlots>;
+  } | null;
 }
 
 const DAY_ORDER = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -40,15 +49,17 @@ function slotLines(availability: Answers['availability']) {
   for (const day of DAY_ORDER) {
     for (const slot of days[day] ?? []) bySlot.set(slot, [...(bySlot.get(slot) ?? []), day]);
   }
-  return TIME_SLOTS.filter((t) => bySlot.has(t.value)).map((t) => {
-    const list = bySlot.get(t.value)!;
-    const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI'].every((d) => list.includes(d));
-    const rest = list.filter((d) => !weekdays || ['SAT', 'SUN'].includes(d));
-    const when = [weekdays ? 'Mon – Fri' : null, ...rest.map((d) => DAY_LABEL[d])]
-      .filter(Boolean)
-      .join(', ');
-    return `${t.label} (${t.hint}) · ${when}`;
-  });
+  return signupTimeSlotOptions(availability?.timeSlots)
+    .filter((t) => bySlot.has(t.value))
+    .map((t) => {
+      const list = bySlot.get(t.value)!;
+      const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI'].every((d) => list.includes(d));
+      const rest = list.filter((d) => !weekdays || ['SAT', 'SUN'].includes(d));
+      const when = [weekdays ? 'Mon – Fri' : null, ...rest.map((d) => DAY_LABEL[d])]
+        .filter(Boolean)
+        .join(', ');
+      return `${t.label} (${t.hint}) · ${when}`;
+    });
 }
 
 function Row({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {

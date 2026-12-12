@@ -4,7 +4,15 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, DatePickerModal, SegmentedControl, TextField } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  DatePickerModal,
+  ErrorView,
+  LoadingView,
+  SegmentedControl,
+  TextField,
+} from '@/components/ui';
 import {
   ADULT_AGE,
   registerSchema,
@@ -19,13 +27,14 @@ import {
   GRADES,
   INTERESTS,
   NEEDS,
-  TIME_SLOTS,
   ageFrom,
   indiaToday,
+  signupTimeSlotOptions,
   toAvailability,
   type LearningFormat,
   type Slot,
 } from './onboarding.data';
+import { useSignupTimeSlots } from './signupTimeSlots.api';
 import { HIT_TARGET, fonts, useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 import { dmyToIso, isoToDmy, maskDate } from '@/utils/maskInput';
@@ -78,6 +87,7 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const parentEmail = useAuthStore((s) => s.user?.email) ?? '';
   const [emailMode, setEmailMode] = useState<'mine' | 'other'>('mine');
   const [step, setStep] = useState(1);
+  const signupTimings = useSignupTimeSlots(step === TOTAL);
   const child = !!forChild;
   const saving = child ? createChild.isPending : register.isPending;
   const saveError = child ? createChild.error : register.error;
@@ -115,26 +125,28 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
         : !child && age < ADULT_AGE
           ? `Under ${ADULT_AGE}? Ask your parent to create your student profile.`
           : undefined;
+  const credentialsEnabled = child || !dobProblem;
   const back = () =>
     step > 1 ? setStep(step - 1) : forChild ? forChild.onCancel() : router.back();
   const loginEmail = child && emailMode === 'mine' ? parentEmail : account.email;
 
   const next = () => {
     if (step === 2) {
-      const result = validate(registerSchema, { ...account, email: loginEmail });
       setDobTouched(true);
+      if (dobProblem) return setErrors({});
+      const result = validate(registerSchema, { ...account, email: loginEmail });
       if (result.errors) return setErrors(result.errors);
       setErrors({});
-      if (dobProblem) return;
     }
     if (step < TOTAL) return setStep(step + 1);
     if (!isoDob || dobProblem) return setStep(2);
+    if (!signupTimings.data) return;
     const answers = {
       grade,
       interests,
       learningFormat: format,
       learningNeeds: needs,
-      availability: toAvailability(slots),
+      availability: { ...toAvailability(slots), timeSlots: signupTimings.data },
     };
     if (forChild) {
       const email = loginEmail.trim().toLowerCase();
@@ -180,6 +192,7 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
         nextLabel={step === TOTAL ? 'Finish' : 'Next'}
         nextIcon={step === TOTAL ? 'checkmark' : 'arrow-forward'}
         loading={saving}
+        disabled={step === TOTAL && !signupTimings.data}
       />
     ),
   };
@@ -217,7 +230,7 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
           <AppText muted style={{ textAlign: 'center', maxWidth: 320 }}>
             {child
               ? "A quick setup to create your child's profile and personalize their learning at Mittyverse Makerspace."
-              : 'A quick setup to personalize your learning at Mittyverse Makerspace.'}
+              : `Students ${ADULT_AGE} or older can create their own account. If you’re under ${ADULT_AGE}, ask a parent to sign up and create your student profile.`}
           </AppText>
         </View>
         {child ? null : (
@@ -227,14 +240,6 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
                 Already have an account?{' '}
                 <AppText variant="label" color={colors.primary}>
                   Login
-                </AppText>
-              </AppText>
-            </Link>
-            <Link href="/mentor-register">
-              <AppText muted>
-                Are you a mentor?{' '}
-                <AppText variant="label" color={colors.primary}>
-                  Mentor sign up
                 </AppText>
               </AppText>
             </Link>
@@ -359,6 +364,11 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
 
         <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
           <AppText variant="label">{child ? "Your child's login" : 'Your login'}</AppText>
+          {!credentialsEnabled ? (
+            <AppText variant="caption" muted>
+              Enter a valid date of birth for age {ADULT_AGE} or older to unlock your login fields.
+            </AppText>
+          ) : null}
           {child ? (
             <SegmentedControl
               options={[
@@ -383,9 +393,13 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
               placeholder={child ? "Child's email address" : 'Email address'}
               autoCapitalize="none"
               keyboardType="email-address"
-              autoComplete={child ? 'off' : 'email'}
-              value={account.email}
-              onChangeText={(email) => setAccount((a) => ({ ...a, email }))}
+              autoComplete={child || !credentialsEnabled ? 'off' : 'email'}
+              editable={credentialsEnabled}
+              accessibilityState={{ disabled: !credentialsEnabled }}
+              value={credentialsEnabled ? account.email : ''}
+              onChangeText={
+                credentialsEnabled ? (email) => setAccount((a) => ({ ...a, email })) : undefined
+              }
               error={errors.email}
             />
           )}
@@ -393,14 +407,20 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
             icon="lock-closed-outline"
             placeholder={child ? 'Password for your child' : 'Create password'}
             secureTextEntry
-            autoComplete="new-password"
+            autoComplete={credentialsEnabled ? 'new-password' : 'off'}
+            editable={credentialsEnabled}
+            accessibilityState={{ disabled: !credentialsEnabled }}
             hint={
               child && emailMode === 'mine'
                 ? 'At least 8 characters. Keep it different from your own password.'
-                : 'At least 8 characters'
+                : credentialsEnabled
+                  ? 'At least 8 characters'
+                  : undefined
             }
-            value={account.password}
-            onChangeText={(password) => setAccount((a) => ({ ...a, password }))}
+            value={credentialsEnabled ? account.password : ''}
+            onChangeText={
+              credentialsEnabled ? (password) => setAccount((a) => ({ ...a, password })) : undefined
+            }
             error={errors.password}
           />
         </View>
@@ -491,37 +511,43 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
       title="Preferred Time Slots"
       subtitle="When are you usually available for classes?"
     >
-      <View style={{ gap: spacing.sm }}>
-        {TIME_SLOTS.map((s) => {
-          const on = slots.includes(s.value);
-          return (
-            <Pressable
-              key={s.value}
-              onPress={() => setSlots(toggle(slots, s.value))}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              style={[
-                styles.slot,
-                {
-                  borderRadius: radius.md,
-                  borderColor: on ? colors.primary : colors.border,
-                  backgroundColor: on ? colors.primarySoft : colors.surface,
-                },
-              ]}
-            >
-              <Ionicons
-                name={on ? 'checkbox' : 'square-outline'}
-                size={24}
-                color={on ? colors.primary : colors.textMuted}
-              />
-              <AppText style={{ flex: 1 }}>
-                <AppText variant="label">{s.label}</AppText>
-                <AppText muted> ({s.hint})</AppText>
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
+      {signupTimings.isPending ? <LoadingView /> : null}
+      {!signupTimings.data && signupTimings.isError ? (
+        <ErrorView error={signupTimings.error} onRetry={() => void signupTimings.refetch()} />
+      ) : null}
+      {signupTimings.data ? (
+        <View style={{ gap: spacing.sm }}>
+          {signupTimeSlotOptions(signupTimings.data).map((s) => {
+            const on = slots.includes(s.value);
+            return (
+              <Pressable
+                key={s.value}
+                onPress={() => setSlots(toggle(slots, s.value))}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                style={[
+                  styles.slot,
+                  {
+                    borderRadius: radius.md,
+                    borderColor: on ? colors.primary : colors.border,
+                    backgroundColor: on ? colors.primarySoft : colors.surface,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={on ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color={on ? colors.primary : colors.textMuted}
+                />
+                <AppText style={{ flex: 1 }}>
+                  <AppText variant="label">{s.label}</AppText>
+                  <AppText muted> ({s.hint})</AppText>
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       {saveError ? <AppText color={colors.danger}>{saveError.message}</AppText> : null}
     </QuizLayout>
   );

@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Screen, ScreenHeader } from '@/components/ui';
 import { useIsAdmin } from '@/features/admin/admin.api';
-import { useSignOut } from '@/features/auth';
+import { useRole, useSignOut } from '@/features/auth';
 import { surfaceCard, useAppTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -64,6 +64,7 @@ export default function SettingsScreen() {
   const { spacing } = useAppTheme();
   const signOut = useSignOut();
   const isAdmin = useIsAdmin();
+  const canEditSignup = useRole() === 'MENTOR';
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   return (
@@ -89,6 +90,18 @@ export default function SettingsScreen() {
           },
         ]}
       />
+      {canEditSignup ? (
+        <Group
+          title="Student signup"
+          rows={[
+            {
+              icon: 'time-outline',
+              label: 'Preferred Time Slots',
+              onPress: () => router.push('/signup-time-slots'),
+            },
+          ]}
+        />
+      ) : null}
       <Group
         title="Mittyverse"
         rows={[
