@@ -81,6 +81,7 @@ export interface NewChildInput {
   name: string;
   email: string;
   password: string;
+  emailOtp?: string;
   /** YYYY-MM-DD; must be under 18. */
   dateOfBirth: string;
   grade?: string;

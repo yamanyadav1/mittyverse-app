@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen, TextField } from '@/components/ui';
 import { registerSchema, useRegister, type RegisterInput } from '@/features/auth';
+import { useSignupEmailVerification } from '@/features/auth/SignupEmailVerification';
 import { useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
@@ -11,6 +12,9 @@ import { validate, type FieldErrors } from '@/utils/form';
 export default function ParentRegisterScreen() {
   const { spacing, colors } = useAppTheme();
   const register = useRegister();
+  const emailVerification = useSignupEmailVerification((input: RegisterInput, emailOtp) =>
+    register.mutateAsync({ ...input, emailOtp }),
+  );
   const [values, setValues] = useState<RegisterInput>({
     name: '',
     email: '',
@@ -26,7 +30,7 @@ export default function ParentRegisterScreen() {
     const result = validate(registerSchema, values);
     if (result.errors) return setErrors(result.errors);
     setErrors({});
-    register.mutate(result.data);
+    emailVerification.start(result.data);
   };
 
   return (
@@ -76,14 +80,16 @@ export default function ParentRegisterScreen() {
           the code from their app if they are 18 or older.
         </AppText>
 
-        {register.error ? <AppText color={colors.danger}>{register.error.message}</AppText> : null}
+        {emailVerification.error ? (
+          <AppText color={colors.danger}>{emailVerification.error.message}</AppText>
+        ) : null}
 
         <Button
           title="Create Account"
           iconRight="arrow-forward"
           size="lg"
           onPress={onSubmit}
-          loading={register.isPending}
+          loading={emailVerification.starting}
         />
 
         <Link href="/login" style={{ alignSelf: 'center', padding: spacing.sm }}>
@@ -94,6 +100,7 @@ export default function ParentRegisterScreen() {
             </AppText>
           </AppText>
         </Link>
+        {emailVerification.dialog}
       </Screen>
     </KeyboardAvoidingView>
   );

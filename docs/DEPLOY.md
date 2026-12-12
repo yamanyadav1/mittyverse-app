@@ -60,6 +60,16 @@ Already-installed apps can switch without a new build: **Login → Server Settin
 - Move to a paid plan (Render Starter, Neon Launch) when you need more capacity; no code
   changes are needed.
 
+## Signup email verification
+
+Verify an owned sending domain in Resend. Add `RESEND_API_KEY` and `OTP_FROM_EMAIL` to the Render
+API service environment. Use a sender address at that verified domain, such as `accounts@mitty.in`
+if `mitty.in` is verified. Keep the key in Render, outside the repository and the Expo environment.
+
+Deploy the database migration and the Android update before adding both values. The API enforces
+verification for new accounts once both are present. `GET /api/v1/auth/email-verification` reports
+whether it is active. Existing logins continue to work. Test signup with an inbox you control.
+
 ## Shipping app changes (OTA updates)
 
 The app uses **EAS Update** (`expo-updates`). Installed apps download new JavaScript/design

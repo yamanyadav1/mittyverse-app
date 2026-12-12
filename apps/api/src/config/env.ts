@@ -17,6 +17,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   MENTOR_INVITE_CODE: z.string().min(6),
+  RESEND_API_KEY: z.string().trim().min(1).optional(),
+  OTP_FROM_EMAIL: z.email().optional(),
   PUBLIC_BASE_URL: z.url().default('http://localhost:4000'),
   UPLOAD_DIR: z.string().default('uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(100),

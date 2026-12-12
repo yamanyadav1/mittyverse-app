@@ -5,6 +5,11 @@ import { slotCode, timeRange } from '../signup-time-slots/signup-time-slots.sche
 
 const email = z.email().trim().toLowerCase();
 const password = z.string().min(8).max(128);
+const emailOtp = z
+  .string()
+  .regex(/^\d{6}$/, 'Enter the 6-digit email code')
+  .optional();
+export const sendSignupCodeSchema = z.object({ email });
 
 const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
 const tags = z.array(z.string().trim().min(1).max(60)).max(20);
@@ -40,6 +45,7 @@ export const onboardingSchema = z.object({
 export const createChildSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email,
+  emailOtp,
   password,
   dateOfBirth: validDob.refine(
     (dob) => ageOn(dob) < ADULT_AGE,
@@ -55,6 +61,7 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
     email,
+    emailOtp,
     password,
     role: z.enum(['STUDENT', 'MENTOR', 'PARENT']).default('STUDENT'),
     /** Parents: optional, links a child straight away (children can be added after login). */

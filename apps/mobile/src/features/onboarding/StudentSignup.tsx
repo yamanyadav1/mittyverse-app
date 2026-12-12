@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -18,8 +18,10 @@ import {
   registerSchema,
   useAuthStore,
   useRegister,
+  type OnboardingAnswers,
   type RegisterInput,
 } from '@/features/auth';
+import { useSignupEmailVerification } from '@/features/auth/SignupEmailVerification';
 import { useCreateChild } from '@/features/parents/parents.api';
 import { QuizFooter, QuizLayout } from './QuizLayout';
 import {
@@ -41,6 +43,9 @@ import { dmyToIso, isoToDmy, maskDate } from '@/utils/maskInput';
 
 const TOTAL = 5;
 const HERO = require('../../../assets/brand/innovator.jpg');
+type StudentSignupInput = RegisterInput & {
+  onboarding: OnboardingAnswers & { dateOfBirth: string };
+};
 
 const toggle = <T,>(list: T[], item: T) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
@@ -84,13 +89,28 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const { colors, spacing, radius } = useAppTheme();
   const register = useRegister();
   const createChild = useCreateChild();
+  const emailVerification = useSignupEmailVerification(
+    async (input: StudentSignupInput, emailOtp) => {
+      if (!forChild) return register.mutateAsync({ ...input, emailOtp });
+      const { dateOfBirth, ...onboarding } = input.onboarding;
+      const { name, email, password } = input;
+      const created = await createChild.mutateAsync({
+        name,
+        email,
+        password,
+        emailOtp,
+        dateOfBirth,
+        grade: onboarding.grade,
+        onboarding,
+      });
+      forChild.onDone({ name: created.name, email });
+    },
+  );
   const parentEmail = useAuthStore((s) => s.user?.email) ?? '';
   const [emailMode, setEmailMode] = useState<'mine' | 'other'>('mine');
   const [step, setStep] = useState(1);
   const signupTimings = useSignupTimeSlots(step === TOTAL);
   const child = !!forChild;
-  const saving = child ? createChild.isPending : register.isPending;
-  const saveError = child ? createChild.error : register.error;
 
   // Step 2: about you + account
   const [account, setAccount] = useState<RegisterInput>({
@@ -148,25 +168,12 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
       learningNeeds: needs,
       availability: { ...toAvailability(slots), timeSlots: signupTimings.data },
     };
-    if (forChild) {
-      const email = loginEmail.trim().toLowerCase();
-      createChild.mutate(
-        {
-          name: account.name.trim(),
-          email,
-          password: account.password,
-          dateOfBirth: isoDob,
-          grade,
-          onboarding: answers,
-        },
-        {
-          onSuccess: (c) => forChild.onDone({ name: c.name, email }),
-          onError: (e) => Alert.alert('Could not create the profile', e.message),
-        },
-      );
-      return;
-    }
-    register.mutate({ ...account, onboarding: { dateOfBirth: isoDob, ...answers } });
+    emailVerification.start({
+      ...account,
+      name: account.name.trim(),
+      email: loginEmail.trim().toLowerCase(),
+      onboarding: { dateOfBirth: isoDob, ...answers },
+    });
   };
 
   const onPickNeed = (n: string) => {
@@ -191,7 +198,7 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
         onNext={next}
         nextLabel={step === TOTAL ? 'Finish' : 'Next'}
         nextIcon={step === TOTAL ? 'checkmark' : 'arrow-forward'}
-        loading={saving}
+        loading={emailVerification.starting}
         disabled={step === TOTAL && !signupTimings.data}
       />
     ),
@@ -548,7 +555,10 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
           })}
         </View>
       ) : null}
-      {saveError ? <AppText color={colors.danger}>{saveError.message}</AppText> : null}
+      {emailVerification.error ? (
+        <AppText color={colors.danger}>{emailVerification.error.message}</AppText>
+      ) : null}
+      {emailVerification.dialog}
     </QuizLayout>
   );
 }

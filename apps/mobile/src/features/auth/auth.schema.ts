@@ -31,6 +31,7 @@ export const ADULT_AGE = 18;
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type SignupInput = RegisterInput & { onboarding?: OnboardingAnswers; emailOtp?: string };
 
 /** Answers from the student sign-up quiz (all optional). */
 export interface OnboardingAnswers {

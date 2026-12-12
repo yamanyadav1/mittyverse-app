@@ -44,6 +44,18 @@ model SignupTimeSlot {
   endTime   String @db.VarChar(5)
 }
 
+model SignupEmailOtp {
+  email      String    @id
+  nonce      String
+  codeHash   String
+  sentAt     DateTime
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+
+  @@index([expiresAt])
+}
+
 model Batch {
   id        String    @id @default(cuid())
   name      String    @unique
@@ -60,6 +72,7 @@ model User {
   name         String
   /// Unique per role: a parent may use their own email for a child they created.
   email        String
+  emailVerifiedAt DateTime?
   passwordHash String
   role         Role     @default(STUDENT)
   avatarUrl    String?

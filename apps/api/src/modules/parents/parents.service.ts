@@ -4,6 +4,7 @@ import { assertEmailFree } from '../../lib/emails.ts';
 import { hashPassword } from '../../lib/password.ts';
 import { prisma } from '../../lib/prisma.ts';
 import type { CreateChildInput } from '../auth/auth.schema.ts';
+import { withSignupEmail } from '../auth/email-otp.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 
 // No 0/O or 1/I/L so codes are easy to read out loud and type.
@@ -107,25 +108,27 @@ export const parentsService = {
   /** Create and link an under-18 student's account in one operation. */
   async createChild(
     parentId: string,
-    { password, dateOfBirth, onboarding, ...input }: CreateChildInput,
+    { password, dateOfBirth, onboarding, emailOtp, ...input }: CreateChildInput,
   ) {
     // The parent may use their own email: the child logs in on the Student tab.
     await assertEmailFree(input.email, 'STUDENT');
     // New students join the most recent batch until a mentor moves them.
     const batch = await prisma.batch.findFirst({ orderBy: { createdAt: 'desc' } });
-    const child = await prisma.user.create({
-      data: {
-        ...onboarding,
-        ...input,
-        role: 'STUDENT',
-        dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
-        batchId: batch?.id,
-        passwordHash: await hashPassword(password),
-        parents: { create: { parentId } },
-      },
-      select: childSelect,
-    });
-    return child;
+    return withSignupEmail(input.email, emailOtp, async (db, emailVerifiedAt) =>
+      db.user.create({
+        data: {
+          ...onboarding,
+          ...input,
+          role: 'STUDENT',
+          dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
+          batchId: batch?.id,
+          emailVerifiedAt,
+          passwordHash: await hashPassword(password),
+          parents: { create: { parentId } },
+        },
+        select: childSelect,
+      }),
+    );
   },
 
   async unlink(parentId: string, childId: string) {
