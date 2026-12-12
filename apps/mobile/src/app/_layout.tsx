@@ -51,6 +51,7 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)/server" options={{ presentation: 'modal' }} />
             </Stack.Protected>
             <Stack.Protected guard={isStudent}>
+              <Stack.Screen name="learn/[id]" />
               <Stack.Screen name="student" />
               <Stack.Screen name="parent-code" />
             </Stack.Protected>
