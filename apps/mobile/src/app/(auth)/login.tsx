@@ -6,12 +6,16 @@ import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-
 import { AppText, Button, Logo, Screen, SegmentedControl, TextField } from '@/components/ui';
 import { loginSchema, useLogin, type LoginInput } from '@/features/auth';
 import { ROLE_OPTIONS } from '@/features/auth/BrandMark';
+import { useResponsive } from '@/hooks/useResponsive';
 import { savedLogin } from '@/services/storage/savedLogin';
 import { HIT_TARGET, useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
 export default function LoginScreen() {
   const { spacing, colors, radius } = useAppTheme();
+  const { height } = useResponsive();
+  // Leave more space below the logo on tall phones and reclaim it on short screens.
+  const formGap = Math.min(112, spacing.xl + Math.max(0, height - 610));
   const login = useLogin();
   const [values, setValues] = useState<LoginInput>({ email: '', password: '', role: 'STUDENT' });
   const [errors, setErrors] = useState<FieldErrors<LoginInput>>({});
@@ -56,7 +60,7 @@ export default function LoginScreen() {
               backgroundColor: colors.primarySoft,
               borderRadius: radius.lg,
               paddingVertical: spacing.lg,
-              marginBottom: spacing.xl,
+              marginBottom: formGap,
             },
           ]}
         >
@@ -154,14 +158,6 @@ export default function LoginScreen() {
                 Create Account
               </AppText>
             </AppText>
-          </Link>
-          <Link href="/server" asChild>
-            <Pressable style={{ ...styles.option, gap: spacing.xs, paddingHorizontal: spacing.sm }}>
-              <Ionicons name="settings-outline" size={16} color={colors.textMuted} />
-              <AppText variant="caption" muted>
-                Server settings
-              </AppText>
-            </Pressable>
           </Link>
         </View>
       </Screen>
