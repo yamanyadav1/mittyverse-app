@@ -1,17 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen, SegmentedControl, TextField } from '@/components/ui';
 import { loginSchema, useLogin, type LoginInput } from '@/features/auth';
 import { ROLE_OPTIONS } from '@/features/auth/BrandMark';
 import { savedLogin } from '@/services/storage/savedLogin';
-import { useAppTheme } from '@/theme';
+import { HIT_TARGET, useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
 export default function LoginScreen() {
-  const { spacing, colors } = useAppTheme();
+  const { spacing, colors, radius } = useAppTheme();
   const login = useLogin();
   const [values, setValues] = useState<LoginInput>({ email: '', password: '', role: 'STUDENT' });
   const [errors, setErrors] = useState<FieldErrors<LoginInput>>({});
@@ -47,23 +47,35 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <Screen scroll centered style={{ gap: spacing.lg, maxWidth: 460 }}>
-        <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm }}>
-          <Logo width={170} />
-          <AppText variant="title">LMS Login</AppText>
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
+      <Screen scroll edges={['top', 'bottom', 'left', 'right']} style={styles.page}>
+        <View
+          style={[
+            styles.brandHeader,
+            {
+              backgroundColor: colors.primarySoft,
+              borderRadius: radius.lg,
+              paddingVertical: spacing.lg,
+              marginBottom: spacing.xl,
+            },
+          ]}
+        >
+          <Logo width={176} />
         </View>
 
-        <SegmentedControl
-          options={ROLE_OPTIONS}
-          value={values.role}
-          onChange={(role) => setValues((v) => ({ ...v, role }))}
-        />
-
         <View style={{ gap: spacing.md }}>
+          <AppText variant="display" accessibilityRole="header">
+            LMS Login
+          </AppText>
+          <SegmentedControl
+            options={ROLE_OPTIONS}
+            value={values.role}
+            onChange={(role) => setValues((v) => ({ ...v, role }))}
+          />
+
           <TextField
+            label="Email address"
             icon="mail-outline"
-            placeholder="Email address"
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -74,8 +86,8 @@ export default function LoginScreen() {
             error={errors.email}
           />
           <TextField
+            label="Password"
             icon="lock-closed-outline"
-            placeholder="Password"
             secureTextEntry
             autoComplete="password"
             textContentType="password"
@@ -85,15 +97,12 @@ export default function LoginScreen() {
             onChangeText={(password) => setValues((v) => ({ ...v, password }))}
             error={errors.password}
           />
-          <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-          >
+          <View style={[styles.accountOptions, { columnGap: spacing.md }]}>
             <Pressable
               onPress={() => setRemember((r) => !r)}
-              hitSlop={10}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: remember }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+              style={[styles.option, { gap: spacing.sm }]}
             >
               <Ionicons
                 name={remember ? 'checkbox' : 'square-outline'}
@@ -103,7 +112,8 @@ export default function LoginScreen() {
               <AppText variant="label">Remember me</AppText>
             </Pressable>
             <Pressable
-              hitSlop={10}
+              accessibilityRole="button"
+              style={styles.option}
               onPress={() =>
                 Alert.alert(
                   'Forgot password?',
@@ -116,13 +126,22 @@ export default function LoginScreen() {
               </AppText>
             </Pressable>
           </View>
+
+          {login.error ? (
+            <AppText accessibilityLiveRegion="polite" color={colors.danger}>
+              {login.error.message}
+            </AppText>
+          ) : null}
+
+          <Button title="Login" size="lg" onPress={onSubmit} loading={login.isPending} />
         </View>
 
-        {login.error ? <AppText color={colors.danger}>{login.error.message}</AppText> : null}
-
-        <Button title="Login" size="lg" onPress={onSubmit} loading={login.isPending} />
-
-        <View style={{ alignItems: 'center', gap: spacing.sm }}>
+        <View
+          style={[
+            styles.links,
+            { borderTopColor: colors.border, marginTop: spacing.lg, paddingTop: spacing.md },
+          ]}
+        >
           <Link
             href={
               values.role === 'MENTOR'
@@ -132,23 +151,37 @@ export default function LoginScreen() {
                   : '/register'
             }
           >
-            <AppText muted>
+            <AppText muted style={styles.linkText}>
               New to Mittyverse?{' '}
               <AppText color={colors.primary} variant="label">
                 Create Account
               </AppText>
             </AppText>
           </Link>
-          <Link href="/server" style={{ padding: spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="settings-outline" size={14} color={colors.textMuted} />
+          <Link href="/server" asChild>
+            <Pressable style={{ ...styles.option, gap: spacing.xs, paddingHorizontal: spacing.sm }}>
+              <Ionicons name="settings-outline" size={16} color={colors.textMuted} />
               <AppText variant="caption" muted>
                 Server settings
               </AppText>
-            </View>
+            </Pressable>
           </Link>
         </View>
       </Screen>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  page: { flexBasis: 'auto', flexShrink: 0, maxWidth: 460 },
+  brandHeader: { alignItems: 'center' },
+  accountOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  option: { minHeight: HIT_TARGET, flexDirection: 'row', alignItems: 'center' },
+  links: { alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
+  linkText: { textAlign: 'center' },
+});
