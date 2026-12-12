@@ -10,7 +10,6 @@ import { useDailyAttendance } from '@/features/attendance/attendance.api';
 import {
   AppBar,
   ClassHero,
-  Greeting,
   RecentClasses,
   openLesson,
   pickFeatured,
@@ -136,7 +135,6 @@ export default function MentorHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Mentor Home" />}
     >
-      <Greeting headline={'Ready to Inspire\nYour Makers?'} tone="primary" />
       <View style={[styles.row, { gap: spacing.sm }]}>
         <QuickAction
           icon="camera-outline"

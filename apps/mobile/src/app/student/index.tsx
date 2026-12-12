@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { Screen } from '@/components/ui';
 import { ClassFeed } from '@/features/home/ClassFeed';
-import { AppBar, Greeting } from '@/features/home/HomeParts';
+import { AppBar } from '@/features/home/HomeParts';
 import { useAppTheme } from '@/theme';
 
 export default function StudentHome() {
@@ -25,7 +25,6 @@ export default function StudentHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Student Home" profileHref="/student/profile" />}
     >
-      <Greeting headline={"Let's Build\nSomething Great!"} />
       <ClassFeed />
     </Screen>
   );

@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, EmptyState } from '@/components/ui';
-import { Heading, openLesson } from '@/features/home/HomeParts';
+import { AppText } from '@/components/ui';
+import { openLesson } from '@/features/home/HomeParts';
 import { TaskChecklist } from '@/features/lessons/TaskChecklist';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useAppTheme } from '@/theme';
@@ -12,25 +12,9 @@ import type { Lesson } from '@/types/models';
 /** Today's class: a video banner, then each task as a card with its status. */
 export function TodaysWork({ lesson }: { lesson: Lesson | null }) {
   const { colors, spacing, radius, shadow } = useAppTheme();
-  if (!lesson)
-    return (
-      <View style={{ gap: spacing.sm }}>
-        <Heading title="Today's Work" subtitle="What we did in today's class" />
-        <EmptyState
-          icon="sunny-outline"
-          title="Nothing posted yet"
-          message="Your mentor will share today's work after class."
-        />
-      </View>
-    );
+  if (!lesson) return <AppText muted>No work posted today.</AppText>;
   return (
     <View style={{ gap: spacing.sm }}>
-      <Heading
-        title="Today's Work"
-        subtitle="What we did in today's class"
-        action="View Details"
-        onAction={() => openLesson(lesson.id)}
-      />
       <Pressable
         onPress={() => openLesson(lesson.id)}
         accessibilityRole="button"

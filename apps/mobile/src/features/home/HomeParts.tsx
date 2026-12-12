@@ -11,10 +11,9 @@ import { isToday } from '@/features/lessons/LessonCard';
 import { classState, formatDuration, startClock, timeRange } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useHasNewActivity } from '@/features/notifications/activity';
-import { useResponsive } from '@/hooks/useResponsive';
-import { fonts, useAppTheme } from '@/theme';
+import { useAppTheme } from '@/theme';
 import type { Lesson } from '@/types/models';
-import { firstName, formatDate, greeting } from '@/utils/format';
+import { formatDate } from '@/utils/format';
 
 export const openLesson = (id: string) =>
   router.push({ pathname: '/lessons/[id]', params: { id } });
@@ -139,33 +138,6 @@ export function AppBar({ title, profileHref }: { title: string; profileHref?: Hr
       >
         <Avatar name={user?.name} uri={user?.avatarUrl} size={34} />
       </Pressable>
-    </View>
-  );
-}
-
-/** "Good evening, Name 👋" with a big serif headline. */
-export function Greeting({ headline, tone }: { headline: string; tone?: 'primary' }) {
-  const { colors } = useAppTheme();
-  const { isTablet } = useResponsive();
-  const user = useAuthStore((s) => s.user);
-  // Re-renders every minute, so the greeting changes while the app stays open.
-  const now = useNow();
-  return (
-    <View style={styles.hello}>
-      <AppText variant="label" muted>
-        {greeting(now)}, {firstName(user?.name)} 👋
-      </AppText>
-      <AppText
-        style={{
-          fontFamily: fonts.display,
-          fontSize: isTablet ? 40 : 28,
-          lineHeight: isTablet ? 48 : 36,
-          letterSpacing: -0.4,
-          color: tone === 'primary' ? '#3B1179' : colors.text,
-        }}
-      >
-        {headline}
-      </AppText>
     </View>
   );
 }
@@ -464,7 +436,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#fff',
   },
-  hello: { gap: 4, paddingTop: 4 },
   appBar: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 60, zIndex: 2 },
   appBarMark: { width: 30, height: 30, marginRight: 4 },
   hero: { overflow: 'hidden' },

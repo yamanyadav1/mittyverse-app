@@ -8,7 +8,7 @@ import { AppText, Avatar, ErrorView, LoadingView, Screen } from '@/components/ui
 import { ROLE_LABEL, useAdminOverview, type PersonRole } from '@/features/admin/admin.api';
 import { Image } from 'expo-image';
 
-import { AppBar, Greeting, openLesson, useNow } from '@/features/home/HomeParts';
+import { AppBar, openLesson, useNow } from '@/features/home/HomeParts';
 import { classState, formatDuration, timeRange } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -136,7 +136,6 @@ export default function AdminHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Admin" />}
     >
-      <Greeting headline={'Your Makerspace\nat a Glance'} tone="primary" />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (

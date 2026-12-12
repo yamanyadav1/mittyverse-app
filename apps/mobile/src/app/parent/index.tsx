@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { Screen } from '@/components/ui';
 import { ClassFeed } from '@/features/home/ClassFeed';
-import { AppBar, Greeting } from '@/features/home/HomeParts';
+import { AppBar } from '@/features/home/HomeParts';
 import { ChildOverview, FeesDueBanner } from '@/features/parents/ChildOverview';
 import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
 import { useActiveChild } from '@/features/parents/parents.api';
@@ -30,7 +30,6 @@ export default function ParentHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Parent Home" />}
     >
-      <Greeting headline={"Follow Your Child's\nMaker Journey"} tone="primary" />
       <ChildSwitcher />
       {child ? (
         <>

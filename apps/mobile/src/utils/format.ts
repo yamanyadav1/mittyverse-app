@@ -41,12 +41,4 @@ export function shiftDate(iso: string, days: number) {
   return toIsoDate(d);
 }
 
-/** Time-of-day greeting from the phone's clock: 5–12 morning, 12–17 afternoon, else evening. */
-export function greeting(date = new Date()) {
-  const h = date.getHours();
-  if (h >= 5 && h < 12) return 'Good morning';
-  if (h >= 12 && h < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
 export const firstName = (name?: string | null) => name?.split(' ')[0] ?? '';
