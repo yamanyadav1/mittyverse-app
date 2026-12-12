@@ -12,12 +12,13 @@ async function read(): Promise<string | null> {
 }
 
 /**
- * API base URL. Defaults to EXPO_PUBLIC_API_URL from the build, but can be
- * changed inside the app (login screen → "Server settings"), so one APK can
- * point at a laptop on the same Wi-Fi, a staging server or production.
+ * Production always uses the configured live API. Older installations can still
+ * have a laptop/server override saved from before server settings were removed.
+ * Development and staging retain overrides for testing.
  */
 export const serverUrl = {
   async get(): Promise<string> {
+    if (env.appEnv === 'production') return env.apiUrl;
     if (cached === undefined) cached = await read();
     return cached ?? env.apiUrl;
   },
