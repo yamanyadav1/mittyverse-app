@@ -18,7 +18,6 @@ import {
 } from '@/components/ui';
 import { attendanceChip } from '@/features/attendance/attendance.ui';
 import { useRole } from '@/features/auth';
-import { LessonReading } from '@/features/learn/LessonReading';
 import { TaskChecklist } from '@/features/lessons/TaskChecklist';
 import { classState, formatDuration, timeRange } from '@/features/lessons/classTime';
 import { lessonCover } from '@/features/lessons/lessonCover';
@@ -269,8 +268,6 @@ export default function LessonDetailScreen() {
           <SectionHeader title="What we did" />
           <AppText>{lesson.content || lesson.summary}</AppText>
         </View>
-
-        <LessonReading lesson={lesson} />
 
         {lesson.attendance ? (
           <SessionAttendanceCard

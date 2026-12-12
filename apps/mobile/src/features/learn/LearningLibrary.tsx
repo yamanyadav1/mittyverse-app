@@ -8,7 +8,7 @@ import { AppText, Button, EmptyState, TextField } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { surfaceCard, useAppTheme } from '@/theme';
 
-import { topicImage } from './lessonTopics';
+import { topicImage } from './topicImage';
 import { LEARNING_TOPICS } from './topics';
 
 export function LearningLibrary() {
