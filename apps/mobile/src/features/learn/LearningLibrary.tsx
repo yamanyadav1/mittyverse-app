@@ -1,15 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, EmptyState, TextField } from '@/components/ui';
-import { useAppTheme } from '@/theme';
+import { AppText, Button, EmptyState, TextField } from '@/components/ui';
+import { useResponsive } from '@/hooks/useResponsive';
+import { surfaceCard, useAppTheme } from '@/theme';
 
+import { topicImage } from './lessonTopics';
 import { LEARNING_TOPICS } from './topics';
 
 export function LearningLibrary() {
-  const { colors, spacing } = useAppTheme();
+  const { colors, spacing, radius } = useAppTheme();
+  const { isTablet, width } = useResponsive();
+  const columns = isTablet ? 3 : width < 350 ? 1 : 2;
+  const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const topics = LEARNING_TOPICS.filter((topic) =>
@@ -29,34 +35,57 @@ export function LearningLibrary() {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      {topics.map((topic) => (
-        <Pressable
-          key={topic.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Read ${topic.title} notes`}
-          onPress={() => router.push({ pathname: '/learn/[id]', params: { id: topic.id } })}
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
-            paddingVertical: spacing.md,
-            paddingHorizontal: spacing.sm,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-            backgroundColor: pressed ? colors.primarySoft : 'transparent',
-          })}
-        >
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            <AppText variant="label" style={{ fontSize: 16 }}>
-              {topic.title}
-            </AppText>
-            <AppText variant="caption" muted>
-              {topic.summary}
-            </AppText>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
-        </Pressable>
-      ))}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+        {(query || expanded ? topics : topics.slice(0, 4)).map((topic) => (
+          <Pressable
+            key={topic.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Read ${topic.title} notes`}
+            onPress={() => router.push({ pathname: '/learn/[id]', params: { id: topic.id } })}
+            style={({ pressed }) => ({
+              ...surfaceCard,
+              width: columns === 1 ? '100%' : columns === 2 ? '47%' : '31%',
+              borderRadius: radius.lg,
+              overflow: 'hidden',
+              opacity: pressed ? 0.75 : 1,
+              backgroundColor: colors.surface,
+            })}
+          >
+            <Image
+              source={topicImage(topic.id)}
+              contentFit="cover"
+              style={{ width: '100%', aspectRatio: 1.5 }}
+            />
+            <View style={{ padding: spacing.sm + 4, flex: 1, gap: spacing.xs }}>
+              <AppText variant="label" style={{ fontSize: 16 }}>
+                {topic.title}
+              </AppText>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.xs,
+                  marginTop: 'auto',
+                  paddingTop: spacing.xs,
+                }}
+              >
+                <Ionicons name="book-outline" size={14} color={colors.primary} />
+                <AppText variant="caption" color={colors.primary}>
+                  Read notes
+                </AppText>
+              </View>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+      {!query && topics.length > 4 ? (
+        <Button
+          title={expanded ? 'Show less' : 'Show more'}
+          icon={expanded ? 'chevron-up' : 'chevron-down'}
+          variant="outline"
+          onPress={() => setExpanded((value) => !value)}
+        />
+      ) : null}
       {!topics.length ? (
         <EmptyState
           icon="search-outline"

@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Chip } from '@/components/ui';
 import { useRole } from '@/features/auth';
+import { LessonReading } from '@/features/learn/LessonReading';
 import { openVideo } from '@/features/videos/VideoCard';
 import { isExternalVideo } from '@/features/videos/videos.api';
 import { useAppTheme } from '@/theme';
@@ -147,6 +148,7 @@ export function SessionCard({ lesson, number, defaultOpen = false }: SessionCard
               ))}
             </View>
           ) : null}
+          <LessonReading lesson={lesson} />
           {total ? <TaskChecklist tasks={lesson.tasks} /> : null}
           {lesson._count.videos ? <SessionVideos lessonId={lesson.id} /> : null}
           <Pressable
