@@ -19,6 +19,7 @@ const envSchema = z.object({
   MENTOR_INVITE_CODE: z.string().min(6),
   RESEND_API_KEY: z.string().trim().min(1).optional(),
   OTP_FROM_EMAIL: z.email().optional(),
+  EXPO_PUSH_ACCESS_TOKEN: z.string().trim().min(1).optional(),
   PUBLIC_BASE_URL: z.url().default('http://localhost:4000'),
   UPLOAD_DIR: z.string().default('uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(100),

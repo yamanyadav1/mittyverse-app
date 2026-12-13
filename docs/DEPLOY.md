@@ -72,6 +72,28 @@ whether it is active. Existing logins continue to work. Test signup with an inbo
 
 ## Shipping app changes (OTA updates)
 
+### Android push notifications
+
+1. In Firebase, register Android package `com.mittyverse.app`. Add its
+   `google-services.json` to the EAS production environment as a **file** named
+   `GOOGLE_SERVICES_JSON`. For a local build, set `GOOGLE_SERVICES_JSON` to the file's path.
+2. Upload the Firebase FCM v1 service account key to the Mittyverse project's Android
+   credentials in Expo. Keep that private key out of Git and out of the app bundle.
+   See the [Expo FCM setup guide](https://docs.expo.dev/push-notifications/fcm-credentials/).
+3. Build and install a new Android APK using the signing key for the installed app.
+   The push module requires runtime **1.1.0**. An OTA update cannot add it to the
+   older runtime. For EAS, the `preview` profile produces an APK.
+4. Open the new app as a student or parent and allow notifications. Test with a class
+   and a video, then with a timed class and its linked parent while the app is closed.
+   The Android system controls whether the parent channel can vibrate.
+
+The Render API processes due alerts every 30 seconds while it is awake. For dependable
+session reminders, keep the API running continuously. If the API is sleeping at an alert
+time, alerts are delayed or expire. If Expo enhanced push security is enabled, add its
+access token to Render as `EXPO_PUSH_ACCESS_TOKEN`.
+
+### JavaScript updates
+
 The app uses **EAS Update** (`expo-updates`). Installed apps download new JavaScript/design
 changes on launch and apply them the next time they open, with no reinstall.
 

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { useChildStore } from '@/features/parents/childStore';
+import { unregisterPushDevice } from '@/features/notifications/pushDevice';
 import { tokenStorage } from '@/services/storage/tokenStorage';
 import type { AuthResponse, User } from '@/types/models';
 
@@ -43,9 +44,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user) => set({ user }),
 
   signOut: async () => {
-    await tokenStorage.clear();
-    useChildStore.getState().setChildId(null);
-    set({ user: null, status: 'unauthenticated' });
+    set({ user: null, status: 'loading' });
+    try {
+      await unregisterPushDevice().catch(() => undefined);
+      await tokenStorage.clear();
+      useChildStore.getState().setChildId(null);
+    } finally {
+      set({ status: 'unauthenticated' });
+    }
   },
 }));
 

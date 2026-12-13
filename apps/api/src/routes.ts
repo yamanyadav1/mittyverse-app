@@ -10,6 +10,7 @@ import { holidaysRoutes } from './modules/holidays/holidays.routes.ts';
 import { galleryRoutes } from './modules/gallery/gallery.routes.ts';
 import { parentsRoutes } from './modules/parents/parents.routes.ts';
 import { projectsRoutes } from './modules/projects/projects.routes.ts';
+import { pushRoutes } from './modules/push/push.routes.ts';
 import { signupTimeSlotsRoutes } from './modules/signup-time-slots/signup-time-slots.routes.ts';
 import { tasksRoutes } from './modules/tasks/tasks.routes.ts';
 import { usersRoutes } from './modules/users/users.routes.ts';
@@ -20,6 +21,7 @@ export const apiRouter = Router()
     res.json({ data: { status: 'ok', time: new Date().toISOString() } });
   })
   .use('/auth', authRoutes)
+  .use('/push', pushRoutes)
   .use('/signup-time-slots', signupTimeSlotsRoutes)
   .use('/admin', adminRoutes)
   .use('/users', usersRoutes)

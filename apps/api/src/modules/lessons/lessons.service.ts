@@ -5,6 +5,7 @@ import { prisma } from '../../lib/prisma.ts';
 import { isStaff } from '../../lib/roles.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
+import { enqueuePost, scheduleSessionAlerts } from '../push/push.jobs.ts';
 import { userSummarySelect } from '../users/users.select.ts';
 import type { CreateLessonInput, ListLessonsQuery, UpdateLessonInput } from './lessons.schema.ts';
 
@@ -176,17 +177,22 @@ export const lessonsService = {
     mentorId: string,
     { date, tasks, startsAt, endsAt, subject, subjects, summary, ...data }: CreateLessonInput,
   ) {
-    return prisma.lesson.create({
-      data: {
-        ...data,
-        summary: summaryOf(summary, data.content, data.title),
-        ...subjectFields(subject, subjects),
-        date: toDate(date),
-        startsAt: startsAt ? new Date(startsAt) : undefined,
-        endsAt: endsAt ? new Date(endsAt) : undefined,
-        mentorId,
-        tasks: { create: tasks.map((title, position) => ({ title, position })) },
-      },
+    return prisma.$transaction(async (tx) => {
+      const lesson = await tx.lesson.create({
+        data: {
+          ...data,
+          summary: summaryOf(summary, data.content, data.title),
+          ...subjectFields(subject, subjects),
+          date: toDate(date),
+          startsAt: startsAt ? new Date(startsAt) : undefined,
+          endsAt: endsAt ? new Date(endsAt) : undefined,
+          mentorId,
+          tasks: { create: tasks.map((title, position) => ({ title, position })) },
+        },
+      });
+      await enqueuePost(tx, 'CLASS_POSTED', lesson);
+      await scheduleSessionAlerts(tx, lesson);
+      return lesson;
     });
   },
 
@@ -235,7 +241,9 @@ export const lessonsService = {
           });
         }
       }
-      return tx.lesson.findUniqueOrThrow({ where: { id } });
+      const lesson = await tx.lesson.findUniqueOrThrow({ where: { id } });
+      if (startsAt !== undefined || endsAt !== undefined) await scheduleSessionAlerts(tx, lesson);
+      return lesson;
     });
   },
 

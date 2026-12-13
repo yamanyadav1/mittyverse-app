@@ -5,6 +5,7 @@ import { isStaff } from '../../lib/roles.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
 import { studentFeedScope } from '../lessons/lessons.service.ts';
+import { enqueuePost } from '../push/push.jobs.ts';
 import { userSummarySelect } from '../users/users.select.ts';
 import type { CreateVideoInput, ListVideosQuery, UpdateVideoInput } from './videos.schema.ts';
 
@@ -35,8 +36,12 @@ export const videosService = {
       batchId ??= lesson.batchId ?? undefined;
     }
     const { title, description, lessonId, topic } = input;
-    return prisma.video.create({
-      data: { mentorId, url, thumbnailUrl, title, description, batchId, lessonId, topic },
+    return prisma.$transaction(async (tx) => {
+      const video = await tx.video.create({
+        data: { mentorId, url, thumbnailUrl, title, description, batchId, lessonId, topic },
+      });
+      await enqueuePost(tx, 'VIDEO_POSTED', video);
+      return video;
     });
   },
 

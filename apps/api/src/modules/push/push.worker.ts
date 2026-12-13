@@ -1,0 +1,225 @@
+import { env } from '../../config/env.ts';
+import type { Prisma } from '../../generated/prisma/client.ts';
+import { logger } from '../../lib/logger.ts';
+import { prisma } from '../../lib/prisma.ts';
+
+const minute = 60_000;
+const clock = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+const include = { lesson: true, video: { include: { lesson: true } } } as const;
+type Job = Prisma.PushJobGetPayload<{ include: typeof include }>;
+type ExpoResult = { status: 'ok' | 'error'; id?: string; details?: { error?: string } };
+
+/** Invert the same creation date, class date and batch rules as the student feed. */
+function eligibleStudents(post: { batchId: string | null; createdAt: Date }, classDate?: Date) {
+  const day = classDate?.toISOString().slice(0, 10);
+  const dayEnd = day && new Date(`${day}T23:59:59.999+05:30`);
+  return {
+    role: 'STUDENT',
+    ...(post.batchId ? { batchId: post.batchId } : {}),
+    createdAt: { lte: dayEnd && dayEnd < post.createdAt ? dayEnd : post.createdAt },
+  } satisfies Prisma.UserWhereInput;
+}
+
+function messageFor(job: Job, now: Date) {
+  if (job.kind === 'CLASS_POSTED' && job.lesson) {
+    return {
+      audience: eligibleStudents(job.lesson, job.lesson.date),
+      title: 'New class posted',
+      body: job.lesson.title,
+      channelId: 'student-activity',
+    };
+  }
+  if (job.kind === 'VIDEO_POSTED' && job.video) {
+    const { video } = job;
+    const audience = eligibleStudents(video);
+    return {
+      audience: video.lesson
+        ? { AND: [audience, eligibleStudents(video.lesson, video.lesson.date)] }
+        : audience,
+      title: 'New class video',
+      body: video.lesson ? `${video.title} · ${video.lesson.title}` : video.title,
+      channelId: 'student-activity',
+    };
+  }
+  const lesson = job.lesson;
+  if (!lesson?.startsAt || !lesson.endsAt || lesson.startsAt >= lesson.endsAt) return null;
+  const ending = job.kind === 'SESSION_ENDING';
+  const remaining = lesson.endsAt.getTime() - now.getTime();
+  if (ending ? remaining <= 0 || remaining > 15 * minute || lesson.startsAt > now : remaining > 0)
+    return null;
+  const range = `${clock.formatRange(lesson.startsAt, lesson.endsAt)} IST`;
+  const status = ending ? `Ends in about ${Math.ceil(remaining / minute)} min.` : 'Session ended.';
+  return {
+    audience: {
+      role: 'PARENT',
+      children: { some: { child: eligibleStudents(lesson, lesson.date) } },
+    } satisfies Prisma.UserWhereInput,
+    title: ending ? 'Session ending soon' : 'Session ended',
+    body: `${lesson.title} · ${range}\n${status}`,
+    channelId: 'parent-session-alerts',
+  };
+}
+
+async function expoRequest<T>(path: 'send' | 'getReceipts', body: unknown): Promise<T> {
+  const response = await fetch(`https://exp.host/--/api/v2/push/${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...(env.EXPO_PUSH_ACCESS_TOKEN
+        ? { Authorization: `Bearer ${env.EXPO_PUSH_ACCESS_TOKEN}` }
+        : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`Expo push ${path} returned HTTP ${response.status}`);
+  const result = (await response.json()) as { data?: T };
+  if (!result.data) throw new Error(`Expo push ${path} returned no data`);
+  return result.data;
+}
+
+async function sendJob(job: Job, claimedUntil: Date) {
+  const now = new Date();
+  const message = messageFor(job, now);
+  if (!message) return false;
+  const { audience, ...content } = message;
+  const devices = await prisma.pushDevice.findMany({
+    where: { user: audience, token: { notIn: job.sentTokens } },
+    orderBy: { token: 'asc' },
+    take: 100,
+  });
+  if (!devices.length) return false;
+
+  const tickets = await expoRequest<ExpoResult[]>(
+    'send',
+    devices.map(({ token }) => ({
+      ...content,
+      to: token,
+      priority: 'high',
+      sound: 'default',
+      expiration: Math.floor(job.expiresAt.getTime() / 1000),
+    })),
+  );
+  if (tickets.length !== devices.length) throw new Error('Unexpected Expo push ticket count');
+  const receipts = [];
+  const handled = [];
+  for (const [index, device] of devices.entries()) {
+    const ticket = tickets[index];
+    if (!ticket) throw new Error('Missing Expo push ticket');
+    if (ticket.status === 'ok' && ticket.id) {
+      receipts.push({
+        id: ticket.id,
+        token: device.token,
+        deviceUpdatedAt: device.updatedAt,
+        checkAt: new Date(Date.now() + 15 * minute),
+      });
+    } else if (ticket.details?.error === 'DeviceNotRegistered') {
+      await prisma.pushDevice.deleteMany({
+        where: { token: device.token, updatedAt: device.updatedAt },
+      });
+    } else {
+      logger.warn({ code: ticket.details?.error, kind: job.kind }, 'Push ticket rejected');
+      if (ticket.details?.error === 'MessageRateExceeded') continue;
+    }
+    handled.push(device.token);
+  }
+  await prisma.$transaction([
+    prisma.pushReceipt.createMany({ data: receipts, skipDuplicates: true }),
+    prisma.pushJob.updateMany({
+      where: { id: job.id, claimedUntil },
+      data: { sentTokens: { push: handled } },
+    }),
+  ]);
+  return devices.length === 100 || handled.length !== devices.length;
+}
+
+async function checkReceipts(now: Date) {
+  const rows = await prisma.pushReceipt.findMany({ where: { checkAt: { lte: now } }, take: 100 });
+  if (!rows.length) return;
+  const receipts = await expoRequest<Record<string, ExpoResult>>('getReceipts', {
+    ids: rows.map(({ id }) => id),
+  });
+  for (const row of rows) {
+    const receipt = receipts[row.id];
+    if (!receipt && now.getTime() - row.checkAt.getTime() < 45 * minute) continue;
+    const code = receipt?.details?.error;
+    if (code === 'DeviceNotRegistered') {
+      await prisma.pushDevice.deleteMany({
+        where: { token: row.token, updatedAt: row.deviceUpdatedAt },
+      });
+    } else if (receipt?.status === 'error') {
+      logger.warn({ code }, 'Push delivery rejected');
+    }
+    await prisma.pushReceipt.deleteMany({ where: { id: row.id } });
+  }
+}
+
+async function dispatchDueJobs() {
+  const now = new Date();
+  const available = {
+    finishedAt: null,
+    expiresAt: { gt: now },
+    retryAt: { lte: now },
+    OR: [{ claimedUntil: null }, { claimedUntil: { lte: now } }],
+  };
+  const jobs = await prisma.pushJob.findMany({
+    where: available,
+    orderBy: { retryAt: 'asc' },
+    take: 25,
+  });
+  for (const { id } of jobs) {
+    const claimedUntil = new Date(Date.now() + 2 * minute);
+    const claim = await prisma.pushJob.updateMany({
+      where: { id, ...available },
+      data: { claimedUntil },
+    });
+    if (!claim.count) continue;
+    const job = await prisma.pushJob.findFirst({ where: { id, claimedUntil }, include });
+    if (!job || job.expiresAt.getTime() <= Date.now()) continue;
+    let retry = false;
+    try {
+      retry = await sendJob(job, claimedUntil);
+    } catch (error) {
+      logger.warn({ err: error, kind: job.kind }, 'Push delivery will retry');
+      retry = true;
+    }
+    await prisma.pushJob.updateMany({
+      where: { id, claimedUntil },
+      data: {
+        claimedUntil: null,
+        ...(retry
+          ? { retryAt: new Date(Date.now() + 30_000) }
+          : { finishedAt: new Date(), sentTokens: [] }),
+      },
+    });
+  }
+  await checkReceipts(now);
+  await prisma.pushJob.deleteMany({
+    where: { expiresAt: { lt: new Date(now.getTime() - 86_400_000) } },
+  });
+}
+
+export function startPushWorker() {
+  let active: Promise<void> | undefined;
+  const tick = () => {
+    active ??= dispatchDueJobs()
+      .catch((error: unknown) => logger.error({ err: error }, 'Push worker failed'))
+      .finally(() => {
+        active = undefined;
+      });
+  };
+  const timer = setInterval(tick, 30_000);
+  timer.unref();
+  tick();
+  return () => {
+    clearInterval(timer);
+    return active;
+  };
+}

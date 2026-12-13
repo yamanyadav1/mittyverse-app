@@ -68,6 +68,7 @@ model Batch {
 }
 
 model User {
+  pushDevices PushDevice[]
   id           String   @id @default(cuid())
   name         String
   /// Unique per role: a parent may use their own email for a child they created.
@@ -204,6 +205,7 @@ model Project {
 }
 
 model Video {
+  pushJobs PushJob[]
   id           String   @id @default(cuid())
   title        String
   description  String?
@@ -225,6 +227,7 @@ model Video {
 
 /// "Today's work": what the class did on a given day, posted by a mentor.
 model Lesson {
+  pushJobs PushJob[]
   id        String       @id @default(cuid())
   date      DateTime     @db.Date
   title     String
@@ -249,6 +252,45 @@ model Lesson {
   updatedAt DateTime     @updatedAt
 
   @@index([batchId, date])
+}
+
+enum PushKind {
+  CLASS_POSTED
+  VIDEO_POSTED
+  SESSION_ENDING
+  SESSION_ENDED
+}
+
+model PushDevice {
+  token String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+
+model PushJob {
+  id String @id
+  kind PushKind
+  lessonId String?
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  videoId String?
+  video Video? @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  dueAt DateTime
+  expiresAt DateTime
+  retryAt DateTime
+  claimedUntil DateTime?
+  finishedAt DateTime?
+  sentTokens String[] @default([])
+  @@index([finishedAt, retryAt])
+}
+
+model PushReceipt {
+  id String @id
+  token String
+  deviceUpdatedAt DateTime
+  checkAt DateTime
+  @@index([checkAt])
 }
 
 /// A checklist item a mentor attaches to a lesson ("Watch the recording", "Finish the wiring").

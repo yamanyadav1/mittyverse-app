@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react';
 
 import { LoadingView } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
+import { PushRegistration } from '@/features/notifications/PushRegistration';
 import { ParentGate } from '@/features/parents/ParentGate';
 import { UpdateBanner } from '@/features/updates/UpdateBanner';
 import { AppProviders } from '@/providers/AppProviders';
@@ -101,6 +102,7 @@ export default function RootLayout() {
         </MaybeParentGate>
       )}
       <UpdateBanner />
+      <PushRegistration />
     </AppProviders>
   );
 }
