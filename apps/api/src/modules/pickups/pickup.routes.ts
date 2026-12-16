@@ -9,6 +9,12 @@ import { validate } from '../../middlewares/validate.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { created, currentUser, ok, validated } from '../../utils/http.ts';
 import {
+  addMember,
+  revokeMember,
+  pickupDesk,
+  approveVisitor,
+  collectVisitor,
+  familyLookup,
   cancel,
   checkPass,
   collect,
@@ -28,7 +34,7 @@ const limit = (count: number) =>
   });
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 3, fieldSize: 512 },
+  limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 4, fieldSize: 512 },
 }).single('file');
 const parent = authorize('PARENT');
 const staff = authorize('ADMIN', 'MENTOR');
@@ -40,6 +46,14 @@ const name = z
   .max(80)
   .regex(/^(?=.*\p{L})[\p{L}\p{M} .’'-]+$/u, 'Enter a name or relationship using letters.');
 const guest = day.extend({ guestName: name, relationship: name });
+const member = guest.omit({ day: true });
+const visitor = guest.extend({ parentId: z.string().min(1).max(100) });
+const presented = z.object({ number: z.string().regex(/^[FP][0-9A-F]{10}$/) });
+const identity = z.object({ checkedIdentity: z.literal(true) });
+const handover = presented.extend({
+  checkedIdentity: z.literal(true),
+  revision: z.string().length(64),
+});
 const code = z.object({ code: z.string().regex(/^\d{8}$/) });
 const confirmation = code.extend({ id: z.string().min(1), checkedIdentity: z.literal(true) });
 const family = (req: Request) => ({
@@ -56,6 +70,89 @@ export const pickupRoutes = Router()
     next();
   })
   .get('/notices', staff, async (_req, res) => ok(res, await notices()))
+  .get('/requests', parent, async (req, res) => ok(res, await notices(currentUser(req).sub)))
+  .get('/desk/:childId', staff, async (req, res) =>
+    ok(res, await pickupDesk(String(req.params.childId))),
+  )
+  .post(
+    '/desk/:childId/visitor',
+    staff,
+    limit(15),
+    upload,
+    validate({ body: visitor }),
+    async (req, res) => {
+      const { parentId, day, ...person } = validated<z.infer<typeof visitor>>(req, 'body');
+      created(
+        res,
+        await issue(
+          { parentId, childId: String(req.params.childId) },
+          day,
+          { ...person, guestPhoto: await portrait(req.file) },
+          currentUser(req).sub,
+        ),
+      );
+    },
+  )
+  .post(
+    '/desk/:childId/visitor/:id/collect',
+    staff,
+    validate({ body: identity }),
+    async (req, res) => {
+      await collectVisitor(String(req.params.childId), String(req.params.id), currentUser(req).sub);
+      ok(res, { collected: true });
+    },
+  )
+  .post(
+    '/desk/:childId/check',
+    staff,
+    limit(30),
+    validate({ body: presented }),
+    async (req, res) => {
+      ok(
+        res,
+        await familyLookup(
+          String(req.params.childId),
+          validated<z.infer<typeof presented>>(req, 'body').number,
+        ),
+      );
+    },
+  )
+  .post(
+    '/desk/:childId/collect',
+    staff,
+    limit(30),
+    validate({ body: handover }),
+    async (req, res) => {
+      const { number, revision } = validated<z.infer<typeof handover>>(req, 'body');
+      await familyLookup(String(req.params.childId), number, {
+        revision,
+        staffId: currentUser(req).sub,
+      });
+      ok(res, { collected: true });
+    },
+  )
+  .post('/card/:childId/visitor/:id/approve', parent, async (req, res) => {
+    await approveVisitor(family(req), String(req.params.id));
+    ok(res, { approved: true });
+  })
+  .post(
+    '/card/:childId/members',
+    parent,
+    limit(16),
+    upload,
+    validate({ body: member }),
+    async (req, res) => {
+      const person = validated<z.infer<typeof member>>(req, 'body');
+      created(
+        res,
+        await addMember(family(req), { ...person, guestPhoto: await portrait(req.file) }),
+      );
+    },
+  )
+  .delete('/card/:childId/members/:number', parent, async (req, res) => {
+    await revokeMember(family(req), String(req.params.number));
+    res.status(204).end();
+  })
   .post('/check', staff, limit(30), validate({ body: code }), async (req, res) => {
     ok(res, await checkPass(validated<z.infer<typeof code>>(req, 'body').code));
   })

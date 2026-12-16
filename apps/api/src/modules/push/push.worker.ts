@@ -16,7 +16,15 @@ const clock = new Intl.DateTimeFormat('en-IN', {
 const include = {
   lesson: true,
   video: { include: { lesson: true } },
-  pickup: { select: { cancelledAt: true, collectedAt: true } },
+  pickup: {
+    select: {
+      cancelledAt: true,
+      collectedAt: true,
+      requestedById: true,
+      approvedAt: true,
+      parentId: true,
+    },
+  },
 } as const;
 type Job = Prisma.PushJobGetPayload<{ include: typeof include }>;
 type ExpoResult = { status: 'ok' | 'error'; id?: string; details?: { error?: string } };
@@ -35,9 +43,21 @@ function eligibleStudents(post: { batchId: string | null; createdAt: Date }, cla
 function messageFor(job: Job, now: Date) {
   if (job.kind === 'PICKUP_CHANGED') {
     if (!job.pickup || job.pickup.collectedAt) return null;
+    if (job.pickup.requestedById && !job.pickup.cancelledAt && !job.pickup.approvedAt) {
+      return {
+        audience: { id: job.pickup.parentId, role: 'PARENT' } satisfies Prisma.UserWhereInput,
+        title: 'Pickup approval needed',
+        body: 'Open your pickup card to review the visitor.',
+        channelId: 'parent-session-alerts',
+      };
+    }
     return {
       audience: { role: { in: ['MENTOR', 'ADMIN'] } } satisfies Prisma.UserWhereInput,
-      title: job.pickup.cancelledAt ? 'Pickup cancelled' : 'New pickup authorization',
+      title: job.pickup.cancelledAt
+        ? 'Pickup cancelled'
+        : job.pickup.approvedAt
+          ? 'Parent approved pickup'
+          : 'New pickup authorization',
       body: 'Open Mittyverse to check today’s pickups.',
       channelId: 'staff-pickups',
     };

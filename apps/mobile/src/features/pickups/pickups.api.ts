@@ -4,6 +4,8 @@ import { useAuthStore } from '@/features/auth';
 import { api } from '@/services/api/client';
 
 export interface Pass {
+  requestedById: string | null;
+  approvedAt: string | null;
   id: string;
   code: string | null;
   delegated: boolean;
@@ -21,9 +23,41 @@ export interface FamilyCard {
   pickupParentPhoto: string | null;
   pass: Pass | null;
 }
-export type ParentCard = FamilyCard & { day: string; otherParent: boolean };
+export interface Person {
+  name: string;
+  relationship: string;
+  photo: string;
+}
+export type Member = Person & { number: string };
+export type ParentCard = FamilyCard & {
+  day: string;
+  otherParent: boolean;
+  parentNumber: string;
+  familyCards: Member[];
+};
+export interface Desk {
+  day: string;
+  parents: { id: string; name: string }[];
+  active: {
+    id: string;
+    collectedAt: string | null;
+    visitor:
+      (Person & { parent: string; childPhoto: string | null; approvedAt: string | null }) | null;
+  } | null;
+}
+export interface VerifiedID {
+  number: string;
+  revision: string;
+  child: FamilyCard['child'];
+  childPhoto: string;
+  parentName: string;
+  member: Person;
+}
 export type CheckedCard = FamilyCard & { pass: Pass };
 export interface PickupNotice {
+  childId: string;
+  visitor: boolean;
+  approvedAt: string | null;
   id: string;
   child: string;
   batch: string | null;
@@ -37,7 +71,11 @@ export function noticeTitle(item: PickupNotice) {
     ? 'Pickup cancelled'
     : item.collectedAt
       ? 'Picked up'
-      : 'Alternate pickup';
+      : item.approvedAt
+        ? 'Pickup approved'
+        : item.visitor
+          ? 'Pickup approval requested'
+          : 'Alternate pickup';
   return status + ' · ' + item.child + (item.batch ? ' · ' + item.batch : '');
 }
 
@@ -45,10 +83,11 @@ export function usePickupNotices() {
   const user = useAuthStore((s) => s.user);
   return useQuery({
     queryKey: ['pickups', 'notices', user?.id],
-    queryFn: () => api.get<PickupNotice[]>('/pickups/notices'),
-    enabled: user?.role === 'ADMIN' || user?.role === 'MENTOR',
+    queryFn: () =>
+      api.get<PickupNotice[]>(user?.role === 'PARENT' ? '/pickups/requests' : '/pickups/notices'),
+    enabled: user?.role === 'ADMIN' || user?.role === 'MENTOR' || user?.role === 'PARENT',
     staleTime: 5_000,
-    refetchInterval: 30_000,
+    refetchInterval: 15_000,
     retry: false,
   });
 }

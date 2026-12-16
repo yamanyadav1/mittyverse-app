@@ -421,6 +421,7 @@ model Achievement {
 
 /// A parent following a student (one parent can have several children and vice versa).
 model ParentLink {
+  familyCards FamilyPickupCard[]
   pickupChildPhoto String?
   pickupParentPhoto String?
   pickups PickupPass[]
@@ -434,8 +435,25 @@ model ParentLink {
   @@index([childId])
 }
 
+/// A standing authorization created and revocable by a linked parent.
+model FamilyPickupCard {
+  number String @id
+  parentId String
+  childId String
+  link ParentLink @relation(fields: [parentId, childId], references: [parentId, childId], onDelete: Cascade)
+  name String
+  relationship String
+  photo String
+  createdAt DateTime @default(now())
+
+  @@index([parentId, childId])
+}
+
 /// One active or collected pass per child per India calendar day.
 model PickupPass {
+  requestedById String?
+  approvedAt DateTime?
+  familyNumber String?
   id String @id @default(cuid())
   parentId String
   childId String

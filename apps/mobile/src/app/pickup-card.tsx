@@ -1,11 +1,12 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 
 import {
   AppText,
   Button,
   Card,
+  ChoiceChip,
   ErrorView,
   LoadingView,
   Screen,
@@ -16,7 +17,13 @@ import { useAuthStore } from '@/features/auth';
 import { ChildSwitcher } from '@/features/parents/ChildSwitcher';
 import { useActiveChild } from '@/features/parents/parents.api';
 import { FamilyPass, Portrait } from '@/features/pickups/FamilyPass';
-import { displayDay, formatCode, type ParentCard } from '@/features/pickups/pickups.api';
+import { CardWallet } from '@/features/pickups/IdentityCard';
+import {
+  displayDay,
+  formatCode,
+  type ParentCard,
+  usePickupNotices,
+} from '@/features/pickups/pickups.api';
 import { api, apiUpload, type UploadFile } from '@/services/api/client';
 import { useAppTheme } from '@/theme';
 import { confirmThen } from '@/utils/confirm';
@@ -31,7 +38,14 @@ function ChildCard({ childId }: { childId: string }) {
   const { colors, spacing } = useAppTheme();
   const userId = useAuthStore((s) => s.user?.id);
   const path = '/pickups/card/' + childId;
-  const [guest, setGuest] = useState(false);
+  const [guest, setGuest] = useState<false | 'member' | 'guest'>(false);
+  const [newCard, setNewCard] = useState('');
+  const qc = useQueryClient();
+  const notices = usePickupNotices();
+  const lastChange = notices.data?.find((n) => n.childId === childId)?.updatedAt;
+  useEffect(() => {
+    if (lastChange) void qc.invalidateQueries({ queryKey: ['pickups', userId, childId] });
+  }, [qc, userId, childId, lastChange]);
   const [guestName, setName] = useState('');
   const [relationship, setRelationship] = useState('');
   const [file, setFile] = useState<UploadFile | null>(null);
@@ -39,10 +53,18 @@ function ChildCard({ childId }: { childId: string }) {
   const q = useQuery({
     queryKey: ['pickups', userId, childId],
     queryFn: () => api.get<ParentCard>(path),
-    refetchInterval: (query) => (query.state.data?.pass?.code ? 30_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.pass && !query.state.data.pass.collectedAt ? 15_000 : false,
     gcTime: 0,
   });
   const card = q.data;
+  const refetch = q.refetch;
+  useEffect(() => {
+    if (!card?.day) return;
+    const tomorrow = Date.parse(card.day + 'T00:00:00+05:30') + 86_400_000;
+    const timer = setTimeout(() => void refetch(), Math.max(1000, tomorrow - Date.now() + 1000));
+    return () => clearTimeout(timer);
+  }, [card?.day, refetch]);
   const pass = card?.pass;
   const ready = card?.pickupChildPhoto && card.pickupParentPhoto;
   function closeForm() {
@@ -53,7 +75,17 @@ function ChildCard({ childId }: { childId: string }) {
   }
   const action = useMutation({
     mutationFn: async (
-      kind: 'child' | 'parent' | 'self' | 'guest' | 'cancel' | 'pick' | 'share',
+      kind:
+        | 'child'
+        | 'parent'
+        | 'guest'
+        | 'cancel'
+        | 'pick'
+        | 'share'
+        | 'member'
+        | { revoke: string }
+        | { approve: string }
+        | { reject: string },
     ) => {
       setMessage('');
       if (!card) return;
@@ -87,7 +119,20 @@ function ChildCard({ childId }: { childId: string }) {
         }
         await apiUpload(path + '/photo/' + kind, selected);
       }
-      if (kind === 'self') await api.post(path + '/self', { day });
+      if (typeof kind === 'object') {
+        if ('revoke' in kind) await api.delete(path + '/members/' + kind.revoke);
+        if ('approve' in kind) await api.post(path + '/visitor/' + kind.approve + '/approve');
+        if ('reject' in kind) await api.delete(path + '/' + kind.reject);
+        await qc.invalidateQueries({ queryKey: ['pickups', 'notices'] });
+      }
+      if (kind === 'member' && file) {
+        const saved = await apiUpload<{ number: string }>(path + '/members', file, {
+          guestName: guestName.trim(),
+          relationship: relationship.trim(),
+        });
+        setNewCard(saved.number);
+        closeForm();
+      }
       if (kind === 'guest' && file) {
         await apiUpload(path + '/guest', file, {
           day,
@@ -121,12 +166,72 @@ function ChildCard({ childId }: { childId: string }) {
         <LoadingView />
       ) : (
         <>
-          <FamilyPass
-            card={card}
-            onPick={
-              pass || busy || guest || card.otherParent ? undefined : (who) => action.mutate(who)
-            }
-          />
+          {pass?.requestedById && !pass.collectedAt ? (
+            <Card
+              style={{
+                gap: 12,
+                backgroundColor: pass.approvedAt ? colors.successSoft : colors.warningSoft,
+              }}
+            >
+              <AppText variant="heading">
+                {pass.approvedAt ? 'Pickup approved' : 'Review visitor'}
+              </AppText>
+              <AppText>
+                Staff sent this photo for {card.child.name} · {displayDay(card.day)}
+              </AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Portrait photo={pass.guestPhoto} label="Visitor" />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="heading">{pass.guestName}</AppText>
+                  <AppText>{pass.relationship}</AppText>
+                </View>
+              </View>
+              {!pass.approvedAt ? (
+                <Button
+                  title="Approve pickup"
+                  icon="checkmark-circle-outline"
+                  disabled={busy}
+                  onPress={() =>
+                    confirmThen(
+                      'Approve this person?',
+                      'Allow ' + pass.guestName + ' to pick up ' + card.child.name + ' once today?',
+                      'Approve',
+                      () => action.mutate({ approve: pass.id }),
+                    )
+                  }
+                />
+              ) : null}
+              <Button
+                title={pass.approvedAt ? 'Withdraw approval' : 'Reject request'}
+                variant="danger"
+                disabled={busy}
+                onPress={() =>
+                  confirmThen(
+                    'Block this pickup?',
+                    'Staff will not be able to release the child to this visitor.',
+                    'Block pickup',
+                    () => action.mutate({ reject: pass.id }),
+                  )
+                }
+              />
+            </Card>
+          ) : null}
+          {pass?.code ? (
+            <FamilyPass card={card} />
+          ) : !guest || (pass && !pass.collectedAt) ? (
+            <CardWallet
+              key={newCard}
+              initial={newCard}
+              card={card}
+              busy={busy}
+              revoke={(m) => action.mutate({ revoke: m.number })}
+              edit={
+                (pass && !pass.collectedAt) || busy || card.otherParent
+                  ? undefined
+                  : (who) => action.mutate(who)
+              }
+            />
+          ) : null}
           {card.otherParent ? (
             <Card>
               <AppText>
@@ -134,20 +239,31 @@ function ChildCard({ childId }: { childId: string }) {
                 before coming.
               </AppText>
             </Card>
-          ) : pass?.collectedAt ? (
-            <Card style={{ backgroundColor: colors.successSoft }}>
-              <AppText variant="heading">Pickup completed</AppText>
-              <AppText>
-                {displayDay(card.day)} ·{' '}
-                {new Date(pass.collectedAt).toLocaleTimeString('en-IN', {
-                  timeZone: 'Asia/Kolkata',
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })}{' '}
-                IST
-              </AppText>
-            </Card>
-          ) : pass?.code ? (
+          ) : pass?.collectedAt && !guest && ready ? (
+            <>
+              <Card style={{ backgroundColor: colors.successSoft }}>
+                <AppText variant="heading">Pickup completed</AppText>
+                <AppText>
+                  {displayDay(card.day)} ·{' '}
+                  {new Date(pass.collectedAt).toLocaleTimeString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}{' '}
+                  IST
+                </AppText>
+              </Card>
+              <Button
+                title="Add family card"
+                icon="id-card-outline"
+                disabled={busy}
+                onPress={() => {
+                  action.reset();
+                  setGuest('member');
+                }}
+              />
+            </>
+          ) : pass?.requestedById && !pass.collectedAt ? null : pass?.code ? (
             <View style={{ gap: 12 }}>
               <Card style={{ backgroundColor: colors.primarySoft, alignItems: 'center', gap: 6 }}>
                 <AppText variant="overline" color={colors.primary}>
@@ -197,9 +313,15 @@ function ChildCard({ childId }: { childId: string }) {
             </AppText>
           ) : guest ? (
             <Card style={{ gap: 12 }}>
-              <AppText variant="heading">Who’s picking up {card.child.name}?</AppText>
+              <AppText variant="heading">
+                {guest === 'member'
+                  ? 'New family ID for ' + card.child.name
+                  : 'Who’s picking up ' + card.child.name + '?'}
+              </AppText>
               <AppText variant="caption" muted>
-                {displayDay(card.day)} · One pickup today
+                {guest === 'member'
+                  ? 'Reusable until you revoke this card.'
+                  : displayDay(card.day) + ' · One pickup today'}
               </AppText>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Portrait
@@ -221,6 +343,18 @@ function ChildCard({ childId }: { childId: string }) {
                 onChangeText={setName}
                 editable={!busy}
               />
+              {guest === 'member' ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {['Mother', 'Father', 'Brother', 'Sister'].map((r) => (
+                    <ChoiceChip
+                      key={r}
+                      selected={relationship === r}
+                      label={r}
+                      onPress={() => setRelationship(r)}
+                    />
+                  ))}
+                </View>
+              ) : null}
               <TextField
                 label="Relationship to child"
                 placeholder="e.g. Aunt, uncle or driver"
@@ -230,14 +364,15 @@ function ChildCard({ childId }: { childId: string }) {
                 editable={!busy}
               />
               <AppText variant="caption" muted>
-                Use their photo with permission. Mentors and admins will be notified. The shared
-                pass includes the collector’s name, date, code and pickup instructions.
+                {guest === 'member'
+                  ? 'Use a clear photo with permission. This person can collect your child on future days with their ID.'
+                  : 'Use their photo with permission. Mentors and admins will be notified.'}
               </AppText>
               <Button
-                title="Authorize & notify staff"
-                loading={busy && action.variables === 'guest'}
+                title={guest === 'member' ? 'Create family ID' : 'Authorize & notify staff'}
+                loading={busy && action.variables === guest}
                 disabled={busy || !guestReady}
-                onPress={() => action.mutate('guest')}
+                onPress={() => action.mutate(guest)}
               />
               <Button
                 title="Go back"
@@ -251,23 +386,27 @@ function ChildCard({ childId }: { childId: string }) {
             </Card>
           ) : (
             <View style={{ gap: 12 }}>
-              <AppText variant="heading">Today’s pickup</AppText>
-              <AppText muted>{displayDay(card.day)} · Bring photo ID for collection.</AppText>
+              <AppText muted>
+                Show your pickup ID and original photo ID to staff. Family cards stay active until
+                revoked.
+              </AppText>
               <Button
-                title="I’m picking up"
+                title="Add family card"
                 icon="id-card-outline"
-                loading={busy && action.variables === 'self'}
                 disabled={busy}
-                onPress={() => action.mutate('self')}
+                onPress={() => {
+                  action.reset();
+                  setGuest('member');
+                }}
               />
               <Button
-                title="Authorize someone else"
+                title="One-time visitor pass"
                 icon="person-add-outline"
                 variant="outline"
                 disabled={busy}
                 onPress={() => {
                   action.reset();
-                  setGuest(true);
+                  setGuest('guest');
                 }}
               />
             </View>

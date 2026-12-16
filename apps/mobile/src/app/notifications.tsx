@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, EmptyState, LoadingView, Screen, ScreenHeader } from '@/components/ui';
+import { useAuthStore } from '@/features/auth';
+import { useSwitchChild } from '@/features/parents/parents.api';
 import { useActivity, useMarkSeen, useSeenAt } from '@/features/notifications/activity';
 import { noticeTitle } from '@/features/pickups/pickups.api';
 import { openVideo } from '@/features/videos/VideoCard';
@@ -31,6 +33,14 @@ function NotificationsList({ lastVisit }: { lastVisit: number }) {
   const { colors, spacing, radius } = useAppTheme();
   const { items, isPending } = useActivity();
   const markSeen = useMarkSeen();
+  const parent = useAuthStore((s) => s.user?.role === 'PARENT');
+  const switchChild = useSwitchChild();
+  function openPickup(childId: string) {
+    if (parent) {
+      switchChild(childId);
+      router.push('/pickup-card');
+    } else router.push({ pathname: '/verify-pickup', params: { childId } });
+  }
   // Keep the previous visit for this screen so new items stay highlighted while open.
   const [baseline] = useState<number | null>(lastVisit);
 
@@ -60,7 +70,7 @@ function NotificationsList({ lastVisit }: { lastVisit: number }) {
                 key={item.id}
                 onPress={() =>
                   pickup
-                    ? router.push('/verify-pickup')
+                    ? openPickup(pickup.childId)
                     : lesson
                       ? router.push({ pathname: '/lessons/[id]', params: { id: lesson.id } })
                       : openVideo(video!)

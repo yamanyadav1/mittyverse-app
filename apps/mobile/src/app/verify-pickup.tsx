@@ -1,16 +1,81 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation } from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, Screen, ScreenHeader, TextField } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Card,
+  Screen,
+  ScreenHeader,
+  TextField,
+  ErrorView,
+  LoadingView,
+} from '@/components/ui';
 import { FamilyPass } from '@/features/pickups/FamilyPass';
+import { PickupDesk, StudentDirectory } from '@/features/pickups/PickupDesk';
+import { useStudents } from '@/features/users/users.api';
 import { noticeTitle, usePickupNotices, type CheckedCard } from '@/features/pickups/pickups.api';
 import { api } from '@/services/api/client';
 import { useAppTheme } from '@/theme';
 import { confirmThen } from '@/utils/confirm';
 
 export default function VerifyPickup() {
+  const params = useLocalSearchParams<{ childId?: string }>();
+  const [selected, setSelected] = useState(params.childId);
+  const [codeMode, setCodeMode] = useState(false);
+  const students = useStudents();
+  const student = students.data?.find((s) => s.id === selected);
+  if (codeMode)
+    return (
+      <CodeCheck
+        close={() => {
+          setSelected(undefined);
+          setCodeMode(false);
+        }}
+      />
+    );
+  return (
+    <Screen
+      key={selected ?? 'list'}
+      scroll
+      style={{ gap: 16 }}
+      onRefresh={() => void students.refetch()}
+      refreshing={students.isRefetching}
+    >
+      <ScreenHeader back title={student ? 'Verify pickup' : 'Pickup cards'} />
+      {students.isError ? (
+        <ErrorView error={students.error} onRetry={() => void students.refetch()} />
+      ) : students.isPending ? (
+        <LoadingView />
+      ) : student ? (
+        <>
+          <Button
+            title="All students"
+            icon="arrow-back"
+            variant="ghost"
+            onPress={() => setSelected(undefined)}
+          />
+          <PickupDesk key={student.id} student={student} openCode={() => setCodeMode(true)} />
+        </>
+      ) : (
+        <>
+          <Button
+            title="Enter one-time code"
+            icon="keypad-outline"
+            variant="outline"
+            onPress={() => setCodeMode(true)}
+          />
+          <StudentDirectory students={students.data} onSelect={setSelected} />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function CodeCheck({ close }: { close: () => void }) {
   const { colors, spacing } = useAppTheme();
   const notices = usePickupNotices();
   const [code, setCode] = useState('');
@@ -58,6 +123,7 @@ export default function VerifyPickup() {
       refreshing={notices.isRefetching}
     >
       <ScreenHeader back title="Verify pickup" />
+      <Button title="All students" icon="people-outline" variant="ghost" onPress={close} />
       {collect.isSuccess ? (
         <Card style={{ backgroundColor: colors.successSoft, gap: 4 }}>
           <AppText variant="heading">Pickup confirmed</AppText>
