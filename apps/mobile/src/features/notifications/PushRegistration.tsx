@@ -6,15 +6,15 @@ import { useAuthStore } from '@/features/auth';
 import { registerPushDevice } from './pushDevice';
 
 export function PushRegistration() {
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   useEffect(() => {
-    if (user?.role !== 'STUDENT' && user?.role !== 'PARENT') return;
-    const isCurrent = () => useAuthStore.getState().user?.id === user.id;
+    if (!userId) return;
+    const isCurrent = () => useAuthStore.getState().user?.id === userId;
     registerPushDevice(isCurrent, true);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') registerPushDevice(isCurrent, false);
     });
     return () => subscription.remove();
-  }, [user?.id, user?.role]);
+  }, [userId]);
   return null;
 }

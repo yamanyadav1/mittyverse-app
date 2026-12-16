@@ -47,7 +47,7 @@ function errorMessage(status: number, payload: ErrorPayload, fallback: string) {
 }
 
 /** The parent's own endpoints; everything else they read is their child's. */
-const PARENT_OWN_PATHS = ['/auth', '/parents', '/users/me'];
+const PARENT_OWN_PATHS = ['/auth', '/parents', '/users/me', '/pickups'];
 
 /** Parents view a linked child's data by naming the child (read-only, checked by the API). */
 function childHeader(path: string, method = 'GET'): Record<string, string> {

@@ -255,6 +255,7 @@ model Lesson {
 }
 
 enum PushKind {
+  PICKUP_CHANGED
   CLASS_POSTED
   VIDEO_POSTED
   SESSION_ENDING
@@ -272,6 +273,8 @@ model PushDevice {
 model PushJob {
   id String @id
   kind PushKind
+  pickupId String?
+  pickup PickupPass? @relation(fields: [pickupId], references: [id], onDelete: Cascade)
   lessonId String?
   lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   videoId String?
@@ -418,6 +421,9 @@ model Achievement {
 
 /// A parent following a student (one parent can have several children and vice versa).
 model ParentLink {
+  pickupChildPhoto String?
+  pickupParentPhoto String?
+  pickups PickupPass[]
   parentId  String
   parent    User     @relation("ParentOf", fields: [parentId], references: [id], onDelete: Cascade)
   childId   String
@@ -426,4 +432,28 @@ model ParentLink {
 
   @@id([parentId, childId])
   @@index([childId])
+}
+
+/// One active or collected pass per child per India calendar day.
+model PickupPass {
+  id String @id @default(cuid())
+  parentId String
+  childId String
+  link ParentLink @relation(fields: [parentId, childId], references: [parentId, childId], onDelete: Cascade)
+  dayKey String? @unique
+  code String? @unique
+  delegated Boolean
+  guestName String?
+  relationship String?
+  guestPhoto String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  cancelledAt DateTime?
+  collectedAt DateTime?
+  collectedById String?
+  updatedAt DateTime @updatedAt
+  pushJobs PushJob[]
+
+  @@index([expiresAt])
+  @@index([parentId, childId])
 }

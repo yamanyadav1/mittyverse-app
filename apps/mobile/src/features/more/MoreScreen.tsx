@@ -101,6 +101,12 @@ export function MoreScreen() {
 
   const family: Item[] = [
     {
+      icon: 'id-card-outline',
+      label: 'Pickup card',
+      hint: 'Show your card or authorize another adult',
+      href: '/pickup-card',
+    },
+    {
       icon: 'people-circle-outline',
       label: 'My Children',
       hint: `${childCount} linked · switch or remove`,
@@ -156,6 +162,12 @@ export function MoreScreen() {
           { icon: 'people-outline', label: 'My Mentors', href: '/mentors' },
         ]
       : [
+          {
+            icon: 'id-card-outline',
+            label: 'Verify pickup',
+            hint: 'Check a code and confirm handover',
+            href: '/verify-pickup',
+          },
           ...(isAdmin
             ? [
                 {

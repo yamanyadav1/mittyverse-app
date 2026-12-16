@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Screen } from '@/components/ui';
+import { Button, Screen } from '@/components/ui';
 import { ClassFeed } from '@/features/home/ClassFeed';
 import { AppBar } from '@/features/home/HomeParts';
 import { ChildOverview, FeesDueBanner } from '@/features/parents/ChildOverview';
@@ -34,6 +35,12 @@ export default function ParentHome() {
       {child ? (
         <>
           <ChildOverview child={child} />
+          <Button
+            icon="id-card-outline"
+            title="Pickup card"
+            iconRight="arrow-forward"
+            onPress={() => router.push('/pickup-card')}
+          />
           <FeesDueBanner child={child} />
         </>
       ) : null}

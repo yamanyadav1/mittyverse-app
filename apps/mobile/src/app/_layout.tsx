@@ -58,6 +58,7 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={isMentor}>
               <Stack.Screen name="mentor" />
+              <Stack.Screen name="verify-pickup" />
               <Stack.Screen name="signup-time-slots" />
               <Stack.Screen name="batches" />
               <Stack.Screen name="batch/[id]" />
@@ -76,6 +77,7 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={isParent}>
               <Stack.Screen name="parent" />
+              <Stack.Screen name="pickup-card" />
               <Stack.Screen name="children" />
               <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
             </Stack.Protected>

@@ -9,6 +9,7 @@ import { lessonsRoutes } from './modules/lessons/lessons.routes.ts';
 import { holidaysRoutes } from './modules/holidays/holidays.routes.ts';
 import { galleryRoutes } from './modules/gallery/gallery.routes.ts';
 import { parentsRoutes } from './modules/parents/parents.routes.ts';
+import { pickupRoutes } from './modules/pickups/pickup.routes.ts';
 import { projectsRoutes } from './modules/projects/projects.routes.ts';
 import { pushRoutes } from './modules/push/push.routes.ts';
 import { signupTimeSlotsRoutes } from './modules/signup-time-slots/signup-time-slots.routes.ts';
@@ -26,6 +27,7 @@ export const apiRouter = Router()
   .use('/admin', adminRoutes)
   .use('/users', usersRoutes)
   .use('/parents', parentsRoutes)
+  .use('/pickups', pickupRoutes)
   .use('/batches', batchesRoutes)
   .use('/attendance', attendanceRoutes)
   .use('/fees', feesRoutes)

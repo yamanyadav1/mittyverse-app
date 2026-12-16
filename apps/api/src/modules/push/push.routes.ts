@@ -14,7 +14,7 @@ const deviceSchema = z.object({
 });
 
 export const pushRoutes = Router()
-  .use(authenticate, authorize('STUDENT', 'PARENT'))
+  .use(authenticate, authorize('STUDENT', 'PARENT', 'ADMIN', 'MENTOR'))
   .put('/device', validate({ body: deviceSchema }), async (req, res) => {
     const userId = currentUser(req).sub;
     const { token } = validated<z.infer<typeof deviceSchema>>(req, 'body');

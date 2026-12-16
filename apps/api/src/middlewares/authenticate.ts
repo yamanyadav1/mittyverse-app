@@ -30,6 +30,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   try {
     const link = await prisma.parentLink.findUnique({
       where: { parentId_childId: { parentId: payload.sub, childId } },
+      select: { childId: true },
     });
     if (!link) return next(ApiError.forbidden('This child is not linked to your account'));
     req.parentId = payload.sub;

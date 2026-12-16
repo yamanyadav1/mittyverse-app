@@ -45,6 +45,11 @@ async function register(isCurrent: () => boolean, requestPermission: boolean) {
     name: 'New classes and videos',
     importance: AndroidImportance.DEFAULT,
   });
+  await setNotificationChannelAsync('staff-pickups', {
+    name: 'Pickup authorizations',
+    importance: AndroidImportance.HIGH,
+    sound: 'default',
+  });
   await setNotificationChannelAsync('parent-session-alerts', {
     name: 'Parent session ending alerts',
     importance: AndroidImportance.HIGH,

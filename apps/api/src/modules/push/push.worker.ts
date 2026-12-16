@@ -2,6 +2,8 @@ import { env } from '../../config/env.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { logger } from '../../lib/logger.ts';
 import { prisma } from '../../lib/prisma.ts';
+import { indiaCalendarDate } from '../../lib/age.ts';
+import { clearExpiredPasses } from '../pickups/pickup.service.ts';
 
 const minute = 60_000;
 const clock = new Intl.DateTimeFormat('en-IN', {
@@ -11,7 +13,11 @@ const clock = new Intl.DateTimeFormat('en-IN', {
   hour: 'numeric',
   minute: '2-digit',
 });
-const include = { lesson: true, video: { include: { lesson: true } } } as const;
+const include = {
+  lesson: true,
+  video: { include: { lesson: true } },
+  pickup: { select: { cancelledAt: true, collectedAt: true } },
+} as const;
 type Job = Prisma.PushJobGetPayload<{ include: typeof include }>;
 type ExpoResult = { status: 'ok' | 'error'; id?: string; details?: { error?: string } };
 
@@ -27,6 +33,15 @@ function eligibleStudents(post: { batchId: string | null; createdAt: Date }, cla
 }
 
 function messageFor(job: Job, now: Date) {
+  if (job.kind === 'PICKUP_CHANGED') {
+    if (!job.pickup || job.pickup.collectedAt) return null;
+    return {
+      audience: { role: { in: ['MENTOR', 'ADMIN'] } } satisfies Prisma.UserWhereInput,
+      title: job.pickup.cancelledAt ? 'Pickup cancelled' : 'New pickup authorization',
+      body: 'Open Mittyverse to check today’s pickups.',
+      channelId: 'staff-pickups',
+    };
+  }
   if (job.kind === 'CLASS_POSTED' && job.lesson) {
     return {
       audience: eligibleStudents(job.lesson, job.lesson.date),
@@ -161,8 +176,14 @@ async function checkReceipts(now: Date) {
   }
 }
 
+let lastPickupCleanup = '';
 async function dispatchDueJobs() {
   const now = new Date();
+  const today = indiaCalendarDate(now);
+  if (today !== lastPickupCleanup) {
+    await clearExpiredPasses(now);
+    lastPickupCleanup = today;
+  }
   const available = {
     finishedAt: null,
     expiresAt: { gt: now },

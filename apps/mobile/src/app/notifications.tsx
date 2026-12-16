@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, EmptyState, LoadingView, Screen, ScreenHeader } from '@/components/ui';
 import { useActivity, useMarkSeen, useSeenAt } from '@/features/notifications/activity';
+import { noticeTitle } from '@/features/pickups/pickups.api';
 import { openVideo } from '@/features/videos/VideoCard';
 import { surfaceCard, useAppTheme } from '@/theme';
 
@@ -18,7 +19,7 @@ function timeAgo(ms: number) {
   return d === 1 ? 'Yesterday' : `${d} days ago`;
 }
 
-/** What mentors posted recently: new sessions and new videos. */
+/** Recent activity for the signed-in account. */
 export default function NotificationsScreen() {
   const seenAt = useSeenAt();
   // Wait for the last-visit time so "new" dots are computed against it.
@@ -53,13 +54,16 @@ function NotificationsList({ lastVisit }: { lastVisit: number }) {
             const isNew = baseline !== null && item.at > baseline;
             const lesson = item.kind === 'lesson' ? item.lesson : null;
             const video = item.kind === 'video' ? item.video : null;
+            const pickup = item.kind === 'pickup' ? item.pickup : null;
             return (
               <Pressable
                 key={item.id}
                 onPress={() =>
-                  lesson
-                    ? router.push({ pathname: '/lessons/[id]', params: { id: lesson.id } })
-                    : openVideo(video!)
+                  pickup
+                    ? router.push('/verify-pickup')
+                    : lesson
+                      ? router.push({ pathname: '/lessons/[id]', params: { id: lesson.id } })
+                      : openVideo(video!)
                 }
                 accessibilityRole="button"
                 style={({ pressed }) => [
@@ -70,18 +74,26 @@ function NotificationsList({ lastVisit }: { lastVisit: number }) {
               >
                 <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
                   <Ionicons
-                    name={lesson ? 'book-outline' : 'play-circle-outline'}
+                    name={
+                      pickup ? 'id-card-outline' : lesson ? 'book-outline' : 'play-circle-outline'
+                    }
                     size={20}
                     color={colors.primary}
                   />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant="label" numberOfLines={2}>
-                    {lesson ? `New session: ${lesson.title}` : `New video: ${video!.title}`}
+                    {pickup
+                      ? noticeTitle(pickup)
+                      : lesson
+                        ? `New session: ${lesson.title}`
+                        : `New video: ${video!.title}`}
                   </AppText>
                   <AppText variant="caption" muted>
-                    {(lesson ? lesson.mentor.name : video!.mentor?.name) ?? 'Mentor'} ·{' '}
-                    {timeAgo(item.at)}
+                    {pickup
+                      ? 'Pickup desk'
+                      : ((lesson ? lesson.mentor.name : video!.mentor?.name) ?? 'Mentor')}{' '}
+                    · {timeAgo(item.at)}
                   </AppText>
                 </View>
                 {isNew ? (
