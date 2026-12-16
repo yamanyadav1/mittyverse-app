@@ -7,7 +7,7 @@ export interface Pass {
   requestedById: string | null;
   approvedAt: string | null;
   id: string;
-  code: string | null;
+
   delegated: boolean;
   guestPhoto: string | null;
   guestName: string | null;
@@ -53,7 +53,6 @@ export interface VerifiedID {
   parentName: string;
   member: Person;
 }
-export type CheckedCard = FamilyCard & { pass: Pass };
 export interface PickupNotice {
   childId: string;
   visitor: boolean;
@@ -100,5 +99,3 @@ export function displayDay(day: string) {
     year: 'numeric',
   });
 }
-
-export const formatCode = (value: string) => value.slice(0, 4) + ' ' + value.slice(4);

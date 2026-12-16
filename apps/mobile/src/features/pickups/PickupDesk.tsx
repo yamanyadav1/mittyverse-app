@@ -274,13 +274,7 @@ function ConfirmHandover({
   );
 }
 
-export function PickupDesk({
-  student,
-  openCode,
-}: {
-  student: StudentListItem;
-  openCode: () => void;
-}) {
+export function PickupDesk({ student }: { student: StudentListItem }) {
   const { colors } = useAppTheme();
   const qc = useQueryClient();
   const path = '/pickups/desk/' + student.id;
@@ -396,13 +390,10 @@ export function PickupDesk({
           />
         </View>
       ) : active ? (
-        <Card style={{ gap: 12 }}>
-          <AppText>
-            A one-time pass is active. Ask for the code or have the parent cancel it before changing
-            collectors.
-          </AppText>
-          <Button title="Enter one-time code" onPress={openCode} />
-        </Card>
+        <AppText color={colors.danger}>
+          This pass is no longer supported. Ask the parent to cancel it before sending a visitor
+          request.
+        </AppText>
       ) : !desk.parents.length ? (
         <AppText muted>No linked parent. Pickup is locked until a parent is linked.</AppText>
       ) : visitor ? (

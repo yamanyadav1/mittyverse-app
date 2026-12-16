@@ -16,10 +16,8 @@ import {
   collectVisitor,
   familyLookup,
   cancel,
-  checkPass,
-  collect,
   getCard,
-  issue,
+  requestVisitor,
   notices,
   portrait,
   savePhoto,
@@ -54,14 +52,22 @@ const handover = presented.extend({
   checkedIdentity: z.literal(true),
   revision: z.string().length(64),
 });
-const code = z.object({ code: z.string().regex(/^\d{8}$/) });
-const confirmation = code.extend({ id: z.string().min(1), checkedIdentity: z.literal(true) });
 const family = (req: Request) => ({
   parentId: currentUser(req).sub,
   childId: String(req.params.childId),
 });
 
 export const pickupRoutes = Router()
+  // Older APKs may still show these actions until the next OTA restart.
+  .post(['/check', '/collect', '/card/:childId/self', '/card/:childId/guest'], (_req, res) => {
+    res.status(410).json({
+      error: {
+        code: 'PICKUP_CODES_RETIRED',
+        message:
+          'Pickup codes have been retired. Update the app and ask staff to send a visitor photo for parent approval.',
+      },
+    });
+  })
   .use(authenticate, authorize('PARENT', 'ADMIN', 'MENTOR'), async (req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     const { sub, role } = currentUser(req);
@@ -84,7 +90,7 @@ export const pickupRoutes = Router()
       const { parentId, day, ...person } = validated<z.infer<typeof visitor>>(req, 'body');
       created(
         res,
-        await issue(
+        await requestVisitor(
           { parentId, childId: String(req.params.childId) },
           day,
           { ...person, guestPhoto: await portrait(req.file) },
@@ -153,14 +159,6 @@ export const pickupRoutes = Router()
     await revokeMember(family(req), String(req.params.number));
     res.status(204).end();
   })
-  .post('/check', staff, limit(30), validate({ body: code }), async (req, res) => {
-    ok(res, await checkPass(validated<z.infer<typeof code>>(req, 'body').code));
-  })
-  .post('/collect', staff, limit(30), validate({ body: confirmation }), async (req, res) => {
-    const input = validated<z.infer<typeof confirmation>>(req, 'body');
-    await collect(input.id, input.code, currentUser(req).sub);
-    ok(res, { collected: true });
-  })
   .get('/card/:childId', parent, async (req, res) => ok(res, await getCard(family(req))))
   .post('/card/:childId/photo/:who', parent, limit(16), upload, async (req, res) => {
     const who = req.params.who;
@@ -168,23 +166,6 @@ export const pickupRoutes = Router()
     await savePhoto(family(req), who, await portrait(req.file));
     ok(res, { saved: true });
   })
-  .post('/card/:childId/self', parent, limit(12), validate({ body: day }), async (req, res) => {
-    created(res, await issue(family(req), validated<z.infer<typeof day>>(req, 'body').day));
-  })
-  .post(
-    '/card/:childId/guest',
-    parent,
-    limit(12),
-    upload,
-    validate({ body: guest }),
-    async (req, res) => {
-      const { day: date, ...person } = validated<z.infer<typeof guest>>(req, 'body');
-      created(
-        res,
-        await issue(family(req), date, { ...person, guestPhoto: await portrait(req.file) }),
-      );
-    },
-  )
   .delete('/card/:childId/:id', parent, async (req, res) => {
     await cancel(family(req), String(req.params.id));
     res.status(204).end();

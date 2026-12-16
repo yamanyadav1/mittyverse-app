@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Button, ErrorView, LoadingView, Screen } from '@/components/ui';
+import { AppText, Avatar, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { ROLE_LABEL, useAdminOverview, type PersonRole } from '@/features/admin/admin.api';
 import { Image } from 'expo-image';
 
@@ -136,12 +136,6 @@ export default function AdminHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Admin" />}
     >
-      <Button
-        title="Verify pickup"
-        variant="outline"
-        icon="id-card-outline"
-        onPress={() => router.push('/verify-pickup')}
-      />
       {q.isPending ? (
         <LoadingView />
       ) : q.isError ? (

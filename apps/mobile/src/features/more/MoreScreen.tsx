@@ -103,7 +103,7 @@ export function MoreScreen() {
     {
       icon: 'id-card-outline',
       label: 'Pickup card',
-      hint: 'Show your card or authorize another adult',
+      hint: 'Create family passes and review visitor requests',
       href: '/pickup-card',
     },
     {
@@ -165,7 +165,7 @@ export function MoreScreen() {
           {
             icon: 'id-card-outline',
             label: 'Verify pickup',
-            hint: 'Check a code and confirm handover',
+            hint: 'Find a student and confirm handover',
             href: '/verify-pickup',
           },
           ...(isAdmin

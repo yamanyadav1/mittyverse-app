@@ -5,7 +5,7 @@ import { router, type Href } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, ErrorView, LoadingView, Screen } from '@/components/ui';
+import { AppText, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { useDailyAttendance } from '@/features/attendance/attendance.api';
 import {
   AppBar,
@@ -135,12 +135,6 @@ export default function MentorHome() {
       style={{ gap: spacing.lg }}
       header={<AppBar title="Mentor Home" />}
     >
-      <Button
-        title="Verify pickup"
-        variant="outline"
-        icon="id-card-outline"
-        onPress={() => router.push('/verify-pickup')}
-      />
       <View style={[styles.row, { gap: spacing.sm }]}>
         <QuickAction
           icon="camera-outline"

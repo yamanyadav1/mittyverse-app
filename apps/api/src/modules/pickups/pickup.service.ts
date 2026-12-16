@@ -1,4 +1,4 @@
-import { randomInt, randomBytes, createHmac } from 'node:crypto';
+import { randomBytes, createHmac } from 'node:crypto';
 import sharp from 'sharp';
 
 import type { Prisma } from '../../generated/prisma/client.ts';
@@ -20,7 +20,7 @@ const passFields = {
   approvedAt: true,
   familyNumber: true,
   id: true,
-  code: true,
+
   delegated: true,
   expiresAt: true,
   collectedAt: true,
@@ -56,7 +56,7 @@ export async function portrait(file?: Express.Multer.File) {
 const missing = () => ApiError.forbidden('This child is not linked to your account.');
 const closed = () =>
   ApiError.conflict(
-    'This code is invalid, cancelled, expired or already used. Do not hand over the child.',
+    'This pickup request is invalid, cancelled, expired or already used. Do not hand over the child.',
   );
 
 // Serialize photo edits and issuance on this link. A second parent's concurrent
@@ -117,7 +117,7 @@ async function notifyPickup(
   tx: Prisma.TransactionClient,
   id: string,
   expiresAt: Date,
-  event: 'created' | 'cancelled' | 'requested' | 'approved' = 'created',
+  event: 'cancelled' | 'requested' | 'approved',
 ) {
   const now = new Date();
   await tx.pushJob.deleteMany({ where: { pickupId: id } });
@@ -133,20 +133,14 @@ async function notifyPickup(
   });
 }
 
-export async function issue(
+export async function requestVisitor(
   family: Family,
   requestedDay: string,
-  guest?: Guest,
-  requestedById?: string,
+  guest: Guest,
+  requestedById: string,
 ) {
   return prisma.$transaction(async (tx) => {
     await lockFamily(tx, family);
-    const link = await tx.parentLink.findUniqueOrThrow({
-      where: { parentId_childId: family },
-      select: { pickupParentPhoto: true, pickupChildPhoto: true },
-    });
-    if (!requestedById && (!link.pickupChildPhoto || !link.pickupParentPhoto))
-      throw ApiError.badRequest('Add both pickup card photos first.');
     const { day, expiresAt } = pickupDay(new Date());
     if (requestedDay !== day) throw ApiError.conflict('The date changed. Refresh the pickup card.');
     const dayKey = family.childId + ':' + day;
@@ -156,15 +150,14 @@ export async function issue(
       data: {
         ...family,
         ...guest,
-        delegated: !!guest,
+        delegated: true,
         dayKey,
         expiresAt,
         requestedById,
-        code: requestedById ? null : randomInt(100_000_000).toString().padStart(8, '0'),
       },
       select: { id: true },
     });
-    if (guest) await notifyPickup(tx, pass.id, expiresAt, requestedById ? 'requested' : 'created');
+    await notifyPickup(tx, pass.id, expiresAt, 'requested');
     return pass;
   });
 }
@@ -211,35 +204,6 @@ export async function notices(parentId?: string) {
     child: link.child.name.trim().split(/\s+/)[0],
     batch: link.child.batch?.name ?? null,
   }));
-}
-
-export async function checkPass(code: string) {
-  const row = await prisma.pickupPass.findFirst({
-    where: { code, requestedById: null, expiresAt: { gt: new Date() } },
-    select: { ...passFields, link: { select: details } },
-  });
-  if (!row) throw closed();
-  const { link, ...pass } = row;
-  return { ...link, pass };
-}
-
-export async function collect(id: string, code: string, staffId: string) {
-  await prisma.$transaction(async (tx) => {
-    const now = new Date();
-    const result = await tx.pickupPass.updateMany({
-      where: {
-        id,
-        code,
-        requestedById: null,
-        expiresAt: { gt: now },
-        collectedAt: null,
-        cancelledAt: null,
-      },
-      data: { ...cleared, collectedAt: now, collectedById: staffId },
-    });
-    if (!result.count) throw closed();
-    await tx.pushJob.deleteMany({ where: { pickupId: id } });
-  });
 }
 
 export async function clearExpiredPasses(now: Date) {

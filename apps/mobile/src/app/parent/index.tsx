@@ -51,12 +51,6 @@ export default function ParentHome() {
       {child ? (
         <>
           <ChildOverview child={child} />
-          <Button
-            icon="id-card-outline"
-            title="Pickup card"
-            iconRight="arrow-forward"
-            onPress={() => router.push('/pickup-card')}
-          />
           <FeesDueBanner child={child} />
         </>
       ) : null}
