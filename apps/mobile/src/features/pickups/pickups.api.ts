@@ -4,6 +4,8 @@ import { useAuthStore } from '@/features/auth';
 import { api } from '@/services/api/client';
 
 export interface Pass {
+  createdAt: string;
+  cancelledAt: string | null;
   requestedById: string | null;
   approvedAt: string | null;
   id: string;
@@ -28,14 +30,16 @@ export interface Person {
   relationship: string;
   photo: string;
 }
-export type Member = Person & { number: string };
+export type Member = Person & { number: string; childPhoto?: string | null };
 export type ParentCard = FamilyCard & {
   day: string;
   otherParent: boolean;
   parentNumber: string;
   familyCards: Member[];
+  history: Pass[];
 };
 export interface Desk {
+  history: Pass[];
   day: string;
   parents: { id: string; name: string }[];
   active: {

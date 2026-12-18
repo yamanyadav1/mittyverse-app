@@ -108,23 +108,29 @@ export interface UploadFile {
 /** Multipart upload (images / videos). Field name for the file is always "file". */
 export async function apiUpload<T>(
   path: string,
-  file: UploadFile,
+  file: UploadFile | null,
   fields: Record<string, string | undefined> = {},
+  additionalFiles: Record<string, UploadFile> = {},
 ): Promise<T> {
   const form = new FormData();
-  if (Platform.OS === 'web') {
-    // Web: the picker gives a blob/data URL, convert it to a real Blob.
-    const blob = await (await fetch(file.uri)).blob();
-    form.append('file', blob, file.name);
-  } else {
-    // Native: Expo's fetch can't send React Native's { uri } parts, so give it the
-    // file's bytes (read lazily from disk) with the name and type the server expects.
-    const local = new File(file.uri);
-    form.append('file', {
-      name: file.name,
-      type: file.type,
-      bytes: () => local.bytes(),
-    } as unknown as Blob);
+  for (const [field, uploadFile] of Object.entries({
+    ...(file ? { file } : {}),
+    ...additionalFiles,
+  })) {
+    if (Platform.OS === 'web') {
+      // Web: the picker gives a blob/data URL, convert it to a real Blob.
+      const blob = await (await fetch(uploadFile.uri)).blob();
+      form.append(field, blob, uploadFile.name);
+    } else {
+      // Native: Expo's fetch can't send React Native's { uri } parts, so give it the
+      // file's bytes (read lazily from disk) with the name and type the server expects.
+      const local = new File(uploadFile.uri);
+      form.append(field, {
+        name: uploadFile.name,
+        type: uploadFile.type,
+        bytes: () => local.bytes(),
+      } as unknown as Blob);
+    }
   }
   for (const [key, value] of Object.entries(fields)) {
     if (value !== undefined && value !== '') form.append(key, value);

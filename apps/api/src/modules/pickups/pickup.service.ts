@@ -16,6 +16,8 @@ const details = {
   parent: { select: { name: true, email: true } },
 } as const;
 const passFields = {
+  createdAt: true,
+  cancelledAt: true,
   requestedById: true,
   approvedAt: true,
   familyNumber: true,
@@ -76,7 +78,7 @@ export async function getCard(family: Family) {
       createdAt: true,
       familyCards: {
         orderBy: { createdAt: 'asc' },
-        select: { number: true, name: true, relationship: true, photo: true },
+        select: { number: true, name: true, relationship: true, photo: true, childPhoto: true },
       },
     },
   });
@@ -94,6 +96,11 @@ export async function getCard(family: Family) {
     day,
     otherParent,
     pass: otherParent ? null : pass,
+    history: await prisma.pickupPass.findMany({
+      where: { ...family, OR: [{ collectedAt: { not: null } }, { cancelledAt: { not: null } }] },
+      orderBy: { updatedAt: 'desc' },
+      select: passFields,
+    }),
   };
 }
 
@@ -168,7 +175,7 @@ export async function cancel(family: Family, id: string) {
     const now = new Date();
     const result = await tx.pickupPass.updateMany({
       where: { ...family, id, collectedAt: null, cancelledAt: null, expiresAt: { gt: now } },
-      data: { ...cleared, dayKey: null, cancelledAt: now },
+      data: { code: null, dayKey: null, cancelledAt: now },
     });
     if (!result.count) throw closed();
     const pass = await tx.pickupPass.findUniqueOrThrow({
@@ -210,6 +217,8 @@ export async function clearExpiredPasses(now: Date) {
   await prisma.pickupPass.updateMany({
     where: {
       expiresAt: { lte: now },
+      cancelledAt: null,
+      collectedAt: null,
       OR: [{ code: { not: null } }, { guestPhoto: { not: null } }],
     },
     data: cleared,
@@ -231,19 +240,46 @@ function parentNumber(family: Family, createdAt: Date) {
   );
 }
 
-export async function addMember(family: Family, guest: Guest) {
+export async function addMember(
+  family: Family,
+  guest: Guest & { childPhoto?: string },
+  number?: string,
+) {
   return prisma.$transaction(async (tx) => {
     await lockFamily(tx, family);
     const link = await tx.parentLink.findUniqueOrThrow({
       where: { parentId_childId: family },
       select: { pickupChildPhoto: true, pickupParentPhoto: true },
     });
-    if (!link.pickupChildPhoto || !link.pickupParentPhoto)
-      throw ApiError.badRequest('Add both pickup card photos first.');
+    if (number) {
+      const updated = await tx.familyPickupCard.updateMany({
+        where: { ...family, number },
+        data: {
+          name: guest.guestName,
+          relationship: guest.relationship,
+          photo: guest.guestPhoto,
+          ...(guest.childPhoto ? { childPhoto: guest.childPhoto } : {}),
+        },
+      });
+      if (!updated.count) throw ApiError.notFound('Family card');
+      return { number };
+    }
+    const childPhoto =
+      guest.childPhoto ??
+      link.pickupChildPhoto ??
+      (
+        await tx.familyPickupCard.findFirst({
+          where: family,
+          orderBy: { createdAt: 'asc' },
+          select: { childPhoto: true },
+        })
+      )?.childPhoto;
+    if (!childPhoto) throw ApiError.badRequest('Add a child photo first.');
     return tx.familyPickupCard.create({
       data: {
         ...family,
         number: 'F' + randomBytes(5).toString('hex').toUpperCase(),
+        childPhoto,
         name: guest.guestName,
         relationship: guest.relationship,
         photo: guest.guestPhoto,
@@ -285,6 +321,11 @@ export async function pickupDesk(childId: string) {
   return {
     day,
     parents: student.parents.map((p) => p.parent),
+    history: await prisma.pickupPass.findMany({
+      where: { childId, OR: [{ collectedAt: { not: null } }, { cancelledAt: { not: null } }] },
+      orderBy: { updatedAt: 'desc' },
+      select: passFields,
+    }),
     active: current
       ? {
           id: current.id,
@@ -340,7 +381,7 @@ export async function collectVisitor(childId: string, id: string, staffId: strin
         cancelledAt: null,
         expiresAt: { gt: now },
       },
-      data: { ...cleared, collectedAt: now, collectedById: staffId },
+      data: { code: null, collectedAt: now, collectedById: staffId },
     });
     if (!result.count)
       throw ApiError.conflict('No active parent approval. Do not hand over the child.');

@@ -19,6 +19,7 @@ import { useAppTheme } from '@/theme';
 import type { StudentListItem } from '@/types/models';
 import { confirmThen } from '@/utils/confirm';
 
+import { PickupHistory } from './PickupHistory';
 import { Portrait } from './FamilyPass';
 import { displayDay, noticeTitle, usePickupNotices, type Desk } from './pickups.api';
 
@@ -367,6 +368,7 @@ export function PickupDesk({ student }: { student: StudentListItem }) {
           <VisitorForm key={desk.day} path={path} desk={desk} sent={() => void reload()} />
         </>
       )}
+      <PickupHistory items={desk.history ?? []} />
     </View>
   );
 }

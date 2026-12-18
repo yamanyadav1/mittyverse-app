@@ -34,6 +34,13 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 4, fieldSize: 512 },
 }).single('file');
+const memberUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 2, fields: 4, fieldSize: 512 },
+}).fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'childFile', maxCount: 1 },
+]);
 const parent = authorize('PARENT');
 const staff = authorize('ADMIN', 'MENTOR');
 const day = z.object({ day: z.iso.date() }).strict();
@@ -142,16 +149,34 @@ export const pickupRoutes = Router()
     ok(res, { approved: true });
   })
   .post(
-    '/card/:childId/members',
+    ['/card/:childId/members', '/card/:childId/members/:number'],
     parent,
     limit(16),
-    upload,
+    memberUpload,
     validate({ body: member }),
     async (req, res) => {
+      const files = req.files as Record<string, Express.Multer.File[]>;
+      const existing = req.params.number
+        ? await prisma.familyPickupCard.findFirst({
+            where: { ...family(req), number: String(req.params.number) },
+            select: { photo: true },
+          })
+        : null;
+      if (req.params.number && !existing) throw ApiError.notFound('Family card');
       const person = validated<z.infer<typeof member>>(req, 'body');
       created(
         res,
-        await addMember(family(req), { ...person, guestPhoto: await portrait(req.file) }),
+        await addMember(
+          family(req),
+          {
+            ...person,
+            guestPhoto: files.file?.[0]
+              ? await portrait(files.file[0])
+              : (existing?.photo ?? (await portrait(undefined))),
+            ...(files.childFile?.[0] ? { childPhoto: await portrait(files.childFile[0]) } : {}),
+          },
+          req.params.number ? String(req.params.number) : undefined,
+        ),
       );
     },
   )

@@ -16,18 +16,15 @@ export function IdentityCard({
   childPhoto,
   parentName,
   member,
-  number,
   edit,
 }: {
   child: FamilyCard['child'];
   childPhoto: string | null;
   parentName: string;
   member: Omit<Person, 'photo'> & { photo: string | null };
-  number: string;
   edit?: (who: 'parent' | 'child') => void;
 }) {
   const { colors } = useAppTheme();
-  const complete = !!childPhoto && !!member.photo;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', borderRadius: 18 }}>
       <LinearGradient
@@ -87,19 +84,6 @@ export function IdentityCard({
         </View>
       </View>
       <View style={{ padding: 14, gap: 4, backgroundColor: colors.primarySoft }}>
-        <AppText variant="overline" color={colors.primary}>
-          {complete ? 'Card number' : 'Photos required'}
-        </AppText>
-        {complete ? (
-          <AppText
-            selectable
-            variant="heading"
-            color={colors.primaryDark}
-            style={{ letterSpacing: 1.4 }}
-          >
-            {number.slice(0, 1)}-{number.slice(1, 6)}-{number.slice(6)}
-          </AppText>
-        ) : null}
         <AppText variant="caption" muted>
           Parent · {parentName}
         </AppText>
@@ -116,7 +100,7 @@ export function CardWallet({
   initial,
 }: {
   card: ParentCard;
-  edit?: (who: 'child' | 'parent') => void;
+  edit?: (member: Member | null) => void;
   revoke: (m: Member) => void;
   busy: boolean;
   initial: string;
@@ -135,8 +119,8 @@ export function CardWallet({
     const text = [
       'Mittyverse • Family pickup ID',
       m.name + ' · ' + m.relationship,
-      'Card number ' + m.number,
-      'Present this number with your original photo ID. Do not forward.',
+
+      'Bring your original photo ID. Staff will request parent approval at pickup.',
     ].join('\n');
     try {
       if (Platform.OS !== 'web') await Share.share({ message: text });
@@ -146,7 +130,7 @@ export function CardWallet({
         setFeedback('ID copied. Send it privately to the cardholder.');
       }
     } catch {
-      setFeedback('Sharing closed. You can copy the card number above.');
+      setFeedback('Sharing closed. Try again to share this pass.');
     }
   }
   return (
@@ -173,11 +157,16 @@ export function CardWallet({
       ) : null}
       <IdentityCard
         child={card.child}
-        childPhoto={card.pickupChildPhoto}
+        childPhoto={current?.childPhoto ?? card.pickupChildPhoto}
         parentName={card.parent.name}
         member={active}
-        number={active.number}
-        edit={current ? undefined : edit}
+      />
+      <Button
+        title="Edit card"
+        icon="pencil-outline"
+        variant="outline"
+        disabled={busy}
+        onPress={() => edit?.(current ?? null)}
       />
       {current ? (
         <View style={{ gap: 6 }}>

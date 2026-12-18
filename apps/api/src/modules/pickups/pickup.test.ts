@@ -103,6 +103,21 @@ describe.runIf(
       ).body.data.number;
     const first = await add('Mother');
     const second = await add('Brother');
+    const firstBefore = (await get(card)).body.data.familyCards.find(
+      (m: { number: string }) => m.number === first,
+    );
+    await post(card + '/members/' + second)
+      .field({ guestName: 'Updated Brother', relationship: 'Brother' })
+      .attach('childFile', photo, 'child.png')
+      .expect(201);
+    const after = (await get(card)).body.data.familyCards;
+    expect(after.find((m: { number: string }) => m.number === first)).toEqual(firstBefore);
+    expect(after.find((m: { number: string }) => m.number === second).name).toBe('Updated Brother');
+    await post(card + '/members/' + first, 1)
+      .field({ guestName: 'Wrong Parent', relationship: 'Brother' })
+      .attach('file', photo, 'photo.png')
+      .expect(404);
+
     const summary = (await get(card)).body.data;
     expect(summary.familyCards).toHaveLength(2);
     expect((await get(card, 1)).body.data.familyCards).toHaveLength(0);
@@ -183,7 +198,10 @@ describe.runIf(
     await approve(last).expect(409);
     await release(last).expect(200);
     await release(last).expect(409);
-    expect((await get(card)).body.data.pass.guestPhoto).toBeNull();
+    expect((await get(card)).body.data.pass.guestPhoto).toMatch(/^data:image/);
+    const history = (await get(card)).body.data.history;
+    expect(history).toHaveLength(3);
+    expect(history.every((item: { guestPhoto: string }) => item.guestPhoto)).toBe(true);
     await prisma.parentLink.delete({ where: { parentId_childId: { parentId, childId } } });
   });
   it('prevents simultaneous requests, double handover and reuse', async () => {

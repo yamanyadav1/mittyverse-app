@@ -437,6 +437,7 @@ model ParentLink {
 
 /// A standing authorization created and revocable by a linked parent.
 model FamilyPickupCard {
+  childPhoto String?
   number String @id
   parentId String
   childId String
