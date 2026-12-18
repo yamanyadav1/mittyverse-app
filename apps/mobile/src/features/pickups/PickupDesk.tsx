@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import {
@@ -20,14 +20,7 @@ import type { StudentListItem } from '@/types/models';
 import { confirmThen } from '@/utils/confirm';
 
 import { Portrait } from './FamilyPass';
-import { IdentityCard } from './IdentityCard';
-import {
-  displayDay,
-  noticeTitle,
-  usePickupNotices,
-  type Desk,
-  type VerifiedID,
-} from './pickups.api';
+import { displayDay, noticeTitle, usePickupNotices, type Desk } from './pickups.api';
 
 export function StudentDirectory({
   students,
@@ -124,17 +117,7 @@ async function capture() {
   return { uri: photo.uri, type: photo.mimeType ?? 'image/jpeg', name: 'visitor.jpg' };
 }
 
-function VisitorForm({
-  desk,
-  path,
-  sent,
-  close,
-}: {
-  desk: Desk;
-  path: string;
-  sent: () => void;
-  close: () => void;
-}) {
+function VisitorForm({ desk, path, sent }: { desk: Desk; path: string; sent: () => void }) {
   const { colors } = useAppTheme();
   const [parentId, setParent] = useState(desk.parents.length === 1 ? desk.parents[0]?.id : '');
   const [guestName, setName] = useState('');
@@ -164,7 +147,7 @@ function VisitorForm({
   const busy = camera.isPending || send.isPending;
   return (
     <Card style={{ gap: 12 }}>
-      <AppText variant="heading">Visitor without a card</AppText>
+      <AppText variant="heading">Send pickup request</AppText>
       <AppText muted>
         Ask permission to take a clear face photo. The selected parent will review it in their app.
       </AppText>
@@ -224,7 +207,6 @@ function VisitorForm({
           )
         }
       />
-      <Button title="Cancel" variant="ghost" disabled={busy} onPress={close} />
     </Card>
   );
 }
@@ -278,8 +260,6 @@ export function PickupDesk({ student }: { student: StudentListItem }) {
   const { colors } = useAppTheme();
   const qc = useQueryClient();
   const path = '/pickups/desk/' + student.id;
-  const [visitor, setVisitor] = useState(false);
-  const [number, setNumber] = useState('');
   const notices = usePickupNotices();
   const latest = notices.data?.find((n) => n.childId === student.id);
   const q = useQuery({
@@ -291,33 +271,14 @@ export function PickupDesk({ student }: { student: StudentListItem }) {
   });
   const desk = q.data;
   const reload = () => qc.invalidateQueries({ queryKey: ['pickups'] });
-  const check = useMutation({
-    mutationFn: () => api.post<VerifiedID>(path + '/check', { number }),
-    gcTime: 0,
-  });
   const collect = useMutation({
-    mutationFn: (input: { number: string; revision: string } | { id: string }) =>
-      'id' in input
-        ? api.post(path + '/visitor/' + input.id + '/collect', { checkedIdentity: true })
-        : api.post(path + '/collect', { ...input, checkedIdentity: true }),
-    onSettled: async () => {
-      check.reset();
-      await reload();
-    },
+    mutationFn: (id: string) =>
+      api.post(path + '/visitor/' + id + '/collect', { checkedIdentity: true }),
+    onSettled: reload,
     gcTime: 0,
   });
   const active = desk?.active;
   const person = active?.visitor;
-  const verified = check.data;
-  const resetID = check.reset;
-  useEffect(() => {
-    if (!verified) return;
-    const timer = setTimeout(() => {
-      resetID();
-      setNumber('');
-    }, 120_000);
-    return () => clearTimeout(timer);
-  }, [verified, resetID]);
   if (q.isError) return <ErrorView error={q.error} onRetry={() => void q.refetch()} />;
   if (!desk) return <LoadingView />;
   return (
@@ -379,7 +340,7 @@ export function PickupDesk({ student }: { student: StudentListItem }) {
               key={active.id}
               name={person.name}
               busy={collect.isPending}
-              confirm={() => collect.mutate({ id: active.id })}
+              confirm={() => collect.mutate(active.id)}
             />
           ) : null}
           <Button
@@ -396,67 +357,14 @@ export function PickupDesk({ student }: { student: StudentListItem }) {
         </AppText>
       ) : !desk.parents.length ? (
         <AppText muted>No linked parent. Pickup is locked until a parent is linked.</AppText>
-      ) : visitor ? (
-        <VisitorForm
-          path={path}
-          desk={desk}
-          sent={() => {
-            setVisitor(false);
-            void reload();
-          }}
-          close={() => setVisitor(false)}
-        />
-      ) : verified ? (
-        <View style={{ gap: 12 }}>
-          <IdentityCard {...verified} />
-          <ConfirmHandover
-            name={verified.member.name}
-            busy={collect.isPending}
-            confirm={() => collect.mutate({ number: verified.number, revision: verified.revision })}
-          />
-          <Button title="Close ID" variant="ghost" onPress={() => check.reset()} />
-        </View>
       ) : (
         <>
           {latest?.cancelledAt ? (
             <AppText color={colors.danger}>
-              Previous pickup cancelled or declined. That request cannot be used.
+              Previous request cancelled or declined. Send a new request for approval.
             </AppText>
           ) : null}
-          <Card style={{ gap: 12 }}>
-            <TextField
-              label="Family ID number"
-              placeholder="P-12345-ABCDE"
-              autoCapitalize="characters"
-              autoCorrect={false}
-              editable={!check.isPending}
-              value={number}
-              onChangeText={(v) => {
-                setNumber(
-                  v
-                    .toUpperCase()
-                    .replace(/[^A-Z0-9]/g, '')
-                    .slice(0, 11),
-                );
-                check.reset();
-                collect.reset();
-              }}
-            />
-            <Button
-              title="Check family ID"
-              icon="id-card-outline"
-              disabled={!/^[PF][0-9A-F]{10}$/.test(number)}
-              loading={check.isPending}
-              onPress={() => check.mutate()}
-            />
-            {check.error ? <AppText color={colors.danger}>{check.error.message}</AppText> : null}
-          </Card>
-          <Button
-            title="Visitor without a card"
-            variant="outline"
-            icon="camera-outline"
-            onPress={() => setVisitor(true)}
-          />
+          <VisitorForm key={desk.day} path={path} desk={desk} sent={() => void reload()} />
         </>
       )}
     </View>
