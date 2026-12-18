@@ -10,6 +10,8 @@ import { ApiError } from '../../utils/ApiError.ts';
 type Family = { parentId: string; childId: string };
 type Guest = { guestName: string; relationship: string; guestPhoto: string };
 const details = {
+  pickupName: true,
+  pickupRelationship: true,
   pickupChildPhoto: true,
   pickupParentPhoto: true,
   child: { select: { name: true, grade: true, batch: { select: { name: true } } } },
@@ -37,15 +39,48 @@ export function pickupDay(now: Date) {
 }
 
 // Resize and strip metadata. These small portraits never go through public media storage.
-export async function portrait(file?: Express.Multer.File) {
+export async function portrait(file?: Express.Multer.File, crop?: string) {
   if (!file) throw ApiError.badRequest('Choose a clear portrait first.');
   try {
     const image = sharp(file.buffer, { limitInputPixels: 40_000_000 });
     const info = await image.metadata();
     if (!['jpeg', 'png', 'webp'].includes(info.format) || Math.min(info.height, info.width) < 80)
       throw new Error('Invalid portrait');
-    const bytes = await image
-      .rotate()
+    let prepared = image.rotate();
+    if (crop) {
+      const rect = JSON.parse(crop) as { x: number; y: number; width: number; height: number };
+      if (
+        !['x', 'y', 'width', 'height'].every(
+          (key) =>
+            typeof rect[key as keyof typeof rect] === 'number' &&
+            Number.isFinite(rect[key as keyof typeof rect]),
+        )
+      )
+        throw new Error('Invalid crop');
+      if (
+        rect.x < 0 ||
+        rect.y < 0 ||
+        rect.width <= 0 ||
+        rect.height <= 0 ||
+        rect.x + rect.width > 1.00001 ||
+        rect.y + rect.height > 1.00001
+      )
+        throw new Error('Invalid crop');
+      const oriented = await prepared.toBuffer({ resolveWithObject: true });
+      const left = Math.round(rect.x * oriented.info.width);
+      const top = Math.round(rect.y * oriented.info.height);
+      const width = Math.min(
+        oriented.info.width - left,
+        Math.round(rect.width * oriented.info.width),
+      );
+      const height = Math.min(
+        oriented.info.height - top,
+        Math.round(rect.height * oriented.info.height),
+      );
+      if (width < 40 || height < 40) throw new Error('Crop too small');
+      prepared = sharp(oriented.data).extract({ left, top, width, height });
+    }
+    const bytes = await prepared
       .resize(400, 400, { fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 82 })
       .toBuffer();
@@ -426,21 +461,30 @@ export async function familyLookup(
         pickupParentPhoto: true,
         child: details.child,
         createdAt: true,
+        pickupName: true,
+        pickupRelationship: true,
       },
     });
-    if (!link.pickupChildPhoto || !link.pickupParentPhoto) throw invalid();
     const parent = await tx.user.findUniqueOrThrow({
       where: { id: family.parentId },
       select: { name: true },
     });
     const member =
       parentNumber(family, link.createdAt) === number
-        ? { name: parent.name, relationship: 'Parent', photo: link.pickupParentPhoto }
+        ? {
+            name: link.pickupName ?? parent.name,
+            relationship: link.pickupRelationship ?? 'Parent',
+            photo: link.pickupParentPhoto,
+          }
         : await tx.familyPickupCard.findUnique({
             where: { ...family, number },
-            select: { name: true, relationship: true, photo: true },
+            select: { name: true, relationship: true, photo: true, childPhoto: true },
           });
-    if (!member) throw invalid();
+    const childPhoto =
+      member && 'childPhoto' in member
+        ? (member.childPhoto ?? link.pickupChildPhoto)
+        : link.pickupChildPhoto;
+    if (!member?.photo || !childPhoto) throw invalid();
     const now = new Date();
     const { day, expiresAt } = pickupDay(now);
     const dayKey = childId + ':' + day;
@@ -448,7 +492,7 @@ export async function familyLookup(
       throw ApiError.conflict('There is already an active or completed pickup for this child.');
     const identity = {
       child: link.child,
-      childPhoto: link.pickupChildPhoto,
+      childPhoto,
       parentName: parent.name,
       member,
       number,
@@ -477,7 +521,7 @@ export async function familyLookup(
 
 export async function saveParentCard(
   family: Family,
-  photos: { parentPhoto?: string; childPhoto?: string },
+  photos: { parentPhoto?: string; childPhoto?: string; guestName?: string; relationship?: string },
 ) {
   await prisma.$transaction(async (tx) => {
     await lockFamily(tx, family);
@@ -506,10 +550,22 @@ export async function saveParentCard(
     await tx.parentLink.update({
       where: { parentId_childId: family },
       data: {
+        ...(photos.guestName ? { pickupName: photos.guestName } : {}),
+        ...(photos.relationship ? { pickupRelationship: photos.relationship } : {}),
         ...(photos.parentPhoto ? { pickupParentPhoto: photos.parentPhoto } : {}),
         ...(childPhoto ? { pickupChildPhoto: childPhoto } : {}),
       },
       select: { parentId: true },
+    });
+  });
+}
+
+export async function revokeParentCard(family: Family) {
+  await prisma.$transaction(async (tx) => {
+    await lockFamily(tx, family);
+    await tx.parentLink.update({
+      where: { parentId_childId: family },
+      data: { pickupParentPhoto: null, pickupName: null, pickupRelationship: null },
     });
   });
 }

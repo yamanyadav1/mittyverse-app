@@ -101,7 +101,7 @@ export function CardWallet({
 }: {
   card: ParentCard;
   edit?: (member: Member | null) => void;
-  revoke: (m: Member) => void;
+  revoke: (m: Member | null) => void;
   busy: boolean;
   initial: string;
 }) {
@@ -111,9 +111,9 @@ export function CardWallet({
     card.familyCards.find((m) => m.number === selected) ??
     (hasParentCard ? undefined : card.familyCards[0]);
   const parent = {
-    name: card.parent.name,
+    name: card.pickupName ?? card.parent.name,
     photo: card.pickupParentPhoto,
-    relationship: 'Parent',
+    relationship: card.pickupRelationship ?? 'Parent',
     number: card.parentNumber,
   };
   const active = current ?? parent;
@@ -164,7 +164,7 @@ export function CardWallet({
         disabled={busy}
         onPress={() => edit?.(current ?? null)}
       />
-      {current ? (
+      {active ? (
         <View style={{ gap: 6 }}>
           <Button
             title="Revoke card"
@@ -173,9 +173,9 @@ export function CardWallet({
             onPress={() =>
               confirmThen(
                 'Revoke this card?',
-                current.name + ' will lose pickup access for ' + card.child.name + '.',
+                active.name + ' will lose pickup access for ' + card.child.name + '.',
                 'Revoke',
-                () => revoke(current),
+                () => revoke(current ?? null),
               )
             }
           />

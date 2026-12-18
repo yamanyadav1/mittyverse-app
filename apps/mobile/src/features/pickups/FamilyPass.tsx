@@ -4,15 +4,18 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAppTheme } from '@/theme';
+import type { Crop } from './PhotoCropper';
 
 export function Portrait({
   photo,
   label,
   onPick,
+  crop,
 }: {
   photo?: string | null;
   label: string;
   onPick?: () => void;
+  crop?: Crop;
 }) {
   const { colors } = useAppTheme();
   return (
@@ -26,7 +29,17 @@ export function Portrait({
       {photo ? (
         <Image
           source={{ uri: photo }}
-          style={StyleSheet.absoluteFill}
+          style={
+            crop
+              ? {
+                  position: 'absolute',
+                  width: 90 / crop.width,
+                  height: 120 / crop.height,
+                  left: (-crop.x * 90) / crop.width,
+                  top: (-crop.y * 120) / crop.height,
+                }
+              : StyleSheet.absoluteFill
+          }
           contentFit="cover"
           cachePolicy="none"
         />
@@ -44,7 +57,7 @@ export function Portrait({
 
 const styles = StyleSheet.create({
   portrait: {
-    height: 104,
+    height: 120,
     width: 90,
     borderRadius: 10,
     alignItems: 'center',

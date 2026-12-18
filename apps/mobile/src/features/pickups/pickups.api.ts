@@ -32,6 +32,8 @@ export interface Person {
 }
 export type Member = Person & { number: string; childPhoto?: string | null };
 export type ParentCard = FamilyCard & {
+  pickupName?: string | null;
+  pickupRelationship?: string | null;
   day: string;
   otherParent: boolean;
   parentNumber: string;

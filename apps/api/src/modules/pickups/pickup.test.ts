@@ -21,6 +21,23 @@ it('rejects disguised non-images', async () => {
     portrait({ buffer: Buffer.from('not an image') } as Express.Multer.File),
   ).rejects.toMatchObject({ status: 400 });
 });
+it('applies a selected crop and rejects invalid crop coordinates', async () => {
+  const buffer = await sharp({
+    create: { width: 240, height: 160, channels: 3, background: 'red' },
+  })
+    .png()
+    .toBuffer();
+  const file = { buffer } as Express.Multer.File;
+  const cropped = await portrait(file, JSON.stringify({ x: 0.25, y: 0, width: 0.5, height: 1 }));
+  const metadata = await sharp(Buffer.from(cropped.split(',')[1]!, 'base64')).metadata();
+  expect([metadata.width, metadata.height]).toEqual([120, 160]);
+  for (const crop of [
+    'invalid',
+    '{"x":-1,"y":0,"width":1,"height":1}',
+    '{"x":0.9,"y":0,"width":1,"height":1}',
+  ])
+    await expect(portrait(file, crop)).rejects.toMatchObject({ status: 400 });
+});
 it('blocks unauthenticated and student access to pickup records', async () => {
   const app = createApp();
   await request(app).get('/api/v1/pickups/notices').expect(401);
@@ -107,6 +124,16 @@ describe.runIf(
       .attach('childFile', photo, 'child.png')
       .expect(200);
     expect((await get(card)).body.data.pickupParentPhoto).toMatch(/^data:image/);
+    await post(card + '/primary')
+      .field({ guestName: 'Updated Parent', relationship: 'Mother' })
+      .expect(200);
+    const updated = (await get(card)).body.data;
+    expect(updated.pickupName).toBe('Updated Parent');
+    expect(updated.pickupRelationship).toBe('Mother');
+    await post(card + '/primary')
+      .field({ guestName: '123', relationship: 'Mother' })
+      .expect(400);
+    expect((await get(card)).body.data.pickupName).toBe('Updated Parent');
   });
   it('supports several reusable IDs, checks the child and rechecks revocation at handover', async () => {
     const desk = prefix + '/desk/' + childId;
@@ -140,6 +167,19 @@ describe.runIf(
     await post(desk + '/check', 3)
       .send({ number: summary.parentNumber })
       .expect(200);
+    await request(app)
+      .delete(prefix + '/card/unlinked-child/primary')
+      .set('Authorization', auth[0]!)
+      .expect(403);
+    await request(app)
+      .delete(card + '/primary')
+      .set('Authorization', auth[0]!)
+      .expect(204);
+    expect((await get(card)).body.data.pickupParentPhoto).toBeNull();
+    expect((await get(card)).body.data.familyCards).toHaveLength(2);
+    await post(desk + '/check', 3)
+      .send({ number: summary.parentNumber })
+      .expect(409);
     await post(prefix + '/desk/another/check', 4)
       .send({ number: first })
       .expect(409);

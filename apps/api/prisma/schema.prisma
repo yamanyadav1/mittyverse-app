@@ -421,6 +421,8 @@ model Achievement {
 
 /// A parent following a student (one parent can have several children and vice versa).
 model ParentLink {
+  pickupName String?
+  pickupRelationship String?
   familyCards FamilyPickupCard[]
   pickupChildPhoto String?
   pickupParentPhoto String?

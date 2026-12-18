@@ -22,6 +22,7 @@ import {
   portrait,
   savePhoto,
   saveParentCard,
+  revokeParentCard,
 } from './pickup.service.ts';
 
 const limit = (count: number) =>
@@ -52,7 +53,8 @@ const name = z
   .max(80)
   .regex(/^(?=.*\p{L})[\p{L}\p{M} .’'-]+$/u, 'Enter a name or relationship using letters.');
 const guest = day.extend({ guestName: name, relationship: name });
-const member = guest.omit({ day: true });
+const crop = z.string().max(400).optional();
+const member = guest.omit({ day: true }).extend({ crop, childCrop: crop });
 const visitor = guest.extend({ parentId: z.string().min(1).max(100) });
 const presented = z.object({ number: z.string().regex(/^[FP][0-9A-F]{10}$/) });
 const identity = z.object({ checkedIdentity: z.literal(true) });
@@ -172,22 +174,40 @@ export const pickupRoutes = Router()
           {
             ...person,
             guestPhoto: files.file?.[0]
-              ? await portrait(files.file[0])
+              ? await portrait(files.file[0], person.crop)
               : (existing?.photo ?? (await portrait(undefined))),
-            ...(files.childFile?.[0] ? { childPhoto: await portrait(files.childFile[0]) } : {}),
+            ...(files.childFile?.[0]
+              ? { childPhoto: await portrait(files.childFile[0], person.childCrop) }
+              : {}),
           },
           req.params.number ? String(req.params.number) : undefined,
         ),
       );
     },
   )
-  .post('/card/:childId/primary', parent, limit(16), memberUpload, async (req, res) => {
-    const files = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
-    await saveParentCard(family(req), {
-      ...(files.file?.[0] ? { parentPhoto: await portrait(files.file[0]) } : {}),
-      ...(files.childFile?.[0] ? { childPhoto: await portrait(files.childFile[0]) } : {}),
-    });
-    ok(res, { saved: true });
+  .post(
+    '/card/:childId/primary',
+    parent,
+    limit(16),
+    memberUpload,
+    validate({ body: member.partial() }),
+    async (req, res) => {
+      const files = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+      const person = validated<z.infer<typeof member>>(req, 'body');
+      await saveParentCard(family(req), {
+        guestName: person.guestName,
+        relationship: person.relationship,
+        ...(files.file?.[0] ? { parentPhoto: await portrait(files.file[0], person.crop) } : {}),
+        ...(files.childFile?.[0]
+          ? { childPhoto: await portrait(files.childFile[0], person.childCrop) }
+          : {}),
+      });
+      ok(res, { saved: true });
+    },
+  )
+  .delete('/card/:childId/primary', parent, async (req, res) => {
+    await revokeParentCard(family(req));
+    res.status(204).end();
   })
   .delete('/card/:childId/members/:number', parent, async (req, res) => {
     await revokeMember(family(req), String(req.params.number));
