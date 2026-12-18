@@ -33,7 +33,7 @@ function ChildCard({ childId }: { childId: string }) {
   const { colors, spacing } = useAppTheme();
   const userId = useAuthStore((s) => s.user?.id);
   const path = '/pickups/card/' + childId;
-  const [guest, setGuest] = useState<false | 'member'>(false);
+  const [guest, setGuest] = useState<false | 'member' | 'setup'>(false);
   const [newCard, setNewCard] = useState('');
   const qc = useQueryClient();
   const notices = usePickupNotices();
@@ -176,131 +176,153 @@ function ChildCard({ childId }: { childId: string }) {
               />
             </Card>
           ) : null}
-          {!pass && !card.otherParent && !guest ? (
-            <Button
-              title="Create pass"
-              icon="ticket-outline"
-              disabled={busy}
-              onPress={() => {
-                action.reset();
-                setGuest('member');
-              }}
-            />
-          ) : null}
-          {!guest || !ready || (pass && !pass.collectedAt) ? (
-            <CardWallet
-              key={newCard}
-              initial={newCard}
-              card={card}
-              busy={busy}
-              revoke={(m) => action.mutate({ revoke: m.number })}
-              edit={
-                (pass && !pass.collectedAt) || busy || card.otherParent
-                  ? undefined
-                  : (who) => action.mutate(who)
-              }
-            />
-          ) : null}
-          {card.otherParent ? (
-            <Card>
-              <AppText>
-                Another linked parent has arranged or completed today’s pickup. Check with them
-                before coming.
-              </AppText>
-            </Card>
-          ) : pass?.collectedAt && !guest && ready ? (
+          {!guest ? (
             <>
-              <Card style={{ backgroundColor: colors.successSoft }}>
-                <AppText variant="heading">Pickup completed</AppText>
-                <AppText>
-                  {displayDay(card.day)} ·{' '}
-                  {new Date(pass.collectedAt).toLocaleTimeString('en-IN', {
-                    timeZone: 'Asia/Kolkata',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}{' '}
-                  IST
-                </AppText>
-              </Card>
-              <Button title="Create pass" disabled={busy} onPress={() => setGuest('member')} />
-            </>
-          ) : pass?.requestedById && !pass.collectedAt ? null : pass && !pass.collectedAt ? (
-            <Button
-              title="Cancel outdated pass"
-              variant="danger"
-              disabled={busy}
-              onPress={() => action.mutate({ reject: pass.id })}
-            />
-          ) : !ready ? (
-            <>
-              {guest === 'member' ? (
-                <AppText variant="heading">Add both photos to create a pass</AppText>
-              ) : null}
-              <AppText muted>
-                Tap both photo spaces to add clear face photos. They stay separate from your public
-                profiles. Use a JPG, PNG or WebP up to 8 MB.
-              </AppText>
-              {guest === 'member' ? (
-                <Button title="Go back" variant="ghost" onPress={closeForm} />
-              ) : null}
-            </>
-          ) : guest ? (
-            <Card style={{ gap: 12 }}>
-              <AppText variant="heading">New family pass for {card.child.name}</AppText>
-              <AppText variant="caption" muted>
-                Reusable until revoked. For a one-day visitor, ask staff to send you a photo for
-                approval.
-              </AppText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Portrait
-                  label="pickup person"
-                  photo={file?.uri}
-                  onPick={busy ? undefined : () => action.mutate('pick')}
-                />
-                <Button
-                  title={file ? 'Change photo' : 'Add face photo'}
-                  variant="outline"
-                  disabled={busy}
-                  onPress={() => action.mutate('pick')}
-                />
-              </View>
-              <TextField
-                label="Full name as on photo ID"
-                value={guestName}
-                maxLength={80}
-                onChangeText={setName}
-                editable={!busy}
-              />
-              {guest === 'member' ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {['Mother', 'Father', 'Brother', 'Sister'].map((r) => (
-                    <ChoiceChip
-                      key={r}
-                      selected={relationship === r}
-                      label={r}
-                      onPress={() => setRelationship(r)}
-                    />
-                  ))}
-                </View>
-              ) : null}
-              <TextField
-                label="Relationship to child"
-                placeholder="e.g. Aunt, uncle or driver"
-                value={relationship}
-                maxLength={80}
-                onChangeText={setRelationship}
-                editable={!busy}
-              />
-              <AppText variant="caption" muted>
-                Use a clear photo with permission. This person can collect your child on future days
-                with their ID.
-              </AppText>
               <Button
-                title="Create family ID"
-                loading={busy && action.variables === guest}
-                disabled={busy || !guestReady}
-                onPress={() => action.mutate(guest)}
+                title="Create pass"
+                icon="id-card-outline"
+                disabled={busy}
+                onPress={() => {
+                  action.reset();
+                  setGuest(ready ? 'member' : 'setup');
+                }}
               />
+              {ready ? (
+                <CardWallet
+                  key={newCard}
+                  initial={newCard}
+                  card={card}
+                  busy={busy}
+                  revoke={(member) => action.mutate({ revoke: member.number })}
+                  edit={
+                    pass && !pass.collectedAt
+                      ? undefined
+                      : (who) => {
+                          action.reset();
+                          setGuest('setup');
+                          action.mutate(who);
+                        }
+                  }
+                />
+              ) : (
+                <Card style={{ gap: 12 }}>
+                  <AppText variant="heading">Child & parent ID</AppText>
+                  <AppText muted>
+                    Create your pickup ID with a clear photo of your child and yourself.
+                  </AppText>
+                </Card>
+              )}
+            </>
+          ) : (
+            <Card style={{ gap: 16 }}>
+              <AppText variant="heading">
+                {guest === 'setup' ? 'Create child & parent ID' : 'Create family pass'}
+              </AppText>
+              <View style={{ gap: 6 }}>
+                <AppText variant="label">Child</AppText>
+                <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+                  <Portrait
+                    label="Child"
+                    photo={card.pickupChildPhoto}
+                    onPick={
+                      busy || (pass && !pass.collectedAt) ? undefined : () => action.mutate('child')
+                    }
+                  />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <AppText variant="heading">{card.child.name}</AppText>
+                    <AppText muted>
+                      {[card.child.grade, card.child.batch?.name].filter(Boolean).join(' · ')}
+                    </AppText>
+                    {!card.pickupChildPhoto ? (
+                      <Button
+                        title="Add child photo"
+                        variant="outline"
+                        disabled={busy}
+                        onPress={() => action.mutate('child')}
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              </View>
+              {guest === 'setup' ? (
+                <>
+                  <AppText variant="label">Parent</AppText>
+                  <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+                    <Portrait
+                      label="Parent"
+                      photo={card.pickupParentPhoto}
+                      onPick={
+                        busy || (pass && !pass.collectedAt)
+                          ? undefined
+                          : () => action.mutate('parent')
+                      }
+                    />
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <AppText variant="heading">{card.parent.name}</AppText>
+                      <AppText muted>Parent / Guardian</AppText>
+                      {!card.pickupParentPhoto ? (
+                        <Button
+                          title="Add parent photo"
+                          variant="outline"
+                          disabled={busy}
+                          onPress={() => action.mutate('parent')}
+                        />
+                      ) : null}
+                    </View>
+                  </View>
+                  <AppText variant="caption" muted>
+                    Choose clear face photos. JPG, PNG or WebP up to 8 MB.
+                  </AppText>
+                  <Button title="Save pickup ID" disabled={busy || !ready} onPress={closeForm} />
+                </>
+              ) : (
+                <>
+                  <AppText variant="label">Parent / Family member</AppText>
+                  <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+                    <Portrait
+                      label="pickup person"
+                      photo={file?.uri}
+                      onPick={busy ? undefined : () => action.mutate('pick')}
+                    />
+                    <Button
+                      title={file ? 'Change photo' : 'Add face photo'}
+                      variant="outline"
+                      disabled={busy}
+                      onPress={() => action.mutate('pick')}
+                    />
+                  </View>
+                  <TextField
+                    label="Full name as on photo ID"
+                    value={guestName}
+                    maxLength={80}
+                    onChangeText={setName}
+                    editable={!busy}
+                  />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {['Mother', 'Father', 'Brother', 'Sister'].map((relation) => (
+                      <ChoiceChip
+                        key={relation}
+                        label={relation}
+                        selected={relationship === relation}
+                        onPress={() => setRelationship(relation)}
+                      />
+                    ))}
+                  </View>
+                  <TextField
+                    label="Relationship to child"
+                    value={relationship}
+                    maxLength={80}
+                    onChangeText={setRelationship}
+                    editable={!busy}
+                  />
+                  <Button
+                    title="Create family ID"
+                    loading={busy && action.variables === 'member'}
+                    disabled={busy || !guestReady}
+                    onPress={() => action.mutate('member')}
+                  />
+                </>
+              )}
               <Button
                 title="Go back"
                 variant="ghost"
@@ -311,14 +333,23 @@ function ChildCard({ childId }: { childId: string }) {
                 }}
               />
             </Card>
-          ) : (
-            <View style={{ gap: 12 }}>
-              <AppText muted>
-                Show your pickup ID and original photo ID to staff. Family cards stay active until
-                revoked.
-              </AppText>
-            </View>
           )}
+          {card.otherParent ? (
+            <AppText muted>Another linked parent has arranged today’s pickup.</AppText>
+          ) : null}
+          {pass?.collectedAt ? (
+            <Card style={{ backgroundColor: colors.successSoft }}>
+              <AppText variant="heading">Pickup completed</AppText>
+              <AppText>{displayDay(card.day)}</AppText>
+            </Card>
+          ) : pass && !pass.requestedById ? (
+            <Button
+              title="Cancel outdated pass"
+              variant="danger"
+              disabled={busy}
+              onPress={() => action.mutate({ reject: pass.id })}
+            />
+          ) : null}
           {busy && (action.variables === 'child' || action.variables === 'parent') ? (
             <AppText muted>Updating photo…</AppText>
           ) : null}
