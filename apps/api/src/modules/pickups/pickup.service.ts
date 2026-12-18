@@ -92,6 +92,10 @@ export async function getCard(family: Family) {
   const otherParent = !!pass && pass.parentId !== family.parentId;
   return {
     ...card,
+    pickupChildPhoto:
+      card.pickupChildPhoto ??
+      card.familyCards.find((member) => member.childPhoto)?.childPhoto ??
+      null,
     parentNumber: parentNumber(family, card.createdAt),
     day,
     otherParent,
