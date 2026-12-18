@@ -27,7 +27,7 @@ export function Portrait({
         <Image
           source={{ uri: photo }}
           style={StyleSheet.absoluteFill}
-          contentFit="contain"
+          contentFit="cover"
           cachePolicy="none"
         />
       ) : (

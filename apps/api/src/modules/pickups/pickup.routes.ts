@@ -21,6 +21,7 @@ import {
   notices,
   portrait,
   savePhoto,
+  saveParentCard,
 } from './pickup.service.ts';
 
 const limit = (count: number) =>
@@ -155,7 +156,7 @@ export const pickupRoutes = Router()
     memberUpload,
     validate({ body: member }),
     async (req, res) => {
-      const files = req.files as Record<string, Express.Multer.File[]>;
+      const files = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
       const existing = req.params.number
         ? await prisma.familyPickupCard.findFirst({
             where: { ...family(req), number: String(req.params.number) },
@@ -180,6 +181,14 @@ export const pickupRoutes = Router()
       );
     },
   )
+  .post('/card/:childId/primary', parent, limit(16), memberUpload, async (req, res) => {
+    const files = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    await saveParentCard(family(req), {
+      ...(files.file?.[0] ? { parentPhoto: await portrait(files.file[0]) } : {}),
+      ...(files.childFile?.[0] ? { childPhoto: await portrait(files.childFile[0]) } : {}),
+    });
+    ok(res, { saved: true });
+  })
   .delete('/card/:childId/members/:number', parent, async (req, res) => {
     await revokeMember(family(req), String(req.params.number));
     res.status(204).end();

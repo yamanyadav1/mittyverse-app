@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChip } from '@/components/ui';
+import { AppText, Button, Card } from '@/components/ui';
 import { useAppTheme } from '@/theme';
 import { confirmThen } from '@/utils/confirm';
 
@@ -36,13 +36,13 @@ export function IdentityCard({
         <Image
           source={require('../../../assets/brand/mark-white.png')}
           contentFit="contain"
-          style={{ width: 40, height: 40 }}
+          style={{ width: 32, height: 32 }}
         />
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="overline" color="#E7D9FF">
             Mittyverse Makerspace
           </AppText>
-          <AppText variant="heading" color="white">
+          <AppText variant="label" color="white">
             Pickup ID
           </AppText>
         </View>
@@ -106,8 +106,10 @@ export function CardWallet({
   initial: string;
 }) {
   const [selected, setSelected] = useState(initial);
-  const [feedback, setFeedback] = useState('');
-  const current = card.familyCards.find((m) => m.number === selected);
+  const hasParentCard = !!card.pickupChildPhoto && !!card.pickupParentPhoto;
+  const current =
+    card.familyCards.find((m) => m.number === selected) ??
+    (hasParentCard ? undefined : card.familyCards[0]);
   const parent = {
     name: card.parent.name,
     photo: card.pickupParentPhoto,
@@ -115,43 +117,37 @@ export function CardWallet({
     number: card.parentNumber,
   };
   const active = current ?? parent;
-  async function share(m: Member) {
-    const text = [
-      'Mittyverse • Family pickup ID',
-      m.name + ' · ' + m.relationship,
-
-      'Bring your original photo ID. Staff will request parent approval at pickup.',
-    ].join('\n');
-    try {
-      if (Platform.OS !== 'web') await Share.share({ message: text });
-      else if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        setFeedback('ID copied. Send it privately to the cardholder.');
-      }
-    } catch {
-      setFeedback('Sharing closed. Try again to share this pass.');
-    }
-  }
   return (
     <View style={{ gap: 12 }}>
-      {card.familyCards.length ? (
+      {card.familyCards.length + Number(hasParentCard) > 1 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ flexGrow: 0 }}
           contentContainerStyle={{ gap: 8 }}
         >
-          {[parent, ...card.familyCards].map((m) => (
-            <ChoiceChip
+          {[...(hasParentCard ? [parent] : []), ...card.familyCards].map((m) => (
+            <Pressable
               key={m.number}
-              label={m === parent ? 'My ID' : m.relationship + ' · ' + m.name.split(' ')[0]}
-              selected={active.number === m.number}
-              onPress={() => {
-                setSelected(m.number);
-                setFeedback('');
-              }}
-            />
+              accessibilityRole="tab"
+              accessibilityLabel={m.name + ' · ' + m.relationship}
+              accessibilityState={{ selected: active.number === m.number }}
+              onPress={() => setSelected(m.number)}
+              style={[
+                styles.tab,
+                {
+                  borderColor: active.number === m.number ? '#522E90' : '#D6CEDE',
+                  backgroundColor: active.number === m.number ? '#EFE6FC' : 'white',
+                },
+              ]}
+            >
+              <AppText variant="label" color={active.number === m.number ? '#522E90' : undefined}>
+                {m.name}
+              </AppText>
+              <AppText variant="caption" muted>
+                {m.relationship}
+              </AppText>
+            </Pressable>
           ))}
         </ScrollView>
       ) : null}
@@ -170,14 +166,6 @@ export function CardWallet({
       />
       {current ? (
         <View style={{ gap: 6 }}>
-          <Button
-            title="Share family ID"
-            variant="outline"
-            icon="share-social-outline"
-            disabled={busy}
-            onPress={() => void share(current)}
-          />
-          {feedback ? <AppText variant="caption">{feedback}</AppText> : null}
           <Button
             title="Revoke card"
             variant="danger"
@@ -198,8 +186,16 @@ export function CardWallet({
 }
 
 const styles = StyleSheet.create({
-  head: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  people: { paddingVertical: 18, flexDirection: 'row' },
+  tab: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 10,
+    minWidth: 108,
+    gap: 2,
+  },
+  head: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  people: { paddingVertical: 20, flexDirection: 'row' },
   col: { alignItems: 'center', flex: 1, gap: 6, paddingHorizontal: 6 },
   name: { textAlign: 'center' },
 });

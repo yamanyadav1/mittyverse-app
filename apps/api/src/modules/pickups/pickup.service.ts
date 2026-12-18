@@ -474,3 +474,42 @@ export async function familyLookup(
     return { ...identity, revision };
   });
 }
+
+export async function saveParentCard(
+  family: Family,
+  photos: { parentPhoto?: string; childPhoto?: string },
+) {
+  await prisma.$transaction(async (tx) => {
+    await lockFamily(tx, family);
+    const active = await tx.pickupPass.findFirst({
+      where: { ...family, expiresAt: { gt: new Date() }, collectedAt: null, cancelledAt: null },
+      select: { id: true },
+    });
+    if (active)
+      throw ApiError.conflict('Finish or cancel the active pickup before editing this card.');
+    const current = await tx.parentLink.findUniqueOrThrow({
+      where: { parentId_childId: family },
+      select: { pickupParentPhoto: true, pickupChildPhoto: true },
+    });
+    const childPhoto =
+      photos.childPhoto ??
+      current.pickupChildPhoto ??
+      (
+        await tx.familyPickupCard.findFirst({
+          where: family,
+          orderBy: { createdAt: 'asc' },
+          select: { childPhoto: true },
+        })
+      )?.childPhoto;
+    if (!(photos.parentPhoto ?? current.pickupParentPhoto) || !childPhoto)
+      throw ApiError.badRequest('Add both photos before saving.');
+    await tx.parentLink.update({
+      where: { parentId_childId: family },
+      data: {
+        ...(photos.parentPhoto ? { pickupParentPhoto: photos.parentPhoto } : {}),
+        ...(childPhoto ? { pickupChildPhoto: childPhoto } : {}),
+      },
+      select: { parentId: true },
+    });
+  });
+}

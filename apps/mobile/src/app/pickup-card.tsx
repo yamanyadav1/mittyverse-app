@@ -41,6 +41,7 @@ function ChildCard({ childId }: { childId: string }) {
   const path = '/pickups/card/' + childId;
   const [guest, setGuest] = useState<false | 'member' | 'setup'>(false);
   const [newCard, setNewCard] = useState('');
+  const [feedback, setFeedback] = useState('');
   const qc = useQueryClient();
   const notices = usePickupNotices();
   const lastChange = notices.data?.find((n) => n.childId === childId)?.updatedAt;
@@ -82,17 +83,16 @@ function ChildCard({ childId }: { childId: string }) {
   const action = useMutation({
     mutationFn: async (
       kind:
-        | 'child'
-        | 'parent'
         | 'pickChild'
         | 'pick'
+        | 'primary'
         | 'member'
         | { revoke: string }
         | { approve: string }
         | { reject: string },
     ) => {
       if (!card) return;
-      if (kind === 'pickChild' || kind === 'pick' || kind === 'child' || kind === 'parent') {
+      if (kind === 'pickChild' || kind === 'pick') {
         const selected = await pickMedia('images');
         if (!selected) return;
         if (kind === 'pickChild') {
@@ -103,13 +103,17 @@ function ChildCard({ childId }: { childId: string }) {
           setFile(selected);
           return;
         }
-        await apiUpload(path + '/photo/' + kind, selected);
       }
       if (typeof kind === 'object') {
         if ('revoke' in kind) await api.delete(path + '/members/' + kind.revoke);
         if ('approve' in kind) await api.post(path + '/visitor/' + kind.approve + '/approve');
         if ('reject' in kind) await api.delete(path + '/' + kind.reject);
         await qc.invalidateQueries({ queryKey: ['pickups', 'notices'] });
+      }
+      if (kind === 'primary') {
+        await apiUpload(path + '/primary', file, {}, childFile ? { childFile } : {});
+        closeForm();
+        setFeedback('Card updated.');
       }
       if (kind === 'member') {
         const saved = await apiUpload<{ number: string }>(
@@ -122,6 +126,7 @@ function ChildCard({ childId }: { childId: string }) {
           childFile ? { childFile } : {},
         );
         setNewCard(saved.number);
+        setFeedback(editing ? 'Card updated.' : 'New pass created.');
         closeForm();
       }
       await q.refetch();
@@ -132,7 +137,11 @@ function ChildCard({ childId }: { childId: string }) {
     gcTime: 0,
   });
   const busy = action.isPending;
+  const nameValid = /^(?=.*\p{L})[\p{L}\p{M} .’'-]+$/u.test(guestName.trim());
+  const relationValid = /^(?=.*\p{L})[\p{L}\p{M} .’'-]+$/u.test(relationship.trim());
   const guestReady =
+    nameValid &&
+    relationValid &&
     (file || editing?.photo) &&
     (childFile || editing?.childPhoto || defaultChildPhoto) &&
     guestName.trim().length >= 2 &&
@@ -209,6 +218,7 @@ function ChildCard({ childId }: { childId: string }) {
                 icon="id-card-outline"
                 disabled={busy}
                 onPress={() => {
+                  setFeedback('');
                   action.reset();
                   closeForm();
                   setGuest('member');
@@ -222,6 +232,9 @@ function ChildCard({ childId }: { childId: string }) {
                   busy={busy}
                   revoke={(member) => action.mutate({ revoke: member.number })}
                   edit={(member) => {
+                    setNewCard(member?.number ?? '');
+                    closeForm();
+                    setFeedback('');
                     action.reset();
                     if (member) {
                       setEditing(member);
@@ -258,11 +271,7 @@ function ChildCard({ childId }: { childId: string }) {
                   <Portrait
                     label="Child"
                     photo={childFile?.uri ?? editing?.childPhoto ?? defaultChildPhoto}
-                    onPick={
-                      busy
-                        ? undefined
-                        : () => action.mutate(guest === 'member' ? 'pickChild' : 'child')
-                    }
+                    onPick={busy ? undefined : () => action.mutate('pickChild')}
                   />
                   <View style={{ flex: 1, gap: 4 }}>
                     <AppText variant="heading">{card.child.name}</AppText>
@@ -274,7 +283,7 @@ function ChildCard({ childId }: { childId: string }) {
                         title="Add child photo"
                         variant="outline"
                         disabled={busy}
-                        onPress={() => action.mutate(guest === 'member' ? 'pickChild' : 'child')}
+                        onPress={() => action.mutate('pickChild')}
                       />
                     ) : null}
                   </View>
@@ -286,22 +295,22 @@ function ChildCard({ childId }: { childId: string }) {
                   <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
                     <Portrait
                       label="Parent"
-                      photo={card.pickupParentPhoto}
+                      photo={file?.uri ?? card.pickupParentPhoto}
                       onPick={
                         busy || (pass && !pass.collectedAt)
                           ? undefined
-                          : () => action.mutate('parent')
+                          : () => action.mutate('pick')
                       }
                     />
                     <View style={{ flex: 1, gap: 4 }}>
                       <AppText variant="heading">{card.parent.name}</AppText>
                       <AppText muted>Parent / Guardian</AppText>
-                      {!card.pickupParentPhoto ? (
+                      {!(file || card.pickupParentPhoto) ? (
                         <Button
                           title="Add parent photo"
                           variant="outline"
                           disabled={busy}
-                          onPress={() => action.mutate('parent')}
+                          onPress={() => action.mutate('pick')}
                         />
                       ) : null}
                     </View>
@@ -309,7 +318,16 @@ function ChildCard({ childId }: { childId: string }) {
                   <AppText variant="caption" muted>
                     Choose clear face photos. JPG, PNG or WebP up to 8 MB.
                   </AppText>
-                  <Button title="Save pickup ID" disabled={busy || !ready} onPress={closeForm} />
+                  <Button
+                    title="Save pickup ID"
+                    loading={busy && action.variables === 'primary'}
+                    disabled={
+                      busy ||
+                      !(file || card.pickupParentPhoto) ||
+                      !(childFile || card.pickupChildPhoto)
+                    }
+                    onPress={() => action.mutate('primary')}
+                  />
                 </>
               ) : (
                 <>
@@ -328,7 +346,12 @@ function ChildCard({ childId }: { childId: string }) {
                     />
                   </View>
                   <TextField
-                    label="Full name as on photo ID"
+                    label="Cardholder name"
+                    error={
+                      guestName.length > 0 && !nameValid
+                        ? 'Use letters for the cardholder’s name.'
+                        : undefined
+                    }
                     value={guestName}
                     maxLength={80}
                     onChangeText={setName}
@@ -340,19 +363,24 @@ function ChildCard({ childId }: { childId: string }) {
                         key={relation}
                         label={relation}
                         selected={relationship === relation}
-                        onPress={() => setRelationship(relation)}
+                        onPress={() => !busy && setRelationship(relation)}
                       />
                     ))}
                   </View>
                   <TextField
                     label="Relationship to child"
+                    error={
+                      relationship.length > 0 && !relationValid
+                        ? 'Enter a relationship using letters.'
+                        : undefined
+                    }
                     value={relationship}
                     maxLength={80}
                     onChangeText={setRelationship}
                     editable={!busy}
                   />
                   <Button
-                    title={editing ? 'Save changes' : 'Create family ID'}
+                    title={editing ? 'Save changes' : 'Save new pass'}
                     loading={busy && action.variables === 'member'}
                     disabled={busy || !guestReady}
                     onPress={() => action.mutate('member')}
@@ -373,12 +401,7 @@ function ChildCard({ childId }: { childId: string }) {
           {card.otherParent ? (
             <AppText muted>Another linked parent has arranged today’s pickup.</AppText>
           ) : null}
-          {pass?.collectedAt ? (
-            <Card style={{ backgroundColor: colors.successSoft }}>
-              <AppText variant="heading">Pickup completed</AppText>
-              <AppText>{displayDay(card.day)}</AppText>
-            </Card>
-          ) : pass && !pass.requestedById ? (
+          {pass && !pass.requestedById && !pass.collectedAt ? (
             <Button
               title="Cancel outdated pass"
               variant="danger"
@@ -386,10 +409,12 @@ function ChildCard({ childId }: { childId: string }) {
               onPress={() => action.mutate({ reject: pass.id })}
             />
           ) : null}
-          <PickupHistory items={card.history ?? []} />
-          {busy && (action.variables === 'child' || action.variables === 'parent') ? (
-            <AppText muted>Updating photo…</AppText>
+          {feedback && !guest ? (
+            <AppText accessibilityRole="alert" color={colors.success}>
+              {feedback}
+            </AppText>
           ) : null}
+          <PickupHistory items={card.history ?? []} />
           {action.error ? (
             <AppText accessibilityRole="alert" color={colors.danger}>
               {action.error.message}

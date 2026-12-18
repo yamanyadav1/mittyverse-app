@@ -92,6 +92,22 @@ describe.runIf(
           .send({ code: '12345678' })
           .expect(410);
   });
+  it('saves parent portraits atomically and restricts updates to the linked parent', async () => {
+    const before = (await get(card)).body.data;
+    await post(card + '/primary', 1)
+      .attach('file', photo, 'parent.png')
+      .expect(400);
+    await post(card + '/primary')
+      .attach('file', photo, 'parent.png')
+      .attach('childFile', Buffer.from('invalid'), 'child.jpg')
+      .expect(400);
+    expect((await get(card)).body.data.pickupParentPhoto).toBe(before.pickupParentPhoto);
+    await post(card + '/primary')
+      .attach('file', photo, 'parent.png')
+      .attach('childFile', photo, 'child.png')
+      .expect(200);
+    expect((await get(card)).body.data.pickupParentPhoto).toMatch(/^data:image/);
+  });
   it('supports several reusable IDs, checks the child and rechecks revocation at handover', async () => {
     const desk = prefix + '/desk/' + childId;
     const add = async (relationship: string) =>
