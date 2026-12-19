@@ -156,6 +156,17 @@ describe('Signup email verification', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('rejects a leftover Firebase challenge safely after switching back to OTP', async () => {
+    const create = vi.fn();
+    vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue(
+      record({ codeHash: 'firebase:verified:previous-link-proof' }),
+    );
+    await expect(withSignupEmail(email, code, create)).rejects.toMatchObject({
+      code: 'EMAIL_OTP_INVALID',
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('consumes a correct code in the account creation transaction only once', async () => {
     const create = vi.fn().mockResolvedValue('created');
     vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue(record());

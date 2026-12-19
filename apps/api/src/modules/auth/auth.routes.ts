@@ -9,7 +9,21 @@ import { authenticate } from '../../middlewares/authenticate.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ok, validated } from '../../utils/http.ts';
 import { authController } from './auth.controller.ts';
-import { loginSchema, registerSchema, sendSignupCodeSchema } from './auth.schema.ts';
+import {
+  loginSchema,
+  registerSchema,
+  sendSignupCodeSchema,
+  firebaseLinkQuerySchema,
+  firebaseLinkCompleteSchema,
+} from './auth.schema.ts';
+import { env } from '../../config/env.ts';
+import { ApiError } from '../../utils/ApiError.ts';
+import {
+  sendFirebaseSignupLink,
+  completeFirebaseSignupLink,
+  firebaseLinkChallenge,
+} from './firebase-email.ts';
+import { firebaseEmailPage } from './firebase-email-page.ts';
 import {
   sendSignupCode,
   signupEmailVerificationRequired,
@@ -27,7 +41,58 @@ const otpLimiter = rateLimit({
 
 export const authRoutes = Router()
   .get('/email-verification', (_req, res) =>
-    ok(res, { required: signupEmailVerificationRequired(), available: signupEmailDeliveryReady() }),
+    ok(res, {
+      required: signupEmailVerificationRequired(),
+      available: signupEmailDeliveryReady(),
+      ...(env.EMAIL_PROVIDER === 'firebase' ? { method: 'firebase_link' } : {}),
+    }),
+  )
+  .post('/email-link', otpLimiter, validate({ body: sendSignupCodeSchema }), async (req, res) => {
+    const { email } = validated<z.infer<typeof sendSignupCodeSchema>>(req, 'body');
+    ok(res, await sendFirebaseSignupLink(email));
+  })
+  .get('/email-link/complete', validate({ query: firebaseLinkQuerySchema }), (req, res) => {
+    const query = validated<z.infer<typeof firebaseLinkQuerySchema>>(req, 'query');
+    const parsed = firebaseLinkCompleteSchema.shape.challenge.safeParse(
+      firebaseLinkChallenge(query),
+    );
+    if (!parsed.success)
+      throw ApiError.badRequest('Invalid verification session. Request a new link in the app.');
+    const challenge = parsed.data;
+    res
+      .set('Referrer-Policy', 'no-referrer')
+      .type('html')
+      .send(firebaseEmailPage({ challenge, oobCode: query.oobCode }));
+  })
+  .post(
+    '/email-link/complete',
+    authLimiter,
+    validate({ body: firebaseLinkCompleteSchema }),
+    async (req, res) => {
+      const { email, challenge, oobCode } = validated<z.infer<typeof firebaseLinkCompleteSchema>>(
+        req,
+        'body',
+      );
+      try {
+        await completeFirebaseSignupLink(email, challenge, oobCode);
+        res
+          .set('Referrer-Policy', 'no-referrer')
+          .type('html')
+          .send(
+            firebaseEmailPage(
+              undefined,
+              'Email verified. Return to the Mittyverse app and tap “I’ve verified — create account”.',
+            ),
+          );
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        res
+          .status(error.status)
+          .set('Referrer-Policy', 'no-referrer')
+          .type('html')
+          .send(firebaseEmailPage(undefined, error.message));
+      }
+    },
   )
   .post('/email-otp', otpLimiter, validate({ body: sendSignupCodeSchema }), async (req, res) => {
     const { email } = validated<z.infer<typeof sendSignupCodeSchema>>(req, 'body');

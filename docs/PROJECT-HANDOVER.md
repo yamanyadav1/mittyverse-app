@@ -3,6 +3,22 @@
 This document summarizes the conversation and verified project state as of 19 December 2026.
 It contains no passwords, API keys or database connection credentials.
 
+## Update — 20 December 2026
+
+- Android 1.2.0 Firebase APK built from pushed commit `981c3e1`; the user installed it
+  and confirmed receipt of the phone test push. Installed signing certificate matched
+  the existing keystore. Native cleartext traffic is disabled. Class/video and parent
+  scheduled notifications still need separate live tests.
+- A Firebase passwordless email-link signup verification flow is now implemented locally,
+  with proof consumption atomic with MongoDB account creation. Existing logins/data are
+  preserved. This needs no new native module or database migration.
+- Firebase Auth/email-link provider and authorized backend domain are now configured
+  in the company Chrome session. Render environment, deployment, compatible OTA and actual
+  inbox/link completion remain pending. Spark email-link quota is only 5/day; no billing
+  upgrade was authorized or made. See `docs/EMAIL-PUSH-SETUP.md` before enabling signup.
+- The current agent's shell cannot resolve network hosts or write the Git index. Do not
+  claim these local email-link changes are committed, pushed, deployed or delivery-tested.
+
 ## 1. Current state — read first
 
 - The live application database is **MongoDB Atlas**, database `mittyverse`.

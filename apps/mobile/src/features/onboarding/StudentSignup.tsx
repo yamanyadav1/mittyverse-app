@@ -89,23 +89,21 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const { colors, spacing, radius } = useAppTheme();
   const register = useRegister();
   const createChild = useCreateChild();
-  const emailVerification = useSignupEmailVerification(
-    async (input: StudentSignupInput, emailOtp) => {
-      if (!forChild) return register.mutateAsync({ ...input, emailOtp });
-      const { dateOfBirth, ...onboarding } = input.onboarding;
-      const { name, email, password } = input;
-      const created = await createChild.mutateAsync({
-        name,
-        email,
-        password,
-        emailOtp,
-        dateOfBirth,
-        grade: onboarding.grade,
-        onboarding,
-      });
-      forChild.onDone({ name: created.name, email });
-    },
-  );
+  const emailVerification = useSignupEmailVerification(async (input: StudentSignupInput, proof) => {
+    if (!forChild) return register.mutateAsync({ ...input, ...proof });
+    const { dateOfBirth, ...onboarding } = input.onboarding;
+    const { name, email, password } = input;
+    const created = await createChild.mutateAsync({
+      name,
+      email,
+      password,
+      ...proof,
+      dateOfBirth,
+      grade: onboarding.grade,
+      onboarding,
+    });
+    forChild.onDone({ name: created.name, email });
+  });
   const parentEmail = useAuthStore((s) => s.user?.email) ?? '';
   const [emailMode, setEmailMode] = useState<'mine' | 'other'>('mine');
   const [step, setStep] = useState(1);

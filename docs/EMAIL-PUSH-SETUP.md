@@ -4,6 +4,88 @@ The integration code is ready for configuration. Live email delivery and real-ph
 push are not complete until these external accounts/credentials are configured and tested.
 Use company-controlled accounts. Never paste API keys or private-key JSON into chat/Git.
 
+## Firebase email links — current implementation, 20 December 2026
+
+Firebase passwordless email links can verify signup mailboxes without a separate email
+sender, copying LMS passwords, or migrating existing MongoDB accounts. Select this
+instead of the Brevo/Resend OTP providers below. Firebase sends a link, not a six-digit
+code. The originating app keeps the signup form open; after browser confirmation the
+user returns and taps **I've verified — create account**. An app restart requires a
+new link. Existing logins, roles and passwords continue using the LMS backend.
+
+Setup on the company `mittyverse-lms` project:
+
+1. Authentication → Sign-in method → Email/Password: enable
+   **Email link (passwordless sign-in)**. Password sign-in and anonymous authentication
+   are not needed for this verification-only integration.
+2. Authentication → Settings → Authorized domains: add `mittyverse-api.onrender.com`.
+3. Keep Firebase's default hosted email action handler. Its email-link web flow uses
+   the continue URL supplied by the server. The callback accepts Firebase's
+   `mode=signIn`, `oobCode`, and challenge/continueUrl values. There is no separate
+   email-link template shown in this console. Do not change the global action URL:
+   a custom action URL applies to other email templates too. Browser forwarding to
+   the API confirmation page must be checked with an actual received link after
+   deployment. Do not configure Dynamic Links.
+4. First deploy this API code while keeping the current email-provider settings, and
+   publish the compatible mobile update. Only after the new API is healthy, in Render
+   set `EMAIL_PROVIDER=firebase`, `FIREBASE_WEB_API_KEY` to this project's
+   Firebase Web API key, and `PUBLIC_BASE_URL=https://mittyverse-api.onrender.com`.
+   The key must allow the Identity Toolkit API from this backend. An Android-only
+   application restriction cannot authorize a server-side REST request. Use a
+   suitable existing or separately managed restricted API key; never use an Admin
+   private key here. No additional service-account private key is needed.
+5. Saving these environment values redeploys the API. Verify it still runs the new
+   email-link implementation. The Android OTA targets runtime `1.2.0`.
+   This change adds no native modules and needs no replacement APK. Older clients
+   without link UI fail closed and must receive a compatible update or the new app.
+6. Policy should show `required: true`, `available: true`, `method: firebase_link`.
+   This confirms configured values only. Verify actual email receipt, browser
+   confirmation, return to app and successful parent/student/parent-created-child
+   signup before calling delivery complete. Test with a mailbox owned by the tester.
+
+**Quota:** Firebase documents only **5 email-link sign-in emails/day on Spark**;
+Blaze allows 25,000/day. This is different from the 1,000/day quota for ordinary
+Firebase address-verification emails. This integration uses passwordless links to
+support separate parent/student passwords for the same mailbox without copying those
+passwords into Firebase. Billing is not enabled automatically. Confirm the current
+project plan/quotas before opening public signup.
+
+Security/implementation:
+
+- The server sends and validates action codes through Firebase's official Auth REST
+  endpoints; browser text and app-provided verified flags are never trusted.
+- The existing expiring signup challenge collection holds a hash of an independent
+  random app proof. `firebase:pending:` / `firebase:verified:` prefixes separate its
+  two states from six-digit OTP challenges. No schema migration/reset is required.
+- Proof is returned only to the originating app, never embedded in the email URL.
+  The confirmation page requires entering the signup email and submitting a form;
+  opening the URL with GET does not consume the Firebase code or verify a challenge.
+- The app proof must match the email, current challenge, Firebase-verified state and
+  15-minute session expiry. It is consumed transactionally with account creation.
+  Resending after 60 seconds invalidates the old challenge; replay is rejected.
+- Firebase creates a mailbox identity when its link is completed. It does not grant
+  an LMS role/session; application account creation and normal role checks are separate.
+- Firebase response tokens are discarded by the server. No Firebase SDK, Admin key,
+  service-account credentials or additional mobile secrets are required.
+- The user confirmed receiving the phone test push after installing Android 1.2.0.
+  Class/video and parent scheduled delivery still need their own physical tests.
+- Firebase console setup, Render configuration, deployment/OTA and actual inbox/link
+  delivery are not yet verified. CLI network resolution remains blocked in this session.
+- Local verification: 19 auth tests passed, API typecheck/build/lint passed, mobile
+  typecheck/lint passed with the same nine existing warnings. An initial sequential
+  run had 52 passes, 13 skips and one existing pickup test timeout against the remote
+  database; no production database reset, seeding or migration was run.
+- Company Chrome session verified as `mittyversemakerspace@gmail.com`. Firebase Auth
+  initialized; email-link provider saved and shown Enabled. Added and verified
+  `mittyverse-api.onrender.com` in authorized domains. The project remains on Spark;
+  no billing change or new private key was made. The existing email templates were
+  left unchanged. Render configuration, push/OTA and actual email delivery remain pending.
+
+Sources: [Firebase email links](https://firebase.google.com/docs/auth/web/email-link-auth),
+[Auth REST sendOobCode](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/sendOobCode),
+[Auth REST signInWithEmailLink](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/signInWithEmailLink),
+[Firebase email quotas](https://firebase.google.com/docs/auth/limits).
+
 ## 1. Email OTP without company DNS access: Brevo
 
 1. Open https://www.brevo.com/ and sign up with the company email

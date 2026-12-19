@@ -17,6 +17,18 @@ const emailOtp = z
   .regex(/^\d{6}$/, 'Enter the 6-digit email code')
   .optional();
 export const sendSignupCodeSchema = z.object({ email });
+const firebaseEmailToken = z.uuid().optional();
+export const firebaseLinkQuerySchema = z.object({
+  mode: z.literal('signIn'),
+  oobCode: z.string().min(1).max(4096),
+  challenge: z.uuid().optional(),
+  continueUrl: z.url().max(4096).optional(),
+});
+export const firebaseLinkCompleteSchema = z.object({
+  email,
+  challenge: z.uuid(),
+  oobCode: z.string().min(1).max(4096),
+});
 
 const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
 const tags = z.array(z.string().trim().min(1).max(60)).max(20);
@@ -53,6 +65,7 @@ export const createChildSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email,
   emailOtp,
+  firebaseEmailToken,
   password,
   dateOfBirth: validDob.refine(
     (dob) => ageOn(dob) < ADULT_AGE,
@@ -69,6 +82,7 @@ export const registerSchema = z
     name: z.string().trim().min(2).max(80),
     email,
     emailOtp,
+    firebaseEmailToken,
     password,
     role: z.enum(['STUDENT', 'MENTOR', 'PARENT']).default('STUDENT'),
     /** Parents: optional, links a child straight away (children can be added after login). */

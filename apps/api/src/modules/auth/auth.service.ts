@@ -16,6 +16,7 @@ export const authService = {
     onboarding,
     childCode,
     emailOtp,
+    firebaseEmailToken,
     ...input
   }: RegisterInput) {
     if (input.role === 'MENTOR' && inviteCode !== env.MENTOR_INVITE_CODE) {
@@ -26,24 +27,28 @@ export const authService = {
     const child =
       input.role === 'PARENT' && childCode ? await parentsService.childForCode(childCode) : null;
 
-    const user = await withSignupEmail(input.email, emailOtp, async (db, emailVerifiedAt) =>
-      db.user.create({
-        data: {
-          ...input,
-          emailVerifiedAt,
-          ...(child ? { children: { create: { childId: child.id } } } : {}),
-          ...(onboarding && input.role === 'STUDENT'
-            ? {
-                ...onboarding,
-                dateOfBirth: onboarding.dateOfBirth
-                  ? new Date(`${onboarding.dateOfBirth}T00:00:00.000Z`)
-                  : undefined,
-              }
-            : {}),
-          passwordHash: await hashPassword(password),
-        },
-        select: publicUserSelect,
-      }),
+    const user = await withSignupEmail(
+      input.email,
+      emailOtp,
+      async (db, emailVerifiedAt) =>
+        db.user.create({
+          data: {
+            ...input,
+            emailVerifiedAt,
+            ...(child ? { children: { create: { childId: child.id } } } : {}),
+            ...(onboarding && input.role === 'STUDENT'
+              ? {
+                  ...onboarding,
+                  dateOfBirth: onboarding.dateOfBirth
+                    ? new Date(`${onboarding.dateOfBirth}T00:00:00.000Z`)
+                    : undefined,
+                }
+              : {}),
+            passwordHash: await hashPassword(password),
+          },
+          select: publicUserSelect,
+        }),
+      firebaseEmailToken,
     );
     return { user, accessToken: signAccessToken({ sub: user.id, role: user.role }) };
   },

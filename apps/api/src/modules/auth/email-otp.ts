@@ -5,17 +5,21 @@ import { Prisma } from '../../generated/prisma/client.ts';
 import { logger } from '../../lib/logger.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
+import { firebaseEmailReady, withFirebaseSignupEmail } from './firebase-email.ts';
 
 const expiresAfterSeconds = 300;
 const resendAfterSeconds = 60;
 const maxAttempts = 5;
 
 export const signupEmailDeliveryReady = () =>
-  !!(
-    env.OTP_FROM_EMAIL && (env.EMAIL_PROVIDER === 'brevo' ? env.BREVO_API_KEY : env.RESEND_API_KEY)
-  );
+  env.EMAIL_PROVIDER === 'firebase'
+    ? firebaseEmailReady()
+    : !!(
+        env.OTP_FROM_EMAIL &&
+        (env.EMAIL_PROVIDER === 'brevo' ? env.BREVO_API_KEY : env.RESEND_API_KEY)
+      );
 export const signupEmailVerificationRequired = () =>
-  env.NODE_ENV === 'production' || signupEmailDeliveryReady();
+  env.EMAIL_PROVIDER === 'firebase' || env.NODE_ENV === 'production' || signupEmailDeliveryReady();
 
 function codeHash(email: string, nonce: string, code: string) {
   return createHmac('sha256', env.JWT_SECRET)
@@ -32,6 +36,12 @@ function invalidCode() {
 }
 
 export async function sendSignupCode(email: string) {
+  if (env.EMAIL_PROVIDER === 'firebase')
+    throw new ApiError(
+      400,
+      'Email verification now uses a link. Please update the app.',
+      'EMAIL_LINK_REQUIRED',
+    );
   if (!signupEmailDeliveryReady()) {
     throw new ApiError(503, 'Signup email verification is unavailable', 'EMAIL_OTP_UNAVAILABLE');
   }
@@ -117,7 +127,10 @@ export async function withSignupEmail<T>(
   email: string,
   code: string | undefined,
   create: (db: Prisma.TransactionClient, verifiedAt?: Date) => Promise<T>,
+  firebaseEmailToken?: string,
 ) {
+  if (env.EMAIL_PROVIDER === 'firebase')
+    return withFirebaseSignupEmail(email, firebaseEmailToken, create);
   if (!signupEmailVerificationRequired()) return create(prisma);
   if (!signupEmailDeliveryReady())
     throw new ApiError(
@@ -151,7 +164,7 @@ export async function withSignupEmail<T>(
   };
   const expected = Buffer.from(challenge.codeHash, 'hex');
   const actual = Buffer.from(codeHash(email, challenge.nonce, code), 'hex');
-  if (!timingSafeEqual(actual, expected)) {
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     await prisma.signupEmailOtp.updateMany({ where, data: { attempts: { increment: 1 } } });
     throw invalidCode();
   }

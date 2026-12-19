@@ -82,6 +82,7 @@ export interface NewChildInput {
   email: string;
   password: string;
   emailOtp?: string;
+  firebaseEmailToken?: string;
   /** YYYY-MM-DD; must be under 18. */
   dateOfBirth: string;
   grade?: string;

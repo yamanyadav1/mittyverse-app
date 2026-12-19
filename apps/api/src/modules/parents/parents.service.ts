@@ -108,23 +108,27 @@ export const parentsService = {
   /** Create and link an under-18 student's account in one operation. */
   async createChild(
     parentId: string,
-    { password, dateOfBirth, onboarding, emailOtp, ...input }: CreateChildInput,
+    { password, dateOfBirth, onboarding, emailOtp, firebaseEmailToken, ...input }: CreateChildInput,
   ) {
     // The parent may use their own email: the child logs in on the Student tab.
     await assertEmailFree(input.email, 'STUDENT');
-    return withSignupEmail(input.email, emailOtp, async (db, emailVerifiedAt) =>
-      db.user.create({
-        data: {
-          ...onboarding,
-          ...input,
-          role: 'STUDENT',
-          dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
-          emailVerifiedAt,
-          passwordHash: await hashPassword(password),
-          parents: { create: { parentId } },
-        },
-        select: childSelect,
-      }),
+    return withSignupEmail(
+      input.email,
+      emailOtp,
+      async (db, emailVerifiedAt) =>
+        db.user.create({
+          data: {
+            ...onboarding,
+            ...input,
+            role: 'STUDENT',
+            dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
+            emailVerifiedAt,
+            passwordHash: await hashPassword(password),
+            parents: { create: { parentId } },
+          },
+          select: childSelect,
+        }),
+      firebaseEmailToken,
     );
   },
 

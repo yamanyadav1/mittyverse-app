@@ -12,8 +12,8 @@ import { validate, type FieldErrors } from '@/utils/form';
 export default function MentorRegisterScreen() {
   const { spacing, colors } = useAppTheme();
   const register = useRegister();
-  const emailVerification = useSignupEmailVerification((input: RegisterInput, emailOtp) =>
-    register.mutateAsync({ ...input, emailOtp }),
+  const emailVerification = useSignupEmailVerification((input: RegisterInput, proof) =>
+    register.mutateAsync({ ...input, ...proof }),
   );
   const [values, setValues] = useState<RegisterInput>({
     name: '',
