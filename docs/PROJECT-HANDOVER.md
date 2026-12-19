@@ -31,7 +31,7 @@ It contains no passwords, API keys or database connection credentials.
 | Render service | `mittyverse-api` |
 | Render service ID | `srv-dc3hqjk0916s738r3m90` |
 | Render dashboard | `https://dashboard.render.com/web/srv-dc3hqjk0916s738r3m90/deploys` |
-| Expo owner/project | `ymnydv3/mittyverse` |
+| Expo owner/project | `mittyverse-1/mittyverse` |
 | EAS project ID | `ec92c14e-501e-4dba-86b6-118ac98e460b` |
 | Android package / iOS bundle ID | `com.mittyverse.app` |
 | Current source app/runtime version | `1.1.0`, runtime policy `appVersion` |
