@@ -98,3 +98,19 @@ can therefore be late or missed while it sleeps. Use an always-running service i
 for the 15-minute/end alerts. No billing change is made by this code or guide.
 
 Source: [Render Free service limits](https://render.com/docs/free#spinning-down-on-idle).
+
+## Engineering verification — 19 December 2026
+
+- Code deployed from `c5d1a1b`. Typechecks, API build/lint and mobile typecheck/lint pass
+  (mobile retains nine pre-existing warnings).
+- Full isolated MongoDB regression: **57 passed, 0 failed**, run sequentially. A parallel
+  run against remote Atlas hit timeouts; both affected suites passed in isolation too.
+- Production OTP policy currently reports `required: true, available: false`; provider
+  values still need to be configured by the company. No real inbox delivery is claimed.
+- Authenticated production push self-test returns the expected 409 for an account
+  with no registered phones; zero notifications were sent during this check.
+- Android OTA manifests verified on production: runtime 1.0.0
+  `01a28dca-9e03-7aca-a936-1f5a2d6a7362` (OTP UI); runtime 1.1.0
+  `01a28dc9-faa5-7cea-9b47-ab8a1154c1fa` (OTP + push fixes/self-test).
+- Firebase credentials, a new notification-enabled APK, actual inbox delivery and real
+  phone receipt/vibration checks remain dependent on the setup above.

@@ -254,3 +254,11 @@ Current unrelated untracked directories observed: `.impeccable/` and `.serena/`.
 MongoDB GridFS and permission-checked media delivery were deployed on 19 December 2026.
 All 7 Cloudinary files were migrated and verified; backups are outside Git. With explicit user approval, the 7 originals were deleted and their public URLs now return HTTP 404.
 See `docs/PRIVATE-MEDIA.md` for the exact access rules, OTA IDs, backup path and cleanup status.
+
+## Email OTP and Android push configuration
+
+Brevo OTP support is now available for a verified company Gmail sender while DNS access
+is unavailable; Resend remains supported for a verified owned domain. OTP expiry is
+5 minutes. Parent session alerts include the linked child's name; phone settings have
+a self-test button. See `docs/EMAIL-PUSH-SETUP.md` for setup, validation and exact live status.
+Provider credentials and the new Firebase-configured APK are still pending.
