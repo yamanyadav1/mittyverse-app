@@ -114,3 +114,14 @@ Source: [Render Free service limits](https://render.com/docs/free#spinning-down-
   `01a28dc9-faa5-7cea-9b47-ab8a1154c1fa` (OTP + push fixes/self-test).
 - Firebase credentials, a new notification-enabled APK, actual inbox delivery and real
   phone receipt/vibration checks remain dependent on the setup above.
+
+## Firebase connection verified
+
+- Firebase project `mittyverse-lms`, sender ID `187566640300`, created in the company Google session.
+- Android client `com.mittyverse.app` / app ID `1:187566640300:android:0807c292c0aac9d53a2309`.
+- FCM V1 API confirmed enabled in Firebase.
+- Android client config saved as production secret file variable `GOOGLE_SERVICES_JSON` on company Expo project `mittyverse-1/mittyverse`.
+- With explicit user approval, the downloaded service-account key was uploaded and assigned to `com.mittyverse.app` for FCM V1; the Expo credentials screen confirmed Firebase project `mittyverse-lms` and service account `firebase-adminsdk-fbsvc@mittyverse-lms.iam.gserviceaccount.com`.
+- The temporary workspace service-account JSON was removed after upload. The original downloaded key remains outside Git; do not package it in the app.
+- No Android signing keystore is currently assigned in EAS. Before building a replacement APK, verify and reuse the installed app signing key. Do not silently generate a different signing key.
+- A new Firebase-configured APK and real-phone delivery tests are still required. Email provider credentials remain separate pending work.
