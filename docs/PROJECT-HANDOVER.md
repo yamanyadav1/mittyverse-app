@@ -12,7 +12,7 @@ It contains no passwords, API keys or database connection credentials.
 - Existing student, parent and mentor logins and data access were tested after cutover.
 - New production signup requires email OTP. The email provider is NOT configured, so new signup is intentionally blocked.
 - Push code exists, but Firebase/FCM credentials and a correctly configured new APK are still pending. Real phone push delivery is NOT complete.
-- Ordinary photos/videos remain in their media storage (Cloudinary/existing URLs). MongoDB stores their records/URLs. Small private pickup portraits are stored in the database.
+- Photo/video uploads now use MongoDB GridFS with protected delivery; pickup portraits remain in restricted MongoDB records. See `docs/PRIVATE-MEDIA.md` for migration and old public-link cleanup.
 - There is no claim that the app is completely secure. Private media delivery, demo credentials, provider setup and real-device checks remain release work.
 
 ## 2. Locations and infrastructure

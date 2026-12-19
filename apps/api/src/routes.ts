@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { mediaRoutes } from './modules/media/media.routes.ts';
 
 import { adminRoutes } from './modules/admin/admin.routes.ts';
 import { attendanceRoutes } from './modules/attendance/attendance.routes.ts';
@@ -21,6 +22,7 @@ export const apiRouter = Router()
   .get('/health', (_req, res) => {
     res.json({ data: { status: 'ok', time: new Date().toISOString() } });
   })
+  .use('/media', mediaRoutes)
   .use('/auth', authRoutes)
   .use('/push', pushRoutes)
   .use('/signup-time-slots', signupTimeSlotsRoutes)

@@ -50,7 +50,7 @@ export const videosService = {
     const video = await prisma.video.findUnique({ where: { id }, select: { url: true } });
     if (!video) throw ApiError.notFound('Video');
     // Uploaded files keep their file; only link videos (YouTube, Drive...) can point somewhere new.
-    const uploaded = /res\.cloudinary\.com|\/uploads\//.test(video.url);
+    const uploaded = /res\.cloudinary\.com|\/uploads\/|\/api\/v1\/media\//.test(video.url);
     if (url && uploaded) throw ApiError.badRequest('An uploaded video cannot be changed to a link');
     return prisma.video.update({
       where: { id },

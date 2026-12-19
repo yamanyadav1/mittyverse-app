@@ -24,7 +24,7 @@ const envSchema = z.object({
   PUBLIC_BASE_URL: z.url().default('http://localhost:4000'),
   UPLOAD_DIR: z.string().default('uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(100),
-  /** cloudinary://<key>:<secret>@<cloud>. When set, uploads go to Cloudinary. */
+  /** cloudinary://<key>:<secret>@<cloud>. Used only by the legacy media migration script. */
   CLOUDINARY_URL: z.preprocess(
     // Tolerate values pasted straight from the Cloudinary dashboard,
     // e.g. `CLOUDINARY_URL=cloudinary://...` or with quotes/spaces around it.

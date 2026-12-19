@@ -7,6 +7,7 @@ export const logger = pino({
   transport: isProd ? undefined : { target: 'pino-pretty', options: { colorize: true } },
   redact: [
     'req.headers.authorization',
+    'req.url',
     'req.headers.cookie',
     'req.body',
     'res.headers["set-cookie"]',

@@ -22,6 +22,7 @@ export function verifyAccessToken(token: string): TokenPayload {
   const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
   if (
     typeof payload === 'string' ||
+    payload.aud !== undefined ||
     typeof payload.sub !== 'string' ||
     !payload.sub ||
     !['STUDENT', 'PARENT', 'MENTOR', 'ADMIN'].includes(payload.role) ||

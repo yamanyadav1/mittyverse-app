@@ -11,8 +11,8 @@ export const uploadRoot = path.resolve(env.UPLOAD_DIR);
 fs.mkdirSync(uploadRoot, { recursive: true });
 
 /**
- * Files land on disk first; `storeUpload` (lib/storage.ts) then keeps them here
- * in development or moves them to Cloudinary in production.
+ * Files land on disk first; `storeUpload` (lib/storage.ts) then validates them, streams
+ * them into MongoDB GridFS and removes the temporary copy.
  */
 const storage = multer.diskStorage({
   destination: uploadRoot,

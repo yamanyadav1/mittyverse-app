@@ -1,3 +1,4 @@
+import { isStaff } from '../../lib/roles.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
@@ -7,7 +8,13 @@ import type { TokenPayload } from '../../lib/jwt.ts';
 import { projectVisibilityFilter } from '../projects/projects.service.ts';
 
 export function galleryVisibilityFilter(viewer: TokenPayload) {
-  return { OR: [{ projectId: null }, { project: projectVisibilityFilter(viewer) }] };
+  return {
+    OR: [
+      { userId: viewer.sub },
+      ...(isStaff(viewer.role) ? [{ projectId: null }] : []),
+      { project: projectVisibilityFilter(viewer) },
+    ],
+  };
 }
 
 export const galleryService = {

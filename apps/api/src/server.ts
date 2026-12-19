@@ -1,6 +1,7 @@
 import { createApp } from './app.ts';
 import { env } from './config/env.ts';
 import { logger } from './lib/logger.ts';
+import { closeMediaDb } from './lib/media-db.ts';
 import { prisma } from './lib/prisma.ts';
 import { startPushWorker } from './modules/push/push.worker.ts';
 
@@ -17,6 +18,7 @@ async function shutdown(signal: string) {
   server.close(async () => {
     await pendingPush;
     await prisma.$disconnect();
+    await closeMediaDb();
     process.exit(0);
   });
   setTimeout(() => process.exit(1), 10_000).unref();

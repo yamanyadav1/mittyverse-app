@@ -7,7 +7,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.ts';
 import { logger } from './lib/logger.ts';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.ts';
-import { uploadRoot } from './middlewares/upload.ts';
+import { mediaResponses } from './lib/media-access.ts';
 import { apiRouter } from './routes.ts';
 import rateLimit from 'express-rate-limit';
 
@@ -56,7 +56,8 @@ export function createApp() {
     req.is('multipart/form-data') ? uploadsLimit(req, res, next) : next(),
   );
 
-  app.use('/uploads', express.static(uploadRoot, { maxAge: '7d', immutable: true }));
+  // Temporary uploads are never served publicly.
+  app.use('/api/v1', mediaResponses);
   app.use('/api/v1', apiRouter);
 
   app.use(notFoundHandler);
