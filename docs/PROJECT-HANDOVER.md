@@ -13,7 +13,7 @@ It contains no passwords, API keys or database connection credentials.
 - New production signup requires email OTP. The email provider is NOT configured, so new signup is intentionally blocked.
 - Push code exists, but Firebase/FCM credentials and a correctly configured new APK are still pending. Real phone push delivery is NOT complete.
 - Photo/video uploads now use MongoDB GridFS with protected delivery; pickup portraits remain in restricted MongoDB records. See `docs/PRIVATE-MEDIA.md` for migration and old public-link cleanup.
-- There is no claim that the app is completely secure. Private media delivery, demo credentials, provider setup and real-device checks remain release work.
+- There is no claim that the app is completely secure. Cloudinary public-copy cleanup, demo credentials, provider setup and real-device checks remain release work.
 
 ## 2. Locations and infrastructure
 
@@ -248,3 +248,9 @@ There were existing unrelated mobile lint warnings; checks had zero errors. Do n
 User preferences: communicate in concise Hinglish, act on authorized work rather than repeatedly asking permission, preserve existing data, test material changes, push code to the correct GitHub repo and publish compatible app updates when needed. Clearly separate verified completion from provider/account/physical-device blockers.
 
 Current unrelated untracked directories observed: `.impeccable/` and `.serena/`. Do not delete, edit or commit them as part of this work.
+
+## Private media deployment
+
+MongoDB GridFS and permission-checked media delivery were deployed on 19 December 2026.
+All 7 Cloudinary files were migrated and verified; backups are outside Git.
+See `docs/PRIVATE-MEDIA.md` for the exact access rules, OTA IDs, backup path and cleanup status.

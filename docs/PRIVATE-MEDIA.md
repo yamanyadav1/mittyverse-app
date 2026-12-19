@@ -51,3 +51,21 @@ Cloudinary ownership checked in the dashboard: `urwcnkzp`, sole Root user
 GridFS consumes Atlas storage and database bandwidth; it is not unlimited free video
 storage. Include both GridFS collections in backup/restore procedures. MongoDB/Render
 availability, capacity and real-device playback still require operational monitoring.
+
+## Verified deployment — 19 December 2026
+
+- Backend/app code: `b80c600`; Render private-file endpoint is live.
+- Migrated 7 Cloudinary image files (1,051,506 bytes), all byte checksums verified.
+  Existing uploaded video records were not present; future video uploads use GridFS.
+- Offline recovery copies, checksums and original records:
+  `E:/mitty/backups/private-media-20261219` (keep outside Git).
+- All 7 stable file URLs reject anonymous access. Three existing demo-role login/read
+  checks passed, including 21 authorized range reads and 16 signed full-file downloads.
+- Isolated database integration suite: 52 tests passed; media tests cover stranger/parent
+  permissions, changing visibility/enrollment, expiry, logout and API token separation.
+- API lint/build/typechecks pass. Mobile typecheck/lint pass with 9 pre-existing warnings.
+- Android production OTA: runtime 1.0.0 update `01a28dab-2413-7635-9355-c137837af6b2`;
+  runtime 1.1.0 update `01a28daa-af42-7965-ab8b-45f494340244`.
+- Cloudinary deletion/CDN cleanup requires the explicit approval requested after backup
+  and live verification. Until that cleanup completes, originals remain publicly reachable.
+- Physical Android/iOS playback and gallery refresh were not manually tested on a device.
