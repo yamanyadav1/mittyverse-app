@@ -44,3 +44,18 @@ Never delete the source database or snapshots as part of a deployment.
 
 The database password shared in chat should be rotated in Atlas, then updated in the
 ignored local environment files and Render. No connection credentials belong in source control.
+
+## Verified cutover result — 19 December 2026
+
+- Live database: `mittyverse` on the supplied Atlas cluster.
+- Imported and compared all 325 source records across 25 collections before reopening writes.
+- Preserved 24 accounts and their password hashes, original string IDs, class dates,
+  attendance, fees, projects, gallery records, family links and task completions.
+- 46 tests passed against an isolated Atlas test database, including pickup races and security.
+- Live student, parent and mentor login/data access and logout revocation verified after deployment.
+- API lint, both TypeScript checks, production build and production dependency audit passed.
+- Final PostgreSQL snapshot: `E:/mitty/backups/mongodb-migration-20261219/postgres-final.json`.
+  SHA-256: `390c616812ccc55ede4d439976bc0479cbaae44719058d7acbdf096c834ce12f`.
+- Source PostgreSQL remains intact. Temporary preview/test records were cleared after verification;
+  empty test collections may remain because the supplied user cannot drop databases.
+- The API address and mobile contract are unchanged; an APK/OTA update is unnecessary.
