@@ -41,6 +41,8 @@ function errorMessage(status: number, payload: ErrorPayload, fallback: string) {
   const fields = payload?.error?.details?.fieldErrors;
   const firstField = fields && Object.values(fields).find((v) => v?.length)?.[0];
   if (firstField) return firstField;
+  if (status === 503 && payload?.error?.code === 'EMAIL_OTP_UNAVAILABLE')
+    return 'Email verification is unavailable right now. Please try again later.';
   if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
   if (status === 413) return 'This file is too large to upload.';
   return payload?.error?.message ?? fallback;

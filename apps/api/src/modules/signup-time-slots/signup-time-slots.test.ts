@@ -6,7 +6,11 @@ import { signAccessToken } from '../../lib/jwt.ts';
 import { prisma } from '../../lib/prisma.ts';
 
 vi.mock('../../lib/prisma.ts', () => ({
-  prisma: { signupTimeSlot: { findMany: vi.fn(), upsert: vi.fn() } },
+  prisma: {
+    signupTimeSlot: { findMany: vi.fn(), upsert: vi.fn() },
+    user: { findUnique: vi.fn() },
+    revokedSession: { findUnique: vi.fn(async () => null) },
+  },
 }));
 
 const app = createApp();
@@ -25,6 +29,7 @@ describe('Signup time slots', () => {
   });
 
   it.each(['MENTOR', 'ADMIN'] as const)('lets a %s save a time range', async (role) => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ role, sessionVersion: 0 } as never);
     const token = signAccessToken({ sub: 'staff-id', role });
     vi.mocked(prisma.signupTimeSlot.upsert).mockResolvedValue({ code: 'EVENING', ...evening });
     const res = await request(app)
@@ -41,6 +46,7 @@ describe('Signup time slots', () => {
   });
 
   it.each(['STUDENT', 'PARENT'] as const)('blocks edits by a %s', async (role) => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ role, sessionVersion: 0 } as never);
     const token = signAccessToken({ sub: 'user-id', role });
     const res = await request(app)
       .put(`${schedulePath}/EVENING`)
@@ -50,6 +56,10 @@ describe('Signup time slots', () => {
   });
 
   it('rejects an end time before the start time', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      role: 'MENTOR',
+      sessionVersion: 0,
+    } as never);
     const token = signAccessToken({ sub: 'staff-id', role: 'MENTOR' });
     const res = await request(app)
       .put(`${schedulePath}/EVENING`)

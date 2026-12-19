@@ -35,12 +35,12 @@ function eligibleStudents(post: { batchId: string | null; createdAt: Date }, cla
   const dayEnd = day && new Date(`${day}T23:59:59.999+05:30`);
   return {
     role: 'STUDENT',
-    ...(post.batchId ? { batchId: post.batchId } : {}),
+    batchId: post.batchId ?? { not: null },
     createdAt: { lte: dayEnd && dayEnd < post.createdAt ? dayEnd : post.createdAt },
   } satisfies Prisma.UserWhereInput;
 }
 
-function messageFor(job: Job, now: Date) {
+export function messageFor(job: Job, now: Date) {
   if (job.kind === 'PICKUP_CHANGED') {
     if (!job.pickup || job.pickup.collectedAt) return null;
     if (job.pickup.requestedById && !job.pickup.cancelledAt && !job.pickup.approvedAt) {
@@ -120,7 +120,7 @@ async function expoRequest<T>(path: 'send' | 'getReceipts', body: unknown): Prom
   return result.data;
 }
 
-async function sendJob(job: Job, claimedUntil: Date) {
+export async function sendJob(job: Job, claimedUntil: Date) {
   const now = new Date();
   const message = messageFor(job, now);
   if (!message) return false;
@@ -161,7 +161,7 @@ async function sendJob(job: Job, claimedUntil: Date) {
       });
     } else {
       logger.warn({ code: ticket.details?.error, kind: job.kind }, 'Push ticket rejected');
-      if (ticket.details?.error === 'MessageRateExceeded') continue;
+      if (ticket.details?.error !== 'DeviceNotRegistered') continue;
     }
     handled.push(device.token);
   }
@@ -202,6 +202,7 @@ async function dispatchDueJobs() {
   const today = indiaCalendarDate(now);
   if (today !== lastPickupCleanup) {
     await clearExpiredPasses(now);
+    await prisma.revokedSession.deleteMany({ where: { expiresAt: { lt: now } } });
     lastPickupCleanup = today;
   }
   const available = {

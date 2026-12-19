@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
+import rateLimit from 'express-rate-limit';
 
 import { authenticate, authorize } from '../../middlewares/authenticate.ts';
 import { validate } from '../../middlewares/validate.ts';
@@ -45,11 +46,19 @@ function studentOnly(req: Request, _res: Response, next: NextFunction) {
 }
 
 const parent = authorize('PARENT');
+const linkLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  standardHeaders: true,
+  message: {
+    error: { code: 'RATE_LIMITED', message: 'Too many linking attempts. Please try later.' },
+  },
+});
 
 export const parentsRoutes = Router()
   .use(authenticate)
   .get('/code', authorize('STUDENT'), studentOnly, controller.myCode)
   .get('/children', parent, controller.children)
-  .post('/children', parent, validate({ body: linkChildSchema }), controller.link)
+  .post('/children', parent, linkLimiter, validate({ body: linkChildSchema }), controller.link)
   .post('/children/new', parent, validate({ body: createChildSchema }), controller.createChild)
   .delete('/children/:id', parent, validate({ params: idParam }), controller.unlink);

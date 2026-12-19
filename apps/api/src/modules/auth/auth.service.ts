@@ -26,18 +26,10 @@ export const authService = {
     const child =
       input.role === 'PARENT' && childCode ? await parentsService.childForCode(childCode) : null;
 
-    // New students join the most recent batch until a mentor moves them.
-    const batchId =
-      input.batchId ??
-      (input.role === 'STUDENT'
-        ? (await prisma.batch.findFirst({ orderBy: { createdAt: 'desc' } }))?.id
-        : undefined);
-
     const user = await withSignupEmail(input.email, emailOtp, async (db, emailVerifiedAt) =>
       db.user.create({
         data: {
           ...input,
-          batchId,
           emailVerifiedAt,
           ...(child ? { children: { create: { childId: child.id } } } : {}),
           ...(onboarding && input.role === 'STUDENT'
@@ -62,9 +54,6 @@ export const authService = {
     const accounts = await prisma.user.findMany({ where: { email } });
     const record =
       accounts.find((a) => a.role === role) ?? accounts.find((a) => a.role === 'ADMIN');
-    if (!record && accounts.length) {
-      throw ApiError.forbidden(`This account is not a ${role.toLowerCase()} account`);
-    }
     if (!record || !(await verifyPassword(password, record.passwordHash))) {
       throw ApiError.unauthorized('Invalid email or password');
     }
@@ -72,6 +61,13 @@ export const authService = {
       where: { id: record.id },
       select: publicUserSelect,
     });
-    return { user, accessToken: signAccessToken({ sub: user.id, role: user.role }) };
+    return {
+      user,
+      accessToken: signAccessToken({
+        sub: user.id,
+        role: user.role,
+        version: record.sessionVersion,
+      }),
+    };
   },
 };

@@ -52,5 +52,11 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\""
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.18"
+    }
+  }
 }

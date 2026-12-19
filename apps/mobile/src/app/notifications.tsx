@@ -9,6 +9,7 @@ import { useSwitchChild } from '@/features/parents/parents.api';
 import { useActivity, useMarkSeen, useSeenAt } from '@/features/notifications/activity';
 import { noticeTitle } from '@/features/pickups/pickups.api';
 import { openVideo } from '@/features/videos/VideoCard';
+import { PushPreferences } from '@/features/notifications/PushPreferences';
 import { surfaceCard, useAppTheme } from '@/theme';
 
 function timeAgo(ms: number) {
@@ -51,6 +52,7 @@ function NotificationsList({ lastVisit }: { lastVisit: number }) {
   return (
     <Screen scroll style={{ gap: spacing.lg }}>
       <ScreenHeader back title="Notifications" />
+      <PushPreferences />
       {isPending ? (
         <LoadingView />
       ) : items.length ? (

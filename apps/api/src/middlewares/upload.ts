@@ -16,17 +16,37 @@ fs.mkdirSync(uploadRoot, { recursive: true });
  */
 const storage = multer.diskStorage({
   destination: uploadRoot,
-  filename: (_req, file, cb) => cb(null, `${randomUUID()}${path.extname(file.originalname)}`),
+  filename: (_req, file, cb) => cb(null, `${randomUUID()}${extensions[file.mimetype] ?? '.bin'}`),
 });
+const extensions: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/avif': '.avif',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
+  'video/mp4': '.mp4',
+  'video/quicktime': '.mov',
+  'video/webm': '.webm',
+  'video/3gpp': '.3gp',
+};
 
 type Kind = 'image' | 'video';
 
 function makeUploader(kinds: Kind[], maxMb: number) {
   return multer({
     storage,
-    limits: { fileSize: maxMb * 1024 * 1024 },
+    limits: {
+      fileSize: maxMb * 1024 * 1024,
+      files: 1,
+      fields: 30,
+      fieldSize: 16 * 1024,
+      parts: 32,
+    },
     fileFilter: (_req, file, cb) => {
-      if (kinds.some((k) => file.mimetype.startsWith(`${k}/`))) return cb(null, true);
+      if (extensions[file.mimetype] && kinds.some((k) => file.mimetype.startsWith(`${k}/`)))
+        return cb(null, true);
       cb(ApiError.badRequest(`Only ${kinds.join(' or ')} files are allowed`));
     },
   });

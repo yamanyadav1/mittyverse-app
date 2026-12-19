@@ -4,3 +4,7 @@ node_modules/
 .env
 .env.local
 .neon
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/credentials.json
+**/google-services.json

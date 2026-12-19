@@ -30,9 +30,14 @@ export function useSignupEmailVerification<T extends { email: string }>(
   });
   const start = useMutation({
     mutationFn: async (input: T) => {
-      const policy = await api.get<{ required: boolean }>('/auth/email-verification', {
-        auth: false,
-      });
+      const policy = await api.get<{ required: boolean; available?: boolean }>(
+        '/auth/email-verification',
+        {
+          auth: false,
+        },
+      );
+      if (policy.required && policy.available === false)
+        throw new Error('Email verification is being set up. Please try again later.');
       if (!policy.required) return createAccount(input);
       send.reset();
       verify.reset();

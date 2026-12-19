@@ -13,7 +13,13 @@ const usersQuery = z.object({
   role: z.enum(['STUDENT', 'MENTOR', 'PARENT']).optional(),
   search: z.string().trim().max(80).optional(),
 });
-const passwordSchema = z.object({ password: z.string().min(8).max(128) });
+const passwordSchema = z.object({
+  password: z
+    .string()
+    .min(10)
+    .max(128)
+    .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password is too long'),
+});
 
 const controller = {
   async overview(_req: Request, res: Response) {

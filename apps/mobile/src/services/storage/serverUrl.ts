@@ -18,7 +18,11 @@ async function read(): Promise<string | null> {
  */
 export const serverUrl = {
   async get(): Promise<string> {
-    if (env.appEnv === 'production') return env.apiUrl;
+    if (env.appEnv !== 'development') {
+      if (!env.apiUrl.startsWith('https://'))
+        throw new Error('A secure server connection is required.');
+      return env.apiUrl;
+    }
     if (cached === undefined) cached = await read();
     return cached ?? env.apiUrl;
   },

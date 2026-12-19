@@ -35,7 +35,7 @@ export async function studentFeedScope(studentId: string) {
   });
   const content = {
     createdAt: { gte: me.createdAt },
-    OR: [{ batchId: null }, ...(me.batchId ? [{ batchId: me.batchId }] : [])],
+    OR: me.batchId ? [{ batchId: null }, { batchId: me.batchId }] : [],
   };
   return {
     content,

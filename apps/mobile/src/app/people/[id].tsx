@@ -119,7 +119,7 @@ function ResetPassword({ id, name }: { id: string; name: string }) {
         autoCapitalize="none"
         value={password}
         onChangeText={setPassword}
-        hint="At least 8 characters. Share it with them privately."
+        hint="At least 10 characters. Share it with them privately."
       />
       <View style={[styles.row, { gap: spacing.sm }]}>
         <View style={{ flex: 1 }}>
@@ -128,7 +128,7 @@ function ResetPassword({ id, name }: { id: string; name: string }) {
         <View style={{ flex: 1 }}>
           <Button
             title="Save password"
-            disabled={password.length < 8}
+            disabled={password.length < 10}
             loading={set.isPending}
             onPress={() =>
               set.mutate(password, {

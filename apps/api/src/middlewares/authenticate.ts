@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { createHash } from 'node:crypto';
 
 import type { Role } from '../generated/prisma/enums.ts';
 import { verifyAccessToken, type TokenPayload } from '../lib/jwt.ts';
@@ -21,6 +22,23 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   } catch {
     return next(ApiError.unauthorized('Session expired, please log in again'));
   }
+  const [account, revoked] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { role: true, sessionVersion: true },
+    }),
+    prisma.revokedSession.findUnique({
+      where: { tokenHash: createHash('sha256').update(header.slice(7)).digest('hex') },
+      select: { tokenHash: true },
+    }),
+  ]);
+  if (
+    !account ||
+    account.role !== payload.role ||
+    account.sessionVersion !== (payload.version ?? 0) ||
+    revoked
+  )
+    return next(ApiError.unauthorized('Session expired, please log in again'));
   req.user = payload;
 
   const childId = req.headers[CHILD_HEADER];

@@ -6,6 +6,7 @@ import { ApiError } from '../../utils/ApiError.ts';
 import type { ListStudentsQuery, UpdateProfileInput } from './users.schema.ts';
 import { profileSectionsSelect } from './profileSections.ts';
 import { privateUserSelect, publicUserSelect, userSummarySelect } from './users.select.ts';
+import { galleryVisibilityFilter } from '../gallery/gallery.service.ts';
 
 export const usersService = {
   async getById(id: string) {
@@ -28,6 +29,7 @@ export const usersService = {
       where: { id },
       select: {
         ...publicUserSelect,
+        email: canSeePrivate,
         ...(canSeePrivate ? privateUserSelect : {}),
         projects: {
           where: projectWhere,
@@ -42,8 +44,17 @@ export const usersService = {
             },
           },
         },
-        gallery: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 12 },
-        _count: { select: { projects: { where: projectWhere }, gallery: true } },
+        gallery: {
+          where: galleryVisibilityFilter(viewer),
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 12,
+        },
+        _count: {
+          select: {
+            projects: { where: projectWhere },
+            gallery: { where: galleryVisibilityFilter(viewer) },
+          },
+        },
         ...profileSectionsSelect,
       },
     });

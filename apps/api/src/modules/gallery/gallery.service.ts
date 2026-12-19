@@ -3,11 +3,21 @@ import { ApiError } from '../../utils/ApiError.ts';
 import { cursorArgs, paginate } from '../../utils/pagination.ts';
 import { userSummarySelect } from '../users/users.select.ts';
 import type { CreateGalleryInput, ListGalleryQuery, UpdateGalleryInput } from './gallery.schema.ts';
+import type { TokenPayload } from '../../lib/jwt.ts';
+import { projectVisibilityFilter } from '../projects/projects.service.ts';
+
+export function galleryVisibilityFilter(viewer: TokenPayload) {
+  return { OR: [{ projectId: null }, { project: projectVisibilityFilter(viewer) }] };
+}
 
 export const galleryService = {
-  async list({ userId, type, ...page }: ListGalleryQuery) {
+  async list(viewer: TokenPayload, { userId, type, ...page }: ListGalleryQuery) {
     const rows = await prisma.galleryItem.findMany({
-      where: { ...(userId ? { userId } : {}), ...(type ? { mediaType: type } : {}) },
+      where: {
+        ...(userId ? { userId } : {}),
+        ...(type ? { mediaType: type } : {}),
+        ...galleryVisibilityFilter(viewer),
+      },
       include: { user: { select: userSummarySelect } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...cursorArgs(page),

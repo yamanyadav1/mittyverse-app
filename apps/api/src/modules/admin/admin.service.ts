@@ -241,7 +241,11 @@ export const adminService = {
     if (!user || user.role === 'ADMIN') throw ApiError.notFound('User');
     await prisma.user.update({
       where: { id },
-      data: { passwordHash: await hashPassword(password) },
+      data: {
+        passwordHash: await hashPassword(password),
+        sessionVersion: { increment: 1 },
+        pushDevices: { deleteMany: {} },
+      },
     });
     return { ok: true };
   },

@@ -69,7 +69,7 @@ export default function MentorRegisterScreen() {
             value={values.password}
             onChangeText={update('password')}
             error={errors.password}
-            hint="At least 8 characters"
+            hint="At least 10 characters"
           />
           <TextField
             icon="key-outline"

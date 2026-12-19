@@ -11,6 +11,7 @@ import {
 } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { create } from 'zustand';
 
 import { api } from '@/services/api/client';
 
@@ -18,16 +19,22 @@ const key = 'mittyverse.pushToken';
 const isAndroid = Platform.OS === 'android';
 let registration: Promise<void> | undefined;
 let pendingRegistrationWrite: Promise<unknown> | undefined;
+export const usePushStatus = create<{
+  status: 'idle' | 'registering' | 'enabled' | 'permission' | 'setup' | 'failed';
+}>(() => ({ status: 'idle' }));
 
 export function registerPushDevice(isCurrent: () => boolean, requestPermission: boolean) {
-  if (!isAndroid || registration) return;
+  if (!isAndroid || registration) return registration;
+  usePushStatus.setState({ status: 'registering' });
   registration = register(isCurrent, requestPermission)
     .catch((error: unknown) => {
+      if (isCurrent()) usePushStatus.setState({ status: 'failed' });
       if (__DEV__) console.warn('Mittyverse push registration failed', error);
     })
     .finally(() => {
       registration = undefined;
     });
+  return registration;
 }
 
 async function register(isCurrent: () => boolean, requestPermission: boolean) {
@@ -59,15 +66,23 @@ async function register(isCurrent: () => boolean, requestPermission: boolean) {
   });
   if (!isCurrent()) return;
   // A build without Firebase cannot obtain a native token. Avoid prompting in it.
-  const devicePushToken = await getDevicePushTokenAsync();
+  let devicePushToken;
+  try {
+    devicePushToken = await getDevicePushTokenAsync();
+  } catch {
+    if (isCurrent()) usePushStatus.setState({ status: 'setup' });
+    return;
+  }
   if (!isCurrent()) return;
   const permission = await getPermissionsAsync();
   const granted =
     permission.granted ||
-    (requestPermission &&
-      permission.canAskAgain &&
-      (await requestPermissionsAsync()).granted);
-  if (!granted || !isCurrent()) return;
+    (requestPermission && permission.canAskAgain && (await requestPermissionsAsync()).granted);
+  if (!isCurrent()) return;
+  if (!granted) {
+    usePushStatus.setState({ status: 'permission' });
+    return;
+  }
 
   const { data: token } = await getExpoPushTokenAsync({ projectId, devicePushToken });
   if (!isCurrent()) return;
@@ -78,12 +93,14 @@ async function register(isCurrent: () => boolean, requestPermission: boolean) {
   );
   try {
     await pendingRegistrationWrite;
+    if (isCurrent()) usePushStatus.setState({ status: 'enabled' });
   } finally {
     pendingRegistrationWrite = undefined;
   }
 }
 
 export async function unregisterPushDevice() {
+  usePushStatus.setState({ status: 'idle' });
   if (!isAndroid) return;
   // Allow an in-flight PUT to settle before unregistering the same device.
   await pendingRegistrationWrite?.catch(() => undefined);

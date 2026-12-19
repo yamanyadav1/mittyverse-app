@@ -4,7 +4,14 @@ import { ADULT_AGE, MAX_STUDENT_AGE, ageOn } from '../../lib/age.ts';
 import { slotCode, timeRange } from '../signup-time-slots/signup-time-slots.schema.ts';
 
 const email = z.email().trim().toLowerCase();
-const password = z.string().min(8).max(128);
+const password = z
+  .string()
+  .min(10, 'Use at least 10 characters')
+  .max(128)
+  .refine(
+    (value) => Buffer.byteLength(value, 'utf8') <= 72,
+    'Password is too long; use at most 72 UTF-8 bytes',
+  );
 const emailOtp = z
   .string()
   .regex(/^\d{6}$/, 'Enter the 6-digit email code')
@@ -67,7 +74,6 @@ export const registerSchema = z
     /** Parents: optional, links a child straight away (children can be added after login). */
     childCode: z.string().trim().min(4).max(12).optional(),
     inviteCode: z.string().optional(),
-    batchId: z.string().optional(),
     onboarding: onboardingSchema.optional(),
   })
   .refine((v) => v.role !== 'MENTOR' || !!v.inviteCode, {
@@ -81,7 +87,7 @@ export const registerSchema = z
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1),
+  password: z.string().min(1).max(128),
   /** The role tab the user picked on the login screen. */
   role: z.enum(['STUDENT', 'MENTOR', 'PARENT']),
 });

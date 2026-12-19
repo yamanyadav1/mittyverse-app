@@ -9,6 +9,7 @@ import { logger } from './lib/logger.ts';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.ts';
 import { uploadRoot } from './middlewares/upload.ts';
 import { apiRouter } from './routes.ts';
+import rateLimit from 'express-rate-limit';
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,33 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
   app.use(pinoHttp({ logger, autoLogging: env.NODE_ENV !== 'test' }));
+  app.use('/api/v1', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+  });
+  app.use(
+    '/api/v1',
+    rateLimit({
+      windowMs: 15 * 60_000,
+      limit: 3000,
+      standardHeaders: true,
+      skip: (req) => req.path === '/health',
+      message: {
+        error: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' },
+      },
+    }),
+  );
+  const uploadsLimit = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 40,
+    standardHeaders: true,
+    message: {
+      error: { code: 'RATE_LIMITED', message: 'Too many uploads. Please try again later.' },
+    },
+  });
+  app.use('/api/v1', (req, res, next) =>
+    req.is('multipart/form-data') ? uploadsLimit(req, res, next) : next(),
+  );
 
   app.use('/uploads', express.static(uploadRoot, { maxAge: '7d', immutable: true }));
   app.use('/api/v1', apiRouter);

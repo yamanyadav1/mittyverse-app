@@ -112,8 +112,6 @@ export const parentsService = {
   ) {
     // The parent may use their own email: the child logs in on the Student tab.
     await assertEmailFree(input.email, 'STUDENT');
-    // New students join the most recent batch until a mentor moves them.
-    const batch = await prisma.batch.findFirst({ orderBy: { createdAt: 'desc' } });
     return withSignupEmail(input.email, emailOtp, async (db, emailVerifiedAt) =>
       db.user.create({
         data: {
@@ -121,7 +119,6 @@ export const parentsService = {
           ...input,
           role: 'STUDENT',
           dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
-          batchId: batch?.id,
           emailVerifiedAt,
           passwordHash: await hashPassword(password),
           parents: { create: { parentId } },

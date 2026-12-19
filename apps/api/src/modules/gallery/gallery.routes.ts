@@ -20,7 +20,7 @@ import { galleryService } from './gallery.service.ts';
 
 const controller = {
   async list(req: Request, res: Response) {
-    ok(res, await galleryService.list(validated<ListGalleryQuery>(req, 'query')));
+    ok(res, await galleryService.list(currentUser(req), validated<ListGalleryQuery>(req, 'query')));
   },
   async create(req: Request, res: Response) {
     if (!req.file) throw ApiError.badRequest('Photo or video file is required (field "file")');

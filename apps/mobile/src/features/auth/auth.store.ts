@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { useChildStore } from '@/features/parents/childStore';
 import { unregisterPushDevice } from '@/features/notifications/pushDevice';
 import { tokenStorage } from '@/services/storage/tokenStorage';
+import { api } from '@/services/api/client';
 import type { AuthResponse, User } from '@/types/models';
 
 import { authApi } from './auth.api';
@@ -47,6 +48,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ user: null, status: 'loading' });
     try {
       await unregisterPushDevice().catch(() => undefined);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        await api.post('/auth/logout', {}, { signal: controller.signal });
+      } catch {
+        /* Local signout still works offline. */
+      } finally {
+        clearTimeout(timer);
+      }
       await tokenStorage.clear();
       useChildStore.getState().setChildId(null);
     } finally {

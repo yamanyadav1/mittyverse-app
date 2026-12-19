@@ -71,7 +71,7 @@ export default function ParentRegisterScreen() {
             value={values.password}
             onChangeText={update('password')}
             error={errors.password}
-            hint="At least 8 characters"
+            hint="At least 10 characters"
           />
         </View>
 

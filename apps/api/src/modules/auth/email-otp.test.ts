@@ -25,6 +25,7 @@ const nonce = 'test-nonce';
 const code = '012345';
 const previousKey = env.RESEND_API_KEY;
 const previousFrom = env.OTP_FROM_EMAIL;
+const previousNodeEnv = env.NODE_ENV;
 
 const record = (extra = {}) => ({
   email,
@@ -46,12 +47,24 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  env.NODE_ENV = previousNodeEnv;
   env.RESEND_API_KEY = previousKey;
   env.OTP_FROM_EMAIL = previousFrom;
   vi.unstubAllGlobals();
 });
 
 describe('Signup email verification', () => {
+  it('blocks production signup when email credentials are missing', async () => {
+    env.NODE_ENV = 'production';
+    env.RESEND_API_KEY = undefined;
+    const create = vi.fn();
+    const policy = await request(app).get('/api/v1/auth/email-verification');
+    expect(policy.body.data).toEqual({ required: true, available: false });
+    await expect(withSignupEmail(email, undefined, create)).rejects.toMatchObject({
+      code: 'EMAIL_OTP_UNAVAILABLE',
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
   it('exposes whether OTP is required without sending an email', async () => {
     const url = '/api/v1/auth/email-verification';
     expect((await request(app).get(url)).body.data.required).toBe(true);

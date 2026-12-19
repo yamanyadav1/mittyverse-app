@@ -64,5 +64,9 @@
   "type": "module",
   "engines": {
     "node": ">=20.19"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "effect": "^3.22.6"
   }
 }

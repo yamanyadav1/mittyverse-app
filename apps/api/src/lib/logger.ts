@@ -5,5 +5,17 @@ import { env, isProd } from '../config/env.ts';
 export const logger = pino({
   level: env.NODE_ENV === 'test' ? 'silent' : isProd ? 'info' : 'debug',
   transport: isProd ? undefined : { target: 'pino-pretty', options: { colorize: true } },
-  redact: ['req.headers.authorization', 'password', 'passwordHash'],
+  redact: [
+    'req.headers.authorization',
+    'req.headers.cookie',
+    'req.body',
+    'res.headers["set-cookie"]',
+    'password',
+    'passwordHash',
+    'emailOtp',
+    'token',
+    'code',
+    'RESEND_API_KEY',
+    'EXPO_PUSH_ACCESS_TOKEN',
+  ],
 });

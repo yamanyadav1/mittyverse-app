@@ -68,6 +68,7 @@ model Batch {
 }
 
 model User {
+  sessionVersion Int @default(0)
   pushDevices PushDevice[]
   id           String   @id @default(cuid())
   name         String
@@ -128,6 +129,12 @@ model User {
   @@index([email])
   @@index([role])
   @@index([batchId])
+}
+
+model RevokedSession {
+  tokenHash String @id
+  expiresAt DateTime
+  @@index([expiresAt])
 }
 
 model Attendance {

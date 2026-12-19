@@ -10,7 +10,9 @@ const expiresAfterSeconds = 600;
 const resendAfterSeconds = 60;
 const maxAttempts = 5;
 
-export const signupEmailVerificationRequired = () => !!(env.RESEND_API_KEY && env.OTP_FROM_EMAIL);
+export const signupEmailDeliveryReady = () => !!(env.RESEND_API_KEY && env.OTP_FROM_EMAIL);
+export const signupEmailVerificationRequired = () =>
+  env.NODE_ENV === 'production' || signupEmailDeliveryReady();
 
 function codeHash(email: string, nonce: string, code: string) {
   return createHmac('sha256', env.JWT_SECRET)
@@ -27,7 +29,7 @@ function invalidCode() {
 }
 
 export async function sendSignupCode(email: string) {
-  if (!signupEmailVerificationRequired()) {
+  if (!signupEmailDeliveryReady()) {
     throw new ApiError(503, 'Signup email verification is unavailable', 'EMAIL_OTP_UNAVAILABLE');
   }
 
@@ -96,6 +98,12 @@ export async function withSignupEmail<T>(
   create: (db: Prisma.TransactionClient, verifiedAt?: Date) => Promise<T>,
 ) {
   if (!signupEmailVerificationRequired()) return create(prisma);
+  if (!signupEmailDeliveryReady())
+    throw new ApiError(
+      503,
+      'Email verification is being set up. Please try again later.',
+      'EMAIL_OTP_UNAVAILABLE',
+    );
   if (!code)
     throw new ApiError(
       400,

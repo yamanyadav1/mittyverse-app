@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createApp } from './app.ts';
 import { ageOn, indiaCalendarDate } from './lib/age.ts';
@@ -7,6 +7,17 @@ import { signAccessToken } from './lib/jwt.ts';
 import { createChildSchema, registerSchema } from './modules/auth/auth.schema.ts';
 
 const app = createApp();
+vi.mock('./lib/prisma.ts', () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => ({
+        role: where.id === 'parent-id' ? 'PARENT' : 'STUDENT',
+        sessionVersion: 0,
+      })),
+    },
+    revokedSession: { findUnique: vi.fn(async () => null) },
+  },
+}));
 
 describe('API basics', () => {
   it('GET /health returns ok', async () => {

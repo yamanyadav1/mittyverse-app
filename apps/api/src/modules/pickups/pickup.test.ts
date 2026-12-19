@@ -44,7 +44,7 @@ it('blocks unauthenticated and student access to pickup records', async () => {
   await request(app)
     .get('/api/v1/pickups/notices')
     .set('Authorization', 'Bearer ' + signAccessToken({ role: 'STUDENT', sub: 'test' }))
-    .expect(403);
+    .expect(401);
 });
 
 // Opt into the full flow only with an isolated, migrated local test database.

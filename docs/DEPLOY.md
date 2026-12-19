@@ -36,11 +36,10 @@ photos and videos on **Cloudinary** (free, 25 GB), and **cron-job.org** pings th
 4. Deploy. Database tables are created automatically on start (`prisma migrate deploy`).
 5. Check `https://<your-service>.onrender.com/api/v1/health` returns `"status":"ok"`.
 
-## 4. cron-job.org (keep it awake)
+## 4. Always-running production hosting
 
-1. Sign up at https://cron-job.org.
-2. Create a cron job: URL `https://<your-service>.onrender.com/api/v1/health`,
-   every **10 minutes**.
+Use a paid always-running Render instance for reliable session reminders. The free service
+sleeps after inactivity; scheduled alerts can be delayed or expire.
 
 ## 5. Point the app at the server
 
@@ -51,11 +50,11 @@ cd apps/mobile
 EXPO_PUBLIC_API_URL=https://<your-service>.onrender.com/api/v1 npx expo run:android --variant release
 ```
 
-Already-installed apps can switch without a new build: **Login → Server Settings**.
+Production apps use the configured HTTPS API; server settings are not exposed.
 
 ## Notes
 
-- Free Render services get 750 hours a month, enough for one service running 24x7.
+- Free Render services have usage limits and sleep after inactivity.
 - Every push to `main` redeploys automatically.
 - Move to a paid plan (Render Starter, Neon Launch) when you need more capacity; no code
   changes are needed.
@@ -67,7 +66,7 @@ API service environment. Use a sender address at that verified domain, such as `
 if `mitty.in` is verified. Keep the key in Render, outside the repository and the Expo environment.
 
 Deploy the database migration and the Android update before adding both values. The API enforces
-verification for new accounts once both are present. `GET /api/v1/auth/email-verification` reports
+verification for all new production accounts. Missing provider credentials block signup. `GET /api/v1/auth/email-verification` reports
 whether it is active. Existing logins continue to work. Test signup with an inbox you control.
 
 ## Shipping app changes (OTA updates)
