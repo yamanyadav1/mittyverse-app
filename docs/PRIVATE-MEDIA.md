@@ -66,6 +66,7 @@ availability, capacity and real-device playback still require operational monito
 - API lint/build/typechecks pass. Mobile typecheck/lint pass with 9 pre-existing warnings.
 - Android production OTA: runtime 1.0.0 update `01a28dab-2413-7635-9355-c137837af6b2`;
   runtime 1.1.0 update `01a28daa-af42-7965-ab8b-45f494340244`.
-- Cloudinary deletion/CDN cleanup requires the explicit approval requested after backup
-  and live verification. Until that cleanup completes, originals remain publicly reachable.
+- User approved deletion after backup/live verification. Exactly the 7 migrated originals
+  were deleted through the Cloudinary dashboard (74 -> 67 assets). All 7 old original
+  URLs subsequently returned HTTP 404; unrelated Cloudinary assets were untouched.
 - Physical Android/iOS playback and gallery refresh were not manually tested on a device.
