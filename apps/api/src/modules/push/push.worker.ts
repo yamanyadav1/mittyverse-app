@@ -166,7 +166,9 @@ export async function sendJob(job: Job, claimedUntil: Date) {
     handled.push(device.token);
   }
   await prisma.$transaction([
-    prisma.pushReceipt.createMany({ data: receipts, skipDuplicates: true }),
+    ...receipts.map((receipt) =>
+      prisma.pushReceipt.upsert({ where: { id: receipt.id }, create: receipt, update: {} }),
+    ),
     prisma.pushJob.updateMany({
       where: { id: job.id, claimedUntil },
       data: { sentTokens: { push: handled } },

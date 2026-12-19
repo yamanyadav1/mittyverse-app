@@ -13,7 +13,8 @@ const envSchema = z.object({
         .map((s) => s.trim())
         .filter(Boolean),
     ),
-  DATABASE_URL: z.string().min(1),
+  MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\//, 'Set a MongoDB connection string'),
+  DATABASE_URL: z.string().optional(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   MENTOR_INVITE_CODE: z.string().min(6),

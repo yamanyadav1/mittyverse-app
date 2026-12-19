@@ -12,8 +12,8 @@ This document explains how the Mittyverse app is put together so a new developer
 └──────────────────────────┘     { data } / { error }    └─────────────┬──────────────┘
                                                                         │
                                                          ┌──────────────▼──────────────┐
-                                                         │ PostgreSQL     uploads/ (disk│
-                                                         │ (Prisma 7)     → S3 in prod) │
+                                                         │ MongoDB     uploads/ (disk│
+                                                         │ (Prisma 6.19)     → S3 in prod) │
                                                          └─────────────────────────────┘
 ```
 

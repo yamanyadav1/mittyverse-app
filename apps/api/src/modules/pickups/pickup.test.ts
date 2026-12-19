@@ -49,7 +49,8 @@ it('blocks unauthenticated and student access to pickup records', async () => {
 
 // Opt into the full flow only with an isolated, migrated local test database.
 describe.runIf(
-  process.env.PICKUP_TEST_DB === '1' && new URL(env.DATABASE_URL).hostname === '127.0.0.1',
+  process.env.MONGO_TEST_DB === '1' &&
+    env.MONGODB_URI.split('?')[0]?.endsWith('/mittyverse_migration_test'),
 )('pickup API', () => {
   const app = createApp();
   const id = randomUUID();

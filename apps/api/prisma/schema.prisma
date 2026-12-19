@@ -7,7 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
+  url = env("MONGODB_URI")
 }
 
 enum Role {
@@ -39,13 +40,13 @@ enum FeeStatus {
 }
 
 model SignupTimeSlot {
-  code      String @id
-  startTime String @db.VarChar(5)
-  endTime   String @db.VarChar(5)
+  code      String @id @map("_id")
+  startTime String
+  endTime   String
 }
 
 model SignupEmailOtp {
-  email      String    @id
+  email      String    @id @map("_id")
   nonce      String
   codeHash   String
   sentAt     DateTime
@@ -57,7 +58,7 @@ model SignupEmailOtp {
 }
 
 model Batch {
-  id        String    @id @default(cuid())
+  id        String    @id @map("_id") @default(cuid())
   name      String    @unique
   startDate DateTime?
   createdAt DateTime  @default(now())
@@ -70,7 +71,7 @@ model Batch {
 model User {
   sessionVersion Int @default(0)
   pushDevices PushDevice[]
-  id           String   @id @default(cuid())
+  id           String   @id @map("_id") @default(cuid())
   name         String
   /// Unique per role: a parent may use their own email for a child they created.
   email        String
@@ -89,7 +90,7 @@ model User {
   websiteUrl   String?
 
   // Student onboarding quiz
-  dateOfBirth    DateTime? @db.Date
+  dateOfBirth    DateTime?
   grade          String?
   school         String?
   interests      String[]  @default([])
@@ -132,14 +133,14 @@ model User {
 }
 
 model RevokedSession {
-  tokenHash String @id
+  tokenHash String @id @map("_id")
   expiresAt DateTime
   @@index([expiresAt])
 }
 
 model Attendance {
-  id         String           @id @default(cuid())
-  date       DateTime         @db.Date
+  id         String           @id @map("_id") @default(cuid())
+  date       DateTime
   status     AttendanceStatus
   note       String?
   studentId  String
@@ -155,7 +156,7 @@ model Attendance {
 }
 
 model Fee {
-  id        String    @id @default(cuid())
+  id        String    @id @map("_id") @default(cuid())
   title     String
   amount    Int // stored in paise to avoid floating point errors
   currency  String    @default("INR")
@@ -164,8 +165,8 @@ model Fee {
   paidAt    DateTime?
   reference String?
   /// The period this fee pays for ("1 Oct - 31 Dec 2026").
-  periodStart DateTime? @db.Date
-  periodEnd   DateTime? @db.Date
+  periodStart DateTime?
+  periodEnd   DateTime?
   studentId String
   student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now())
@@ -180,7 +181,7 @@ enum MediaType {
 }
 
 model GalleryItem {
-  id        String    @id @default(cuid())
+  id        String    @id @map("_id") @default(cuid())
   url       String
   mediaType MediaType @default(IMAGE)
   caption   String?
@@ -194,7 +195,7 @@ model GalleryItem {
 }
 
 model Project {
-  id          String        @id @default(cuid())
+  id          String        @id @map("_id") @default(cuid())
   title       String
   description String
   techStack   String[]      @default([])
@@ -213,7 +214,7 @@ model Project {
 
 model Video {
   pushJobs PushJob[]
-  id           String   @id @default(cuid())
+  id           String   @id @map("_id") @default(cuid())
   title        String
   description  String?
   url          String
@@ -235,8 +236,8 @@ model Video {
 /// "Today's work": what the class did on a given day, posted by a mentor.
 model Lesson {
   pushJobs PushJob[]
-  id        String       @id @default(cuid())
-  date      DateTime     @db.Date
+  id        String       @id @map("_id") @default(cuid())
+  date      DateTime
   title     String
   summary   String // one-liner shown on the card
   content   String? // full details shown on the lesson page
@@ -270,7 +271,7 @@ enum PushKind {
 }
 
 model PushDevice {
-  token String @id
+  token String @id @map("_id")
   userId String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt DateTime @updatedAt
@@ -278,7 +279,7 @@ model PushDevice {
 }
 
 model PushJob {
-  id String @id
+  id String @id @map("_id")
   kind PushKind
   pickupId String?
   pickup PickupPass? @relation(fields: [pickupId], references: [id], onDelete: Cascade)
@@ -296,7 +297,7 @@ model PushJob {
 }
 
 model PushReceipt {
-  id String @id
+  id String @id @map("_id")
   token String
   deviceUpdatedAt DateTime
   checkAt DateTime
@@ -305,7 +306,7 @@ model PushReceipt {
 
 /// A checklist item a mentor attaches to a lesson ("Watch the recording", "Finish the wiring").
 model LessonTask {
-  id          String           @id @default(cuid())
+  id          String           @id @map("_id") @default(cuid())
   lessonId    String
   lesson      Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   title       String
@@ -328,7 +329,7 @@ enum SubmissionStatus {
 
 /// A student's proof for a task: a note plus photos/videos. One per student per task.
 model TaskSubmission {
-  id         String           @id @default(cuid())
+  id         String           @id @map("_id") @default(cuid())
   taskId     String
   task       LessonTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
   studentId  String
@@ -347,7 +348,7 @@ model TaskSubmission {
 }
 
 model SubmissionFile {
-  id           String         @id @default(cuid())
+  id           String         @id @map("_id") @default(cuid())
   submissionId String
   submission   TaskSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   url          String
@@ -359,27 +360,28 @@ model SubmissionFile {
 
 /// A student ticking off a lesson task.
 model TaskCompletion {
+  id String @id @default(cuid()) @map("_id")
   taskId      String
   task        LessonTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
   studentId   String
   student     User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   completedAt DateTime   @default(now())
 
-  @@id([taskId, studentId])
+  @@unique([taskId, studentId])
   @@index([studentId])
 }
 
 /// Makerspace closed days, shown on the attendance calendar.
 model Holiday {
-  id        String   @id @default(cuid())
-  date      DateTime @unique @db.Date
+  id        String   @id @map("_id") @default(cuid())
+  date      DateTime @unique
   name      String
   createdAt DateTime @default(now())
 }
 
 /// A role on the profile ("Developer · Mittyverse · Internship").
 model Experience {
-  id             String    @id @default(cuid())
+  id             String    @id @map("_id") @default(cuid())
   userId         String
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title          String
@@ -387,9 +389,9 @@ model Experience {
   employmentType String?
   location       String?
   workMode       String?
-  startDate      DateTime  @db.Date
+  startDate      DateTime
   /// Null while the role is current.
-  endDate        DateTime? @db.Date
+  endDate        DateTime?
   description    String?
   createdAt      DateTime  @default(now())
 
@@ -398,7 +400,7 @@ model Experience {
 
 /// A school or university on the profile.
 model Education {
-  id         String   @id @default(cuid())
+  id         String   @id @map("_id") @default(cuid())
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   school     String
@@ -414,12 +416,12 @@ model Education {
 
 /// An achievement or certificate on the profile.
 model Achievement {
-  id        String    @id @default(cuid())
+  id        String    @id @map("_id") @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
   issuer    String?
-  date      DateTime? @db.Date
+  date      DateTime?
   url       String?
   createdAt DateTime  @default(now())
 
@@ -428,6 +430,8 @@ model Achievement {
 
 /// A parent following a student (one parent can have several children and vice versa).
 model ParentLink {
+  revision Int @default(0)
+  id String @id @default(cuid()) @map("_id")
   pickupName String?
   pickupRelationship String?
   familyCards FamilyPickupCard[]
@@ -440,14 +444,14 @@ model ParentLink {
   child     User     @relation("ChildOf", fields: [childId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
-  @@id([parentId, childId])
+  @@unique([parentId, childId])
   @@index([childId])
 }
 
 /// A standing authorization created and revocable by a linked parent.
 model FamilyPickupCard {
   childPhoto String?
-  number String @id
+  number String @id @map("_id")
   parentId String
   childId String
   link ParentLink @relation(fields: [parentId, childId], references: [parentId, childId], onDelete: Cascade)
@@ -464,7 +468,7 @@ model PickupPass {
   requestedById String?
   approvedAt DateTime?
   familyNumber String?
-  id String @id @default(cuid())
+  id String @id @map("_id") @default(cuid())
   parentId String
   childId String
   link ParentLink @relation(fields: [parentId, childId], references: [parentId, childId], onDelete: Cascade)

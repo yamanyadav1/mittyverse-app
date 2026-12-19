@@ -1,0 +1,487 @@
+// Mittyverse Makerspace LMS – data model
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  ADMIN
+  PARENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+/// Who can see a project on the student's profile.
+enum Visibility {
+  PUBLIC // everyone in the app
+  MENTORS // only the student and mentors
+  PRIVATE // only the student
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+model SignupTimeSlot {
+  code      String @id
+  startTime String @db.VarChar(5)
+  endTime   String @db.VarChar(5)
+}
+
+model SignupEmailOtp {
+  email      String    @id
+  nonce      String
+  codeHash   String
+  sentAt     DateTime
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+
+  @@index([expiresAt])
+}
+
+model Batch {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  startDate DateTime?
+  createdAt DateTime  @default(now())
+
+  students User[]
+  videos   Video[]
+  lessons  Lesson[]
+}
+
+model User {
+  sessionVersion Int @default(0)
+  pushDevices PushDevice[]
+  id           String   @id @default(cuid())
+  name         String
+  /// Unique per role: a parent may use their own email for a child they created.
+  email        String
+  emailVerifiedAt DateTime?
+  passwordHash String
+  role         Role     @default(STUDENT)
+  avatarUrl    String?
+  coverUrl     String?
+  // LinkedIn-style profile
+  headline     String?
+  bio          String?
+  location     String?
+  skills       String[] @default([])
+  linkedinUrl  String?
+  githubUrl    String?
+  websiteUrl   String?
+
+  // Student onboarding quiz
+  dateOfBirth    DateTime? @db.Date
+  grade          String?
+  school         String?
+  interests      String[]  @default([])
+  topInterest    String?
+  learningFormat String?
+  /// Private: only the student and mentors can see this.
+  learningNeeds  String[]  @default([])
+  /// e.g. { "preset": "AFTER_SCHOOL", "days": { "MON": ["EVENING"] } }
+  availability   Json?
+
+  batchId String?
+  batch   Batch?  @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  /// Students share this code with a parent so the parent can link to them.
+  parentCode String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendance       Attendance[]     @relation("StudentAttendance")
+  attendanceMarked Attendance[]     @relation("MarkedBy")
+  fees             Fee[]
+  gallery          GalleryItem[]
+  projects         Project[]
+  videos           Video[]
+  lessons          Lesson[]
+  taskCompletions  TaskCompletion[]
+  taskSubmissions  TaskSubmission[] @relation("TaskSubmissions")
+  experiences      Experience[]
+  educations       Education[]
+  achievements     Achievement[]
+  /// Parent accounts: the children they follow. Students: their parents.
+  children         ParentLink[]     @relation("ParentOf")
+  parents          ParentLink[]     @relation("ChildOf")
+
+  @@unique([email, role])
+  @@index([email])
+  @@index([role])
+  @@index([batchId])
+}
+
+model RevokedSession {
+  tokenHash String @id
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model Attendance {
+  id         String           @id @default(cuid())
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  note       String?
+  studentId  String
+  student    User             @relation("StudentAttendance", fields: [studentId], references: [id], onDelete: Cascade)
+  markedById String
+  markedBy   User             @relation("MarkedBy", fields: [markedById], references: [id])
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  // One record per student per day; re-uploading updates it.
+  @@unique([studentId, date])
+  @@index([date])
+}
+
+model Fee {
+  id        String    @id @default(cuid())
+  title     String
+  amount    Int // stored in paise to avoid floating point errors
+  currency  String    @default("INR")
+  dueDate   DateTime
+  status    FeeStatus @default(PENDING)
+  paidAt    DateTime?
+  reference String?
+  /// The period this fee pays for ("1 Oct - 31 Dec 2026").
+  periodStart DateTime? @db.Date
+  periodEnd   DateTime? @db.Date
+  studentId String
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([studentId, status])
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+model GalleryItem {
+  id        String    @id @default(cuid())
+  url       String
+  mediaType MediaType @default(IMAGE)
+  caption   String?
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  techStack   String[]      @default([])
+  coverUrl    String?
+  repoUrl     String?
+  demoUrl     String?
+  visibility  Visibility    @default(PUBLIC)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images      GalleryItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model Video {
+  pushJobs PushJob[]
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  url          String
+  thumbnailUrl String?
+  mentorId     String
+  mentor       User     @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  batchId      String?
+  batch        Batch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  lessonId     String?
+  lesson       Lesson?  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// Which of the lesson's topics this video belongs to (groups videos on the session page).
+  topic        String?
+  createdAt    DateTime @default(now())
+
+  @@index([batchId, createdAt])
+  @@index([lessonId])
+}
+
+/// "Today's work": what the class did on a given day, posted by a mentor.
+model Lesson {
+  pushJobs PushJob[]
+  id        String       @id @default(cuid())
+  date      DateTime     @db.Date
+  title     String
+  summary   String // one-liner shown on the card
+  content   String? // full details shown on the lesson page
+  topics    String[]     @default([])
+  /// Class type: a catalogue id from the app (e.g. "robotics") or the mentor's own words.
+  /// Kept for older app versions; `subjects` holds every type picked.
+  subject   String?
+  /// Every class type picked (catalogue ids and/or the mentor's own words).
+  subjects  String[]     @default([])
+  /// Optional class timing, used for "Live Now" / "Starts at" on the student home.
+  startsAt  DateTime?
+  endsAt    DateTime?
+  mentorId  String
+  mentor    User         @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  batchId   String?
+  batch     Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  videos    Video[]
+  tasks     LessonTask[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([batchId, date])
+}
+
+enum PushKind {
+  PICKUP_CHANGED
+  CLASS_POSTED
+  VIDEO_POSTED
+  SESSION_ENDING
+  SESSION_ENDED
+}
+
+model PushDevice {
+  token String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+
+model PushJob {
+  id String @id
+  kind PushKind
+  pickupId String?
+  pickup PickupPass? @relation(fields: [pickupId], references: [id], onDelete: Cascade)
+  lessonId String?
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  videoId String?
+  video Video? @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  dueAt DateTime
+  expiresAt DateTime
+  retryAt DateTime
+  claimedUntil DateTime?
+  finishedAt DateTime?
+  sentTokens String[] @default([])
+  @@index([finishedAt, retryAt])
+}
+
+model PushReceipt {
+  id String @id
+  token String
+  deviceUpdatedAt DateTime
+  checkAt DateTime
+  @@index([checkAt])
+}
+
+/// A checklist item a mentor attaches to a lesson ("Watch the recording", "Finish the wiring").
+model LessonTask {
+  id          String           @id @default(cuid())
+  lessonId    String
+  lesson      Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title       String
+  /// Instructions for the homework ("Build the circuit at home and record it working").
+  details     String?
+  /// When students should hand it in (optional).
+  dueDate     DateTime?
+  position    Int              @default(0)
+  completions TaskCompletion[]
+  submissions TaskSubmission[]
+  createdAt   DateTime         @default(now())
+
+  @@index([lessonId, position])
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  REVIEWED
+}
+
+/// A student's proof for a task: a note plus photos/videos. One per student per task.
+model TaskSubmission {
+  id         String           @id @default(cuid())
+  taskId     String
+  task       LessonTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User             @relation("TaskSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  note       String?
+  status     SubmissionStatus @default(SUBMITTED)
+  /// Mentor's comment when checking it.
+  feedback   String?
+  reviewedAt DateTime?
+  files      SubmissionFile[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([taskId, studentId])
+  @@index([studentId])
+}
+
+model SubmissionFile {
+  id           String         @id @default(cuid())
+  submissionId String
+  submission   TaskSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  url          String
+  mediaType    MediaType      @default(IMAGE)
+  createdAt    DateTime       @default(now())
+
+  @@index([submissionId])
+}
+
+/// A student ticking off a lesson task.
+model TaskCompletion {
+  taskId      String
+  task        LessonTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  completedAt DateTime   @default(now())
+
+  @@id([taskId, studentId])
+  @@index([studentId])
+}
+
+/// Makerspace closed days, shown on the attendance calendar.
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  name      String
+  createdAt DateTime @default(now())
+}
+
+/// A role on the profile ("Developer · Mittyverse · Internship").
+model Experience {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  company        String
+  employmentType String?
+  location       String?
+  workMode       String?
+  startDate      DateTime  @db.Date
+  /// Null while the role is current.
+  endDate        DateTime? @db.Date
+  description    String?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A school or university on the profile.
+model Education {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school     String
+  degree     String?
+  field      String?
+  startYear  Int?
+  endYear    Int?
+  activities String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// An achievement or certificate on the profile.
+model Achievement {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  issuer    String?
+  date      DateTime? @db.Date
+  url       String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A parent following a student (one parent can have several children and vice versa).
+model ParentLink {
+  pickupName String?
+  pickupRelationship String?
+  familyCards FamilyPickupCard[]
+  pickupChildPhoto String?
+  pickupParentPhoto String?
+  pickups PickupPass[]
+  parentId  String
+  parent    User     @relation("ParentOf", fields: [parentId], references: [id], onDelete: Cascade)
+  childId   String
+  child     User     @relation("ChildOf", fields: [childId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([parentId, childId])
+  @@index([childId])
+}
+
+/// A standing authorization created and revocable by a linked parent.
+model FamilyPickupCard {
+  childPhoto String?
+  number String @id
+  parentId String
+  childId String
+  link ParentLink @relation(fields: [parentId, childId], references: [parentId, childId], onDelete: Cascade)
+  name String
+  relationship String
+  photo String
+  createdAt DateTime @default(now())
+
+  @@index([parentId, childId])
+}
+
+/// One active or collected pass per child per India calendar day.
+model PickupPass {
+  requestedById String?
+  approvedAt DateTime?
+  familyNumber String?
+  id String @id @default(cuid())
+  parentId String
+  childId String
+  link ParentLink @relation(fields: [parentId, childId], references: [parentId, childId], onDelete: Cascade)
+  dayKey String? @unique
+  code String? @unique
+  delegated Boolean
+  guestName String?
+  relationship String?
+  guestPhoto String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  cancelledAt DateTime?
+  collectedAt DateTime?
+  collectedById String?
+  updatedAt DateTime @updatedAt
+  pushJobs PushJob[]
+
+  @@index([expiresAt])
+  @@index([parentId, childId])
+}

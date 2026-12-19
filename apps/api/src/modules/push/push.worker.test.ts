@@ -5,7 +5,7 @@ import { messageFor, sendJob } from './push.worker.ts';
 vi.mock('../../lib/prisma.ts', () => ({
   prisma: {
     pushDevice: { findMany: vi.fn(), deleteMany: vi.fn() },
-    pushReceipt: { createMany: vi.fn(async () => ({ count: 0 })) },
+    pushReceipt: { upsert: vi.fn(async () => ({})) },
     pushJob: { updateMany: vi.fn(async () => ({ count: 1 })) },
     $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   },

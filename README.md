@@ -8,8 +8,8 @@ One codebase runs on **Android, iOS, tablets and the web**.
 mittyverse/
 ├── apps/
 │   ├── mobile/          # React Native app (Expo + TypeScript + Expo Router)
-│   └── api/             # REST API (Node + Express 5 + TypeScript + Prisma + PostgreSQL)
-├── docker-compose.yml   # Local PostgreSQL
+│   └── api/             # REST API (Node + Express 5 + TypeScript + Prisma + MongoDB)
+├── docker-compose.yml   # Local MongoDB replica set
 └── .github/workflows/   # CI: lint, type check, tests, build
 ```
 
@@ -32,19 +32,19 @@ On tablets the home screen becomes two columns (progress and class overview on t
 
 ## Quick start
 
-Needs **Node 20.19+** (22 recommended) and **Docker** (for PostgreSQL), or any PostgreSQL 14+.
+Needs **Node 20.19+** (22 recommended) and a MongoDB Atlas cluster or a local MongoDB replica set.
 
 ```bash
 # 1. Install everything
 npm run install:all
 
-# 2. Start PostgreSQL
+# 2. Start MongoDB
 npm run db:up
 
 # 3. API: env, database tables, demo data
 cd apps/api
 cp .env.example .env            # then set JWT_SECRET to a long random string
-npm run db:migrate              # creates tables + generates the Prisma client
+npm run db:migrate              # generates the client and creates collections/indexes
 npm run db:seed                 # demo users, classes, attendance, fees
 npm run dev                     # http://localhost:4000/api/v1/health
 
@@ -120,7 +120,7 @@ Before publishing, replace the icon / splash images in `apps/mobile/assets/` and
 
 ## API (`apps/api`)
 
-- **Express 5** + TypeScript (ESM), **Prisma 7** ORM on **PostgreSQL**
+- **Express 5** + TypeScript (ESM), **Prisma 6.19** ORM on **MongoDB**
 - Layered modules: `routes → controller → service → Prisma`, request validation with **Zod**
 - JWT auth, bcrypt password hashing, role-based access (`STUDENT`, `MENTOR`, `ADMIN`)
 - Security: Helmet, CORS allow-list, rate-limited auth endpoints, upload type and size limits
@@ -172,7 +172,7 @@ Money is stored in **paise** (₹1 = 100) to avoid rounding errors.
 
 ### Going to production
 
-A `Dockerfile` is included (`apps/api/Dockerfile`). It runs `prisma migrate deploy` on start, so any host that runs containers works (Render, Railway, Fly.io, a VPS):
+A `Dockerfile` is included (`apps/api/Dockerfile`). It runs `npm run db:deploy` on start, so any host that runs containers works (Render, Railway, Fly.io, a VPS):
 
 ```bash
 docker build -t mittyverse-api apps/api

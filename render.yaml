@@ -20,8 +20,8 @@ services:
         value: '100'
       - key: JWT_SECRET
         generateValue: true
-      # Neon "direct" connection string (not the pooled one), ends with ?sslmode=require
-      - key: DATABASE_URL
+      # MongoDB Atlas connection string; keep it in Render's secret environment.
+      - key: MONGODB_URI
         sync: false
       # cloudinary://<api_key>:<api_secret>@<cloud_name> (Cloudinary dashboard -> API Keys)
       - key: CLOUDINARY_URL

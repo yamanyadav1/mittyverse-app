@@ -7,7 +7,8 @@ import { prisma } from './lib/prisma.ts';
 import { signAccessToken } from './lib/jwt.ts';
 
 describe.runIf(
-  process.env.PICKUP_TEST_DB === '1' && new URL(env.DATABASE_URL).hostname === '127.0.0.1',
+  process.env.MONGO_TEST_DB === '1' &&
+    env.MONGODB_URI.split('?')[0]?.endsWith('/mittyverse_migration_test'),
 )('security access regression', () => {
   const app = createApp();
   const id = randomUUID();

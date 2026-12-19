@@ -125,8 +125,8 @@ export const profileSectionRoutes = Router()
 /** Ordering used on the profile page. */
 export const profileSectionsSelect = {
   experiences: {
-    orderBy: [{ endDate: { sort: 'desc', nulls: 'first' } }, { startDate: 'desc' }],
+    orderBy: [{ endDate: 'desc' }, { startDate: 'desc' }],
   },
-  educations: { orderBy: [{ endYear: { sort: 'desc', nulls: 'first' } }] },
-  achievements: { orderBy: [{ date: { sort: 'desc', nulls: 'last' } }] },
+  educations: { orderBy: [{ endYear: 'desc' }] },
+  achievements: { orderBy: [{ date: 'desc' }] },
 } satisfies Prisma.UserSelect;

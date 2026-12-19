@@ -60,6 +60,20 @@ export const usersService = {
     });
     if (!user) throw ApiError.notFound('User');
 
+    // MongoDB sorts null dates last in descending order; current roles/schools
+    // remain first in the profile, matching the existing mobile presentation.
+    user.experiences.sort(
+      (a, b) =>
+        Number(b.endDate === null) - Number(a.endDate === null) ||
+        (b.endDate?.getTime() ?? 0) - (a.endDate?.getTime() ?? 0) ||
+        b.startDate.getTime() - a.startDate.getTime(),
+    );
+    user.educations.sort(
+      (a, b) =>
+        Number(b.endYear === null) - Number(a.endYear === null) ||
+        (b.endYear ?? 0) - (a.endYear ?? 0),
+    );
+
     // Classes = lessons on days the student was present or late.
     const attended = await prisma.attendance.findMany({
       where: { studentId: id, status: { in: ['PRESENT', 'LATE'] } },

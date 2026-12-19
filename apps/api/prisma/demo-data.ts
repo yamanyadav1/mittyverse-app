@@ -7,19 +7,14 @@
  * an @mitty.in email and the demo batch), then recreates it with
  * dates relative to today, so "today's class" is always today.
  *
- * Run: DATABASE_URL=... npx tsx prisma/demo-data.ts
+ * Run: MONGODB_URI=... npx tsx prisma/demo-data.ts
  * Logins (password Demo@1234): yaman@mitty.in (student), mentor@mitty.in (mentor),
  *                               parent@mitty.in (parent of Yaman and Ananya)
  */
-import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 import 'dotenv/config';
 
-import { PrismaClient } from '../src/generated/prisma/client.ts';
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
-});
+import { prisma } from '../src/lib/prisma.ts';
 
 const DOMAIN = '@mitty.in';
 /** Older demo runs used this domain; still cleaned up. */

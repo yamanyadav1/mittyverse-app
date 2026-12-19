@@ -18,9 +18,10 @@ ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/prisma.config.ts /app/package.json ./
 RUN mkdir -p uploads && chown -R node:node /app
 USER node
 EXPOSE 4000
 # Apply pending migrations, then start the server.
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "npm run db:deploy && node dist/server.js"]

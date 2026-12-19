@@ -99,10 +99,11 @@ const closed = () =>
 // Serialize photo edits and issuance on this link. A second parent's concurrent
 // request is also covered by the unique child/day constraint.
 async function lockFamily(tx: Prisma.TransactionClient, { parentId, childId }: Family) {
-  const rows = await tx.$queryRaw<{ parentId: string }[]>`
-    SELECT "parentId" FROM "ParentLink" WHERE "parentId" = ${parentId}
-    AND "childId" = ${childId} FOR UPDATE`;
-  if (!rows.length) throw missing();
+  const { count } = await tx.parentLink.updateMany({
+    where: { parentId, childId },
+    data: { revision: { increment: 1 } },
+  });
+  if (!count) throw missing();
 }
 
 export async function getCard(family: Family) {
