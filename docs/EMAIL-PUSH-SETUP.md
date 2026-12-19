@@ -125,3 +125,30 @@ Source: [Render Free service limits](https://render.com/docs/free#spinning-down-
 - The temporary workspace service-account JSON was removed after upload. The original downloaded key remains outside Git; do not package it in the app.
 - No Android signing keystore is currently assigned in EAS. Before building a replacement APK, verify and reuse the installed app signing key. Do not silently generate a different signing key.
 - A new Firebase-configured APK and real-phone delivery tests are still required. Email provider credentials remain separate pending work.
+
+## Native release preparation — 20 December 2026
+
+- Source app/runtime is now `1.2.0`. Android cleartext traffic is disabled; Expo native
+  config introspection confirmed `android:usesCleartextTraffic="false"` and resolved
+  the existing Firebase Android client config.
+- `notification-apk` extends the production build, uses the production environment,
+  increments the remote Android version code, and produces an internal APK using
+  explicitly supplied local signing credentials. It cannot silently generate a key.
+- Historical `E:/mitty/Mittyverse-1.1.0-Android.apk` and
+  `E:/mv/android/app/debug.keystore` have the same signing certificate SHA-256:
+  `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`.
+  This is the existing Android Debug certificate, not a newly generated release key.
+  The user extracted the installed phone APK through ADB and verified it with
+  apksigner; its certificate SHA-256 exactly matches this existing key.
+- After matching the installed certificate, supply the existing key through an ignored
+  `apps/mobile/credentials.json` (never commit it), then run
+  `eas build --platform android --profile notification-apk`. Do not replace the key
+  or uninstall the existing app just to bypass a signing mismatch.
+- Mobile typecheck and lint passed with the same nine existing warnings. No application
+  JavaScript changed, so there is no compatible OTA fix to publish for older runtimes;
+  Firebase and cleartext changes require the new native APK.
+- This session's CLI could not resolve Expo, GitHub, npm or Render hosts. ADB listed
+  no attached devices even after the user connected the phone. The user's Windows
+  PowerShell subsequently confirmed the authorized phone and installed signer.
+  Ignored local build credentials reference the existing key. Build, installation,
+  live provider policy, inbox delivery and physical push receipt remain unverified.

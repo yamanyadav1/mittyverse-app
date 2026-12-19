@@ -29,6 +29,15 @@
         "EXPO_PUBLIC_API_URL": "https://mittyverse-api.onrender.com/api/v1"
       },
       "channel": "production"
+    },
+    "notification-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "environment": "production",
+      "credentialsSource": "local",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {
