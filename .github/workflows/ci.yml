@@ -12,7 +12,8 @@ jobs:
       run:
         working-directory: apps/api
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mittyverse
+      MONGODB_URI: mongodb://127.0.0.1:27017/mittyverse_migration_test?replicaSet=rs0
+      MONGO_TEST_DB: '1'
       JWT_SECRET: ci-secret-that-is-at-least-thirty-two-characters
       MENTOR_INVITE_CODE: CI-MENTOR-CODE
     steps:
@@ -23,8 +24,18 @@ jobs:
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
+      - name: Start MongoDB replica set
+        run: |
+          docker run -d --name mitty-mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          for attempt in $(seq 1 30); do
+            if docker exec mitty-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})'; then break; fi
+            sleep 1
+          done
+          docker exec mitty-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+      - run: npm run db:deploy
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run typecheck:scripts
       - run: npm test
       - run: npm run build
 

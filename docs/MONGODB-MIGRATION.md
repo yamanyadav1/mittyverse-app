@@ -36,7 +36,9 @@ indexes would incorrectly prohibit multiple empty parent codes or cancelled pick
 ## Rollback
 
 Before reopening writes, an unsuccessful cutover can roll back to Git commit `b416137`
-and the existing PostgreSQL DATABASE_URL. After reopening writes, copy/reconcile any new
+and the original PostgreSQL DATABASE_URL from the secure local environment. During cutover,
+the Render DATABASE_URL is disabled so accidentally resuming an old container cannot
+write to the old database. Restore the original URI when rolling back. After reopening writes, copy/reconcile any new
 MongoDB records before rollback; the old PostgreSQL database will no longer be current.
 Never delete the source database or snapshots as part of a deployment.
 
