@@ -1,4 +1,7 @@
 import { Linking, Platform } from 'react-native';
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { api } from '@/services/api/client';
 import { AppText, Button, Card } from '@/components/ui';
 import { useAuthStore } from '@/features/auth';
 import { registerPushDevice, usePushStatus } from './pushDevice';
@@ -6,6 +9,12 @@ import { registerPushDevice, usePushStatus } from './pushDevice';
 export function PushPreferences() {
   const status = usePushStatus((s) => s.status);
   const userId = useAuthStore((s) => s.user?.id);
+  const [testSent, setTestSent] = useState(false);
+  const test = useMutation({
+    mutationFn: () => api.post('/push/test', {}),
+    onSuccess: () => setTestSent(true),
+    onMutate: () => setTestSent(false),
+  });
   if (Platform.OS !== 'android')
     return (
       <Card>
@@ -43,6 +52,18 @@ export function PushPreferences() {
           else void registerPushDevice(() => useAuthStore.getState().user?.id === userId, true);
         }}
       />
+      {status === 'enabled' ? (
+        <Button
+          title="Send test notification"
+          variant="outline"
+          loading={test.isPending}
+          onPress={() => test.mutate()}
+        />
+      ) : null}
+      {testSent ? (
+        <AppText muted>Test accepted for delivery. Check your phone notifications.</AppText>
+      ) : null}
+      {test.error ? <AppText accessibilityLiveRegion="polite">{test.error.message}</AppText> : null}
     </Card>
   );
 }

@@ -6,11 +6,14 @@ import { logger } from '../../lib/logger.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 
-const expiresAfterSeconds = 600;
+const expiresAfterSeconds = 300;
 const resendAfterSeconds = 60;
 const maxAttempts = 5;
 
-export const signupEmailDeliveryReady = () => !!(env.RESEND_API_KEY && env.OTP_FROM_EMAIL);
+export const signupEmailDeliveryReady = () =>
+  !!(
+    env.OTP_FROM_EMAIL && (env.EMAIL_PROVIDER === 'brevo' ? env.BREVO_API_KEY : env.RESEND_API_KEY)
+  );
 export const signupEmailVerificationRequired = () =>
   env.NODE_ENV === 'production' || signupEmailDeliveryReady();
 
@@ -66,22 +69,40 @@ export async function sendSignupCode(email: string) {
   }
 
   try {
-    const result = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': `signup-otp/${nonce}`,
+    const text = `Your Mittyverse signup code is ${code}. It expires in ${expiresAfterSeconds / 60} minutes. If you did not request this code, you can ignore this email.`;
+    const brevo = env.EMAIL_PROVIDER === 'brevo';
+    const result = await fetch(
+      brevo ? 'https://api.brevo.com/v3/smtp/email' : 'https://api.resend.com/emails',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(brevo
+            ? { 'api-key': env.BREVO_API_KEY! }
+            : {
+                Authorization: `Bearer ${env.RESEND_API_KEY}`,
+                'Idempotency-Key': `signup-otp/${nonce}`,
+              }),
+        },
+        body: JSON.stringify(
+          brevo
+            ? {
+                sender: { name: 'Mittyverse', email: env.OTP_FROM_EMAIL },
+                to: [{ email }],
+                subject: 'Your Mittyverse signup code',
+                textContent: text,
+              }
+            : {
+                from: `Mittyverse <${env.OTP_FROM_EMAIL}>`,
+                to: [email],
+                subject: 'Your Mittyverse signup code',
+                text,
+              },
+        ),
+        signal: AbortSignal.timeout(8_000),
       },
-      body: JSON.stringify({
-        from: `Mittyverse <${env.OTP_FROM_EMAIL}>`,
-        to: [email],
-        subject: 'Your Mittyverse signup code',
-        text: `Your Mittyverse signup code is ${code}. It expires in 10 minutes. If you did not request this code, you can ignore this email.`,
-      }),
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!result.ok) throw new Error(`Resend returned HTTP ${result.status}`);
+    );
+    if (!result.ok) throw new Error(`${env.EMAIL_PROVIDER} returned HTTP ${result.status}`);
   } catch (err) {
     logger.warn({ err }, 'Signup email delivery failed');
     await prisma.signupEmailOtp.deleteMany({ where: { email, nonce } });

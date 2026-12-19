@@ -14,10 +14,19 @@ export function useSignupEmailVerification<T extends { email: string }>(
 ) {
   const [pending, setPending] = useState<T | null>(null);
   const [resendAt, setResendAt] = useState(0);
+  const [expiresAt, setExpiresAt] = useState(0);
   const send = useMutation({
     mutationFn: (email: string) =>
-      api.post<{ resendAfterSeconds: number }>(endpoint, { email }, { auth: false }),
-    onSuccess: ({ resendAfterSeconds }) => setResendAt(Date.now() + resendAfterSeconds * 1000),
+      api.post<{ resendAfterSeconds: number; expiresAfterSeconds: number }>(
+        endpoint,
+        { email },
+        { auth: false },
+      ),
+    onMutate: () => setExpiresAt(0),
+    onSuccess: ({ resendAfterSeconds, expiresAfterSeconds }) => {
+      setResendAt(Date.now() + resendAfterSeconds * 1000);
+      setExpiresAt(Date.now() + expiresAfterSeconds * 1000);
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'EMAIL_OTP_COOLDOWN') {
         setResendAt(Date.now() + 60_000);
@@ -55,6 +64,7 @@ export function useSignupEmailVerification<T extends { email: string }>(
       <VerificationDialog
         email={pending.email}
         resendAt={resendAt}
+        expiresAt={expiresAt}
         sending={send.isPending}
         verifying={verify.isPending}
         error={verify.error?.message ?? send.error?.message}
@@ -72,6 +82,7 @@ export function useSignupEmailVerification<T extends { email: string }>(
 function VerificationDialog({
   email,
   resendAt,
+  expiresAt,
   sending,
   verifying,
   error,
@@ -81,6 +92,7 @@ function VerificationDialog({
 }: {
   email: string;
   resendAt: number;
+  expiresAt: number;
   sending: boolean;
   verifying: boolean;
   error?: string;
@@ -92,7 +104,8 @@ function VerificationDialog({
   const [code, setCode] = useState('');
   const [now, setNow] = useState(Date.now);
   const remaining = Math.max(0, Math.ceil((resendAt - now) / 1000));
-  const ready = code.length === 6 && !sending && !verifying;
+  const codeRemaining = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  const ready = code.length === 6 && codeRemaining > 0 && !sending && !verifying;
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(tick);
@@ -125,7 +138,11 @@ function VerificationDialog({
             <AppText muted>
               {sending
                 ? `Sending a code to ${email}…`
-                : `Enter the 6-digit code sent to ${email}. It expires after 10 minutes.`}
+                : expiresAt === 0
+                  ? `Request a code for ${email}.`
+                  : codeRemaining > 0
+                    ? `Enter the 6-digit code sent to ${email}. Valid for ${Math.floor(codeRemaining / 60)}:${String(codeRemaining % 60).padStart(2, '0')}.`
+                    : 'Your code has expired. Request a new code below.'}
             </AppText>
             <TextField
               label="Verification code"

@@ -4,6 +4,7 @@ import { logger } from '../../lib/logger.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { indiaCalendarDate } from '../../lib/age.ts';
 import { clearExpiredPasses } from '../pickups/pickup.service.ts';
+import { ApiError } from '../../utils/ApiError.ts';
 
 const minute = 60_000;
 const clock = new Intl.DateTimeFormat('en-IN', {
@@ -132,10 +133,34 @@ export async function sendJob(job: Job, claimedUntil: Date) {
   });
   if (!devices.length) return false;
 
+  const parentChildren = new Map<string, string[]>();
+  if ((job.kind === 'SESSION_ENDING' || job.kind === 'SESSION_ENDED') && job.lesson) {
+    const links = await prisma.parentLink.findMany({
+      where: {
+        parentId: { in: devices.map((device) => device.userId) },
+        child: eligibleStudents(job.lesson, job.lesson.date),
+      },
+      select: { parentId: true, child: { select: { name: true } } },
+    });
+    for (const link of links)
+      parentChildren.set(link.parentId, [
+        ...(parentChildren.get(link.parentId) ?? []),
+        link.child.name,
+      ]);
+  }
+
   const tickets = await expoRequest<ExpoResult[]>(
     'send',
-    devices.map(({ token }) => ({
+    devices.map(({ token, userId }) => ({
       ...content,
+      ...(parentChildren.has(userId)
+        ? { body: `${parentChildren.get(userId)!.join(', ')} · ${content.body}` }
+        : {}),
+      data: {
+        kind: job.kind,
+        ...(job.lesson ? { lessonId: job.lesson.id } : {}),
+        ...(job.video ? { videoId: job.video.id } : {}),
+      },
       to: token,
       priority: 'high',
       sound: 'default',
@@ -175,6 +200,62 @@ export async function sendJob(job: Job, claimedUntil: Date) {
     }),
   ]);
   return devices.length === 100 || handled.length !== devices.length;
+}
+
+/** Explicit self-test only: never accepts a destination token or another user's ID. */
+export async function sendPushTest(userId: string) {
+  const devices = await prisma.pushDevice.findMany({
+    where: { userId },
+    orderBy: { updatedAt: 'desc' },
+    take: 1,
+  });
+  const device = devices[0];
+  if (!device) throw ApiError.conflict('Enable phone notifications on this phone first.');
+  let tickets: ExpoResult[];
+  try {
+    tickets = await expoRequest<ExpoResult[]>('send', [
+      {
+        to: device.token,
+        title: 'Mittyverse notifications',
+        body: 'This phone is ready for class and pickup alerts.',
+        channelId: 'student-activity',
+        sound: 'default',
+        priority: 'high',
+        ttl: 60,
+        data: { kind: 'TEST' },
+      },
+    ]);
+  } catch {
+    throw new ApiError(
+      503,
+      'Notification service is unavailable. Please try again later.',
+      'PUSH_UNAVAILABLE',
+    );
+  }
+  const ticket = tickets[0];
+  if (ticket?.details?.error === 'DeviceNotRegistered') {
+    await prisma.pushDevice.deleteMany({
+      where: { token: device.token, userId, updatedAt: device.updatedAt },
+    });
+    throw ApiError.conflict('This phone registration expired. Enable notifications again.');
+  }
+  if (ticket?.status !== 'ok' || !ticket.id)
+    throw new ApiError(
+      503,
+      'Phone push setup is incomplete. Please contact Mittyverse.',
+      'PUSH_UNAVAILABLE',
+    );
+  await prisma.pushReceipt.upsert({
+    where: { id: ticket.id },
+    create: {
+      id: ticket.id,
+      token: device.token,
+      deviceUpdatedAt: device.updatedAt,
+      checkAt: new Date(Date.now() + 15 * minute),
+    },
+    update: {},
+  });
+  return { accepted: true };
 }
 
 async function checkReceipts(now: Date) {

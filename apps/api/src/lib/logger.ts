@@ -17,6 +17,7 @@ export const logger = pino({
     'token',
     'code',
     'RESEND_API_KEY',
+    'BREVO_API_KEY',
     'EXPO_PUSH_ACCESS_TOKEN',
   ],
 });

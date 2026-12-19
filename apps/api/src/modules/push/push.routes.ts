@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import rateLimit from 'express-rate-limit';
+import { sendPushTest } from './push.worker.ts';
 
 import { prisma } from '../../lib/prisma.ts';
 import { authenticate, authorize } from '../../middlewares/authenticate.ts';
@@ -15,6 +17,18 @@ const deviceSchema = z.object({
 
 export const pushRoutes = Router()
   .use(authenticate, authorize('STUDENT', 'PARENT', 'ADMIN', 'MENTOR'))
+  .post(
+    '/test',
+    rateLimit({
+      windowMs: 15 * 60_000,
+      limit: 3,
+      keyGenerator: (req) => currentUser(req).sub,
+      message: { error: { message: 'Wait before sending another test notification.' } },
+    }),
+    async (req, res) => {
+      ok(res, await sendPushTest(currentUser(req).sub));
+    },
+  )
   .put('/device', validate({ body: deviceSchema }), async (req, res) => {
     const userId = currentUser(req).sub;
     const { token } = validated<z.infer<typeof deviceSchema>>(req, 'body');

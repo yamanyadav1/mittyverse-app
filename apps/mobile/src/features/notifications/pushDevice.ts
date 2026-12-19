@@ -39,7 +39,10 @@ export function registerPushDevice(isCurrent: () => boolean, requestPermission: 
 
 async function register(isCurrent: () => boolean, requestPermission: boolean) {
   const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-  if (typeof projectId !== 'string') return;
+  if (typeof projectId !== 'string') {
+    usePushStatus.setState({ status: 'setup' });
+    return;
+  }
   setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -65,15 +68,7 @@ async function register(isCurrent: () => boolean, requestPermission: boolean) {
     sound: 'default',
   });
   if (!isCurrent()) return;
-  // A build without Firebase cannot obtain a native token. Avoid prompting in it.
-  let devicePushToken;
-  try {
-    devicePushToken = await getDevicePushTokenAsync();
-  } catch {
-    if (isCurrent()) usePushStatus.setState({ status: 'setup' });
-    return;
-  }
-  if (!isCurrent()) return;
+  // Android 13+ permission must be granted before requesting the native push token.
   const permission = await getPermissionsAsync();
   const granted =
     permission.granted ||
@@ -83,7 +78,14 @@ async function register(isCurrent: () => boolean, requestPermission: boolean) {
     usePushStatus.setState({ status: 'permission' });
     return;
   }
-
+  let devicePushToken;
+  try {
+    devicePushToken = await getDevicePushTokenAsync();
+  } catch {
+    if (isCurrent()) usePushStatus.setState({ status: 'setup' });
+    return;
+  }
+  if (!isCurrent()) return;
   const { data: token } = await getExpoPushTokenAsync({ projectId, devicePushToken });
   if (!isCurrent()) return;
   await SecureStore.setItemAsync(key, token);
