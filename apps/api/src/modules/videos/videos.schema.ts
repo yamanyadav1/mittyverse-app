@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { webUrl } from '../../utils/web-url.ts';
 
 import { paginationQuery } from '../../utils/pagination.ts';
 
@@ -6,7 +7,7 @@ import { paginationQuery } from '../../utils/pagination.ts';
 export const createVideoSchema = z.object({
   title: z.string().trim().min(2).max(150),
   description: z.string().trim().max(2000).optional(),
-  url: z.url().optional(),
+  url: webUrl.optional(),
   batchId: z.string().optional(),
   /** Attach the video to a "today's work" lesson. */
   lessonId: z.string().optional(),
@@ -19,7 +20,7 @@ export const updateVideoSchema = z.object({
   title: z.string().trim().min(2).max(150).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   topic: z.string().trim().max(40).nullable().optional(),
-  url: z.url().optional(),
+  url: webUrl.optional(),
 });
 
 export const listVideosQuery = paginationQuery.extend({ batchId: z.string().optional() });

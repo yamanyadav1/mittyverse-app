@@ -22,6 +22,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     error = ApiError.notFound();
   else if (err instanceof SyntaxError && 'body' in err)
     error = ApiError.badRequest('Malformed JSON body');
+  else if (err instanceof Error && 'type' in err && err.type === 'entity.too.large')
+    error = new ApiError(413, 'Request body is too large', 'PAYLOAD_TOO_LARGE');
   else {
     logger.error({ err, path: req.path }, 'Unhandled error');
     error = new ApiError(500, 'Something went wrong', 'INTERNAL_ERROR');

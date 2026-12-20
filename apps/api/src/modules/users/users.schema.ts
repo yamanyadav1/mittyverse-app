@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { webUrl } from '../../utils/web-url.ts';
 
-const optionalUrl = z.url().max(300).nullable().optional();
+const optionalUrl = webUrl.max(300).nullable().optional();
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),

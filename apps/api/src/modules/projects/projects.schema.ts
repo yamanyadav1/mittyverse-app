@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { webUrl } from '../../utils/web-url.ts';
 
-const url = z.url().max(300).nullable().optional();
+const url = webUrl.max(300).nullable().optional();
 
 export const createProjectSchema = z.object({
   title: z.string().trim().min(2).max(120),

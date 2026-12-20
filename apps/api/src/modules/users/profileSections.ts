@@ -8,6 +8,7 @@ import { validate } from '../../middlewares/validate.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { created, currentUser, ok, validated } from '../../utils/http.ts';
 import { idParam } from './users.schema.ts';
+import { webUrl } from '../../utils/web-url.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -50,7 +51,7 @@ export const achievementSchema = z.object({
   title: text(120),
   issuer: optionalText(100),
   date: isoDate.nullable().optional(),
-  url: z.url().max(300).nullable().optional(),
+  url: webUrl.max(300).nullable().optional(),
 });
 
 /** Turns ISO date strings into Date values for the DB. */

@@ -21,6 +21,8 @@
     "db:export-postgres": "tsx scripts/export-postgres.ts",
     "db:import-mongo": "tsx scripts/import-mongo.ts",
     "db:verify-mongo": "tsx scripts/verify-mongo.ts",
+    "db:backup": "tsx scripts/mongo-backup.ts backup",
+    "db:verify-backup": "tsx scripts/mongo-backup.ts verify",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json"
   },
   "dependencies": {

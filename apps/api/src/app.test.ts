@@ -20,6 +20,26 @@ vi.mock('./lib/prisma.ts', () => ({
 }));
 
 describe('API basics', () => {
+  it.each([
+    '/admin/users',
+    '/users/me',
+    '/parents/children',
+    '/pickups/notices',
+    '/batches',
+    '/attendance/me',
+    '/fees/me',
+    '/gallery',
+    '/projects',
+    '/lessons',
+    '/videos',
+    '/tasks',
+    '/holidays',
+    '/push/devices',
+  ])('requires authentication across protected module %s', async (route) => {
+    const res = await request(app).get('/api/v1' + route);
+    expect(res.status).toBe(401);
+    expect(res.headers['cache-control']).toContain('no-store');
+  });
   it('GET /health returns ok', async () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(200);
@@ -52,6 +72,15 @@ describe('API basics', () => {
   it('returns 404 JSON for unknown routes', async () => {
     const res = await request(app).get('/api/v1/does-not-exist');
     expect(res.status).toBe(404);
+  });
+
+  it('rejects oversized bodies without returning a server error', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ password: 'x'.repeat(1024 * 1024) });
+    expect(res.status).toBe(413);
+    expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(res.body.error.stack).toBeUndefined();
   });
 });
 

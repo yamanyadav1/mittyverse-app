@@ -1,4 +1,4 @@
-import * as Linking from 'expo-linking';
+import { openWebLink } from '@/utils/web-links';
 import { View } from 'react-native';
 
 import { AppText, Button, Card, Chip } from '@/components/ui';
@@ -27,7 +27,7 @@ export function ProjectCard({ project }: { project: Project }) {
               title="Demo"
               icon="open-outline"
               variant="outline"
-              onPress={() => void Linking.openURL(project.demoUrl!)}
+              onPress={() => void openWebLink(project.demoUrl!)}
             />
           ) : null}
           {project.repoUrl ? (
@@ -35,7 +35,7 @@ export function ProjectCard({ project }: { project: Project }) {
               title="Code"
               icon="logo-github"
               variant="ghost"
-              onPress={() => void Linking.openURL(project.repoUrl!)}
+              onPress={() => void openWebLink(project.repoUrl!)}
             />
           ) : null}
         </View>

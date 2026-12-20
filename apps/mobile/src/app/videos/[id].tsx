@@ -4,17 +4,19 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Screen, ScreenHeader } from '@/components/ui';
 import { useAppTheme } from '@/theme';
+import { isWebLink } from '@/utils/web-links';
 
 /** Full-width player for videos uploaded to Mittyverse. */
 export default function VideoPlayerScreen() {
   const { url, title } = useLocalSearchParams<{ id: string; url: string; title?: string }>();
   const { spacing } = useAppTheme();
-  const player = useVideoPlayer(url ?? null, (p) => p.play());
+  const source = isWebLink(url) ? url : null;
+  const player = useVideoPlayer(source, (p) => p.play());
 
   return (
     <Screen style={{ gap: spacing.lg }}>
       <ScreenHeader back title={title ?? 'Video'} />
-      {url ? (
+      {source ? (
         <View style={styles.frame}>
           <VideoView
             player={player}

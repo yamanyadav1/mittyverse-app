@@ -55,3 +55,13 @@ or a substitute for an independent production penetration test.
 - Phone ADB discovery did not respond in the agent shell. Physical signup, gallery/video, attendance, fees and pickup checks remain unverified.
 - Atlas password/demo-password rotation requires the owner to enter the new credentials securely. Do not send them in chat. MFA enrollment likewise requires the owner's authenticator and recovery-code storage.
 - No mongodump/mongorestore executable was found. Current MongoDB backup/restore has not been verified; the older PostgreSQL/media snapshots do not establish a current full MongoDB backup.
+## Security and backup work — 20 December 2026
+
+- Added production HTTPS and rejection of explicitly insecure MongoDB TLS options. Oversized JSON bodies return 413 instead of 500.
+- Project, profile, achievement and video web links accept HTTP(S) only, without embedded credentials. Mobile opening guards also protect existing saved links against script/file/device protocols.
+- Added authentication/cache-policy regression coverage across 14 protected module paths. Existing authorization, session revocation, parent-child checks and private media code were reviewed; this is not a full independent security certification.
+- Runtime dependency versions from both package locks checked against the npm bulk advisory endpoint: zero advisories returned. Direct npm audit in the shell failed DNS; the registry API check completed successfully through the network tool.
+- API targeted regression: 97 passed, 4 integration checks skipped; after adding protected-route coverage, the changed app/link suites passed 38 tests. API lint/build/typechecks and mobile typecheck/lint passed; mobile retains nine existing warnings.
+- Backup commands and isolated-restore guards implemented; see BACKUP-RESTORE.md. Actual backup execution stopped because mongodump is unavailable; the shell also cannot connect to Atlas. No current full backup or restore verification is claimed.
+- Release source includes existing local hardening and Show Less changes plus an isolated pickup-access unit test. Fresh local suite: 118 passed, 13 integration checks skipped; API typecheck/lint/build passed. Deployment and runtime 1.2.0 production OTA remain separate checks. No new APK is required.
+- Atlas/demo-password rotation and provider MFA remain owner-operated steps. Hosting is planned for AWS; no Render purchase made.

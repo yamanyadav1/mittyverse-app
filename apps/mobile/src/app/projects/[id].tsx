@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import * as Linking from 'expo-linking';
+import { openWebLink } from '@/utils/web-links';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -234,7 +234,7 @@ export default function ProjectScreen() {
               <Button
                 title="Open demo"
                 icon="open-outline"
-                onPress={() => void Linking.openURL(p.demoUrl!)}
+                onPress={() => void openWebLink(p.demoUrl!)}
               />
             </View>
           ) : null}
@@ -244,7 +244,7 @@ export default function ProjectScreen() {
                 title="View code"
                 icon="logo-github"
                 variant="outline"
-                onPress={() => void Linking.openURL(p.repoUrl!)}
+                onPress={() => void openWebLink(p.repoUrl!)}
               />
             </View>
           ) : null}
