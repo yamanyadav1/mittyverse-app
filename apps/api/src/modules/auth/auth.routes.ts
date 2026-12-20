@@ -22,6 +22,7 @@ import {
   sendFirebaseSignupLink,
   completeFirebaseSignupLink,
   firebaseLinkChallenge,
+  firebaseEmailActionMode,
 } from './firebase-email.ts';
 import { firebaseEmailPage } from './firebase-email-page.ts';
 import {
@@ -45,6 +46,9 @@ export const authRoutes = Router()
       required: signupEmailVerificationRequired(),
       available: signupEmailDeliveryReady(),
       ...(env.EMAIL_PROVIDER === 'firebase' ? { method: 'firebase_link' } : {}),
+      ...(env.EMAIL_PROVIDER === 'firebase' && env.FIREBASE_EMAIL_MODE === 'verification'
+        ? { emailAction: 'verifyEmail' }
+        : {}),
     }),
   )
   .post('/email-link', otpLimiter, validate({ body: sendSignupCodeSchema }), async (req, res) => {
@@ -53,28 +57,41 @@ export const authRoutes = Router()
   })
   .get('/email-link/complete', validate({ query: firebaseLinkQuerySchema }), (req, res) => {
     const query = validated<z.infer<typeof firebaseLinkQuerySchema>>(req, 'query');
+    // Firebase shares a custom action URL across email templates. Leave recovery
+    // actions on its hosted handler; never forward to a caller-provided host.
+    if (query.mode === 'resetPassword' || query.mode === 'recoverEmail') {
+      if (!query.oobCode) throw ApiError.badRequest('Missing Firebase action code.');
+      const hosted = new URL(`https://${env.FIREBASE_PROJECT_ID}.firebaseapp.com/__/auth/action`);
+      hosted.searchParams.set('mode', query.mode);
+      hosted.searchParams.set('oobCode', query.oobCode);
+      if (env.FIREBASE_WEB_API_KEY) hosted.searchParams.set('apiKey', env.FIREBASE_WEB_API_KEY);
+      res.redirect(303, hosted.href);
+      return;
+    }
     const parsed = firebaseLinkCompleteSchema.shape.challenge.safeParse(
       firebaseLinkChallenge(query),
     );
     if (!parsed.success)
       throw ApiError.badRequest('Invalid verification session. Request a new link in the app.');
     const challenge = parsed.data;
+    const mode = query.mode ?? firebaseEmailActionMode();
+    if (mode === 'signIn' && !query.oobCode)
+      throw ApiError.badRequest('Missing Firebase sign-in code.');
     res
       .set('Referrer-Policy', 'no-referrer')
       .type('html')
-      .send(firebaseEmailPage({ challenge, oobCode: query.oobCode }));
+      .send(firebaseEmailPage({ challenge, oobCode: query.oobCode, mode }));
   })
   .post(
     '/email-link/complete',
     authLimiter,
     validate({ body: firebaseLinkCompleteSchema }),
     async (req, res) => {
-      const { email, challenge, oobCode } = validated<z.infer<typeof firebaseLinkCompleteSchema>>(
-        req,
-        'body',
-      );
+      const { email, challenge, oobCode, mode } = validated<
+        z.infer<typeof firebaseLinkCompleteSchema>
+      >(req, 'body');
       try {
-        await completeFirebaseSignupLink(email, challenge, oobCode);
+        await completeFirebaseSignupLink(email, challenge, oobCode, mode);
         res
           .set('Referrer-Policy', 'no-referrer')
           .type('html')

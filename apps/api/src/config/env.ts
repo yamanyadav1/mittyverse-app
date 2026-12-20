@@ -20,6 +20,13 @@ const envSchema = z.object({
   MENTOR_INVITE_CODE: z.string().min(6),
   EMAIL_PROVIDER: z.enum(['resend', 'brevo', 'firebase']).default('resend'),
   FIREBASE_WEB_API_KEY: z.string().trim().min(1).optional(),
+  // Keep existing deployments on their current flow until the server credential is configured.
+  FIREBASE_EMAIL_MODE: z.enum(['signin', 'verification']).default('signin'),
+  FIREBASE_PROJECT_ID: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{4,61}[a-z0-9]$/)
+    .default('mittyverse-lms'),
+  FIREBASE_SERVICE_ACCOUNT_FILE: z.string().trim().min(1).optional(),
   BREVO_API_KEY: z.string().trim().min(1).optional(),
   RESEND_API_KEY: z.string().trim().min(1).optional(),
   OTP_FROM_EMAIL: z.email().optional(),

@@ -4,6 +4,65 @@ The integration code is ready for configuration. Live email delivery and real-ph
 push are not complete until these external accounts/credentials are configured and tested.
 Use company-controlled accounts. Never paste API keys or private-key JSON into chat/Git.
 
+## Normal verification emails — 1,000/day Spark flow, activation pending
+
+The replacement is implemented and unit-tested locally. Until it is pushed, deployed
+and explicitly selected below, production still uses the previously verified
+passwordless flow with its five-email/day Spark limit. No Blaze upgrade was made.
+
+The new mode sends Firebase **VERIFY_EMAIL**, not EMAIL_SIGNIN. Firebase documents a
+Spark quota of **1,000 address-verification emails/day per project**, including resends
+and subject to abuse controls. The LMS still uses MongoDB and email/password login.
+Parent and student accounts sharing an email keep their independent LMS passwords.
+
+Activation, in order:
+
+1. Push/deploy this API change with the current environment unchanged. The default
+   `FIREBASE_EMAIL_MODE=signin` preserves the old deployment until configuration is ready.
+2. Obtain explicit approval before copying the existing Firebase service-account private
+   key to Render. This gives the Render backend Firebase Auth access. Reuse the existing
+   company key already used for FCM; do not generate a duplicate or commit a private key.
+3. Save that existing JSON as Render Secret File `firebase-verification.json`. Set
+   `FIREBASE_SERVICE_ACCOUNT_FILE=/etc/secrets/firebase-verification.json` and
+   `FIREBASE_PROJECT_ID=mittyverse-lms`. Preserve `FIREBASE_WEB_API_KEY` and HTTPS
+   `PUBLIC_BASE_URL`. No service-account credential belongs in Expo/mobile config.
+4. Enable Firebase's Email/Password provider so the normal address-verification template
+   is available. The backend creates/reuses a mailbox identity without copying LMS
+   passwords. It does not set `emailVerified=true`, reset passwords or re-enable users.
+5. Keep the default Firebase action URL. This project rejects custom-template URL
+   updates with `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`; do not repeatedly try to change it.
+   The default Firebase page verifies the address, then **Continue** opens this API's
+   confirmation form. Enter the signup email and confirm, then return to the app.
+6. Set `EMAIL_PROVIDER=firebase` and `FIREBASE_EMAIL_MODE=verification`, then Save and
+   deploy. Policy must show available/required true, method `firebase_link`, and
+   `emailAction: verifyEmail`. Missing/wrong-project credentials fail closed; no automatic
+   fallback to the five/day sign-in service is allowed in verification mode.
+7. Test a real received verification email, browser form confirmation and physical app
+   signup. The current 1.2.0 app/OTA already understands the same link/proof interface;
+   this backend-only switch needs no APK or additional OTA.
+
+Server-only implementation uses Google's documented REST OAuth/custom-token flow and
+the existing JWT library. It creates or reuses the Firebase mailbox identity, exchanges
+a short-lived custom token only on the backend, then asks Firebase to send VERIFY_EMAIL.
+Neither custom tokens nor Firebase ID/refresh tokens are returned to the app. Firebase's
+default page validates its emailed one-time action code. The API then requires BOTH
+the fresh email-only secret in Continue's URL and a current verified-mailbox result
+from authenticated Firebase lookup. The email-only secret is hashed in the database
+and never returned to the requesting app; the app receives a separate random proof.
+An already-verified Firebase flag alone can never authorize signup. The matching app
+proof is consumed with account creation; resends invalidate old secrets and mode-specific
+proofs prevent replay across the old/new flows. No schema/index migration or seed is needed.
+
+User explicitly approved reusing the existing service-account key on Render. Secret File
+`firebase-verification.json` was saved without creating another key; temporary UI key
+values were cleared. The file path, project and `FIREBASE_EMAIL_MODE=verification` values
+were staged with Save only for the next deployment. The existing credential's Google
+OAuth exchange and authenticated Firebase config read were verified. Template URL
+updates were rejected; the original Firebase hosted callback remains unchanged.
+
+Activation and live normal-verification delivery are **not yet complete**. The earlier
+live inbox test below verified EMAIL_SIGNIN, not this new VERIFY_EMAIL implementation.
+
 ## Firebase email links — current implementation, 20 December 2026
 
 Firebase passwordless email links can verify signup mailboxes without a separate email
@@ -24,8 +83,8 @@ Setup on the company `mittyverse-lms` project:
    `mode=signIn`, `oobCode`, and challenge/continueUrl values. There is no separate
    email-link template shown in this console. Do not change the global action URL:
    a custom action URL applies to other email templates too. Browser forwarding to
-   the API confirmation page must be checked with an actual received link after
-   deployment. Do not configure Dynamic Links.
+   the API confirmation page was verified with a real received email on 20 December.
+   Do not configure Dynamic Links.
 4. First deploy this API code while keeping the current email-provider settings, and
    publish the compatible mobile update. Only after the new API is healthy, in Render
    set `EMAIL_PROVIDER=firebase`, `FIREBASE_WEB_API_KEY` to this project's
@@ -69,8 +128,23 @@ Security/implementation:
   service-account credentials or additional mobile secrets are required.
 - The user confirmed receiving the phone test push after installing Android 1.2.0.
   Class/video and parent scheduled delivery still need their own physical tests.
-- Firebase console setup, Render configuration, deployment/OTA and actual inbox/link
-  delivery are not yet verified. CLI network resolution remains blocked in this session.
+- API commit `cf60adc` is live on Render. Android runtime `1.2.0` production OTA was
+  published by the user: group `3c4b31ea-04a5-4ebb-9585-892273da6ed3`, Android update
+  `01a28fe9-5d22-7ff0-863a-c413afaacdab`.
+- Render now uses `EMAIL_PROVIDER=firebase`, the existing Firebase Android client API
+  key in `FIREBASE_WEB_API_KEY`, and the HTTPS `PUBLIC_BASE_URL`. Values were saved
+  using Save and deploy; deployment `dep-dcjeaelbedkc73fac4ug`. Existing unrelated
+  settings were preserved. No new key was created or API-key restrictions weakened.
+- Live policy returned HTTP 200 with `required: true`, `available: true`,
+  `method: firebase_link`. A real POST `/auth/email-link` to the company mailbox
+  returned HTTP 200. The email arrived in its Gmail Inbox; the link forwarded from
+  Firebase's default handler to the API page. Entering the company email and confirming
+  produced **Email verified. Return to the Mittyverse app…**. Firebase delivery and
+  browser verification are therefore verified, not merely provider acceptance.
+- This delivery test created no LMS account. The short-lived app proof was discarded.
+  Full student/parent/parent-created-child signup from the physical app, proof
+  consumption, resend/expiry and class/scheduled push flows still need live checks.
+  Spark remains limited to five email-link messages/day; this test used one message.
 - Local verification: 19 auth tests passed, API typecheck/build/lint passed, mobile
   typecheck/lint passed with the same nine existing warnings. An initial sequential
   run had 52 passes, 13 skips and one existing pickup test timeout against the remote
@@ -79,7 +153,8 @@ Security/implementation:
   initialized; email-link provider saved and shown Enabled. Added and verified
   `mittyverse-api.onrender.com` in authorized domains. The project remains on Spark;
   no billing change or new private key was made. The existing email templates were
-  left unchanged. Render configuration, push/OTA and actual email delivery remain pending.
+  left unchanged. CLI network resolution and Git-index writes remain blocked in this
+  agent's environment; the user performed the source push and OTA publish.
 
 Sources: [Firebase email links](https://firebase.google.com/docs/auth/web/email-link-auth),
 [Auth REST sendOobCode](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/sendOobCode),

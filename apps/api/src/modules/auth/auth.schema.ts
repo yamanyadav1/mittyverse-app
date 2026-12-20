@@ -19,15 +19,16 @@ const emailOtp = z
 export const sendSignupCodeSchema = z.object({ email });
 const firebaseEmailToken = z.uuid().optional();
 export const firebaseLinkQuerySchema = z.object({
-  mode: z.literal('signIn'),
-  oobCode: z.string().min(1).max(4096),
+  mode: z.enum(['signIn', 'verifyEmail', 'resetPassword', 'recoverEmail']).optional(),
+  oobCode: z.string().min(1).max(4096).optional(),
   challenge: z.uuid().optional(),
   continueUrl: z.url().max(4096).optional(),
 });
 export const firebaseLinkCompleteSchema = z.object({
+  mode: z.enum(['signIn', 'verifyEmail']).default('signIn'),
   email,
   challenge: z.uuid(),
-  oobCode: z.string().min(1).max(4096),
+  oobCode: z.string().min(1).max(4096).optional(),
 });
 
 const day = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);

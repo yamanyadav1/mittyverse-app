@@ -5,19 +5,50 @@ It contains no passwords, API keys or database connection credentials.
 
 ## Update — 20 December 2026
 
+- User selected normal Firebase verification to stay on free Spark with the documented
+  1,000 address-verification emails/day quota. Backend mode `verification` is implemented
+  locally. User approved existing-key reuse; the Render Secret File and verification
+  environment values are saved/staged. Deployment and a fresh inbox test remain pending.
+  Production is still on the five/day sign-in flow until explicitly switched.
+  Existing MongoDB logins, role-specific passwords and app UI remain compatible; no
+  new APK/OTA or database migration is required for the replacement.
+- Firebase rejects custom action URL updates (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`).
+  The replacement therefore keeps Firebase's default verification widget and Continue
+  URL, with an independent hashed email-only secret plus verified-mailbox lookup.
+  That secret is never returned to the app. The app must also supply its own separate
+  proof; an existing Firebase verified flag cannot authorize signup by itself.
+
 - Android 1.2.0 Firebase APK built from pushed commit `981c3e1`; the user installed it
   and confirmed receipt of the phone test push. Installed signing certificate matched
   the existing keystore. Native cleartext traffic is disabled. Class/video and parent
   scheduled notifications still need separate live tests.
-- A Firebase passwordless email-link signup verification flow is now implemented locally,
+- A Firebase passwordless email-link signup verification flow is deployed in `cf60adc`,
   with proof consumption atomic with MongoDB account creation. Existing logins/data are
   preserved. This needs no new native module or database migration.
-- Firebase Auth/email-link provider and authorized backend domain are now configured
-  in the company Chrome session. Render environment, deployment, compatible OTA and actual
-  inbox/link completion remain pending. Spark email-link quota is only 5/day; no billing
-  upgrade was authorized or made. See `docs/EMAIL-PUSH-SETUP.md` before enabling signup.
-- The current agent's shell cannot resolve network hosts or write the Git index. Do not
-  claim these local email-link changes are committed, pushed, deployed or delivery-tested.
+- Firebase Auth/email-link provider, authorized domain and Render environment are configured.
+  User pushed `cf60adc` and published Android 1.2.0 OTA group
+  `3c4b31ea-04a5-4ebb-9585-892273da6ed3`. The API policy reports available/required with
+  method `firebase_link`. A real company Gmail Inbox receipt and browser **Email verified**
+  confirmation passed. No LMS test account was created. Physical app signup completion
+  still needs checking. Spark email-link quota is only 5/day; no billing upgrade was made.
+  See `docs/EMAIL-PUSH-SETUP.md` for the exact checks and deployment IDs.
+- The current agent's shell cannot resolve network hosts or write the Git index. The user
+  handled push/OTA; these latest live-verification documentation edits are local only.
+
+### Remaining validation/release work
+
+- Activate/test the normal-verification mode, including parent/student and parent-created
+  child signup from the physical app, resend/expiry, and successful account creation.
+- Test real class/video delivery to students and the parent 15-minute/end alerts with
+  the app backgrounded/closed. Only phone self-test push has been confirmed.
+- Keep the backend always running for timely reminders; current Render Free may sleep.
+  No paid hosting/billing change has been authorized or made.
+- Physical-device smoke tests for gallery/video access/refresh, pickup approval and
+  handover, attendance and fees are still needed; these features are implemented,
+  not claims of missing code.
+- Release operations remain: rotate the previously exposed Atlas password, replace
+  demo credentials, verify MFA and backup/restore, and check privacy/account deletion.
+- AWS migration and Play Store launch remain outside the current scope.
 
 ## 1. Current state — read first
 
@@ -26,8 +57,8 @@ It contains no passwords, API keys or database connection credentials.
 - MongoDB migration is complete. Do not restart the migration or import into the populated live database.
 - The API is online at `https://mittyverse-api.onrender.com/api/v1` on Render.
 - Existing student, parent and mentor logins and data access were tested after cutover.
-- New production signup requires email OTP. The email provider is NOT configured, so new signup is intentionally blocked.
-- Push code exists, but Firebase/FCM credentials and a correctly configured new APK are still pending. Real phone push delivery is NOT complete.
+- New production signup requires Firebase email-link verification. Delivery and browser confirmation are verified; physical app signup completion remains pending.
+- Firebase Android 1.2.0 is installed and the user confirmed test push receipt. Class/video and parent scheduled notifications remain separate unverified flows.
 - Photo/video uploads now use MongoDB GridFS with protected delivery; pickup portraits remain in restricted MongoDB records. See `docs/PRIVATE-MEDIA.md` for migration and old public-link cleanup.
 - There is no claim that the app is completely secure. Demo credentials, provider setup and real-device checks remain release work.
 

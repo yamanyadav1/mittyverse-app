@@ -4,15 +4,27 @@ import { env } from '../../config/env.ts';
 import { Prisma } from '../../generated/prisma/client.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
+import {
+  firebaseVerificationIdentityReady,
+  firebaseVerificationIdToken,
+  firebaseMailboxIsVerified,
+} from './firebase-verification-identity.ts';
 
 const expiresAfterSeconds = 900;
 const resendAfterSeconds = 60;
 const pendingPrefix = 'firebase:pending:';
 const verifiedPrefix = 'firebase:verified:';
 const actionPath = '/api/v1/auth/email-link/complete';
+export const firebaseEmailActionMode = () =>
+  env.FIREBASE_EMAIL_MODE === 'verification' ? 'verifyEmail' : 'signIn';
+const challengePendingPrefix = () =>
+  env.FIREBASE_EMAIL_MODE === 'verification' ? 'firebase:verify-pending:' : pendingPrefix;
+const challengeVerifiedPrefix = () =>
+  env.FIREBASE_EMAIL_MODE === 'verification' ? 'firebase:verify-confirmed:' : verifiedPrefix;
 
 export const firebaseEmailReady = () =>
   !!env.FIREBASE_WEB_API_KEY &&
+  (env.FIREBASE_EMAIL_MODE !== 'verification' || firebaseVerificationIdentityReady()) &&
   (env.NODE_ENV !== 'production' || new URL(env.PUBLIC_BASE_URL).protocol === 'https:');
 
 function unavailable() {
@@ -35,6 +47,15 @@ function proofHash(email: string, nonce: string, token: string) {
   return createHmac('sha256', env.JWT_SECRET)
     .update(`signup-firebase:${nonce}:${email}:${token}`)
     .digest('hex');
+}
+
+function emailSecretHash(email: string, secret: string) {
+  return (
+    'firebase-email:' +
+    createHmac('sha256', env.JWT_SECRET)
+      .update(`firebase-email-secret:${email}:${secret}`)
+      .digest('hex')
+  );
 }
 
 /** Firebase validates its own action codes. No client-provided verified flag or token claim is trusted. */
@@ -61,11 +82,17 @@ async function firebaseRequest(action: string, body: Record<string, unknown>) {
         'Too many verification requests. Please try again later.',
         'EMAIL_LINK_RATE_LIMITED',
       );
-    if (action === 'signInWithEmailLink' && response.status === 400) throw invalidLink();
+    if ((action === 'signInWithEmailLink' || action === 'update') && response.status === 400)
+      throw invalidLink();
     throw unavailable();
   }
   try {
-    return (await response.json()) as { email?: string; localId?: string; idToken?: string };
+    return (await response.json()) as {
+      email?: string;
+      localId?: string;
+      idToken?: string;
+      emailVerified?: boolean;
+    };
   } catch {
     throw unavailable();
   }
@@ -74,12 +101,16 @@ async function firebaseRequest(action: string, body: Record<string, unknown>) {
 export async function sendFirebaseSignupLink(email: string) {
   if (env.EMAIL_PROVIDER !== 'firebase' || !firebaseEmailReady()) throw unavailable();
   const sentAt = new Date();
-  const nonce = randomUUID();
+  const emailSecret = randomUUID();
+  // In normal verification mode the email-only secret is hashed in storage and
+  // never returned by the send endpoint. The app receives a DIFFERENT proof.
+  const nonce =
+    env.FIREBASE_EMAIL_MODE === 'verification' ? emailSecretHash(email, emailSecret) : emailSecret;
   const verificationToken = randomUUID();
   // Reuse the expiring signup challenge collection; the prefix separates link proofs from OTP hashes.
   const challenge = {
     nonce,
-    codeHash: pendingPrefix + proofHash(email, nonce, verificationToken),
+    codeHash: challengePendingPrefix() + proofHash(email, nonce, verificationToken),
     sentAt,
     expiresAt: new Date(sentAt.getTime() + expiresAfterSeconds * 1000),
     attempts: 0,
@@ -104,14 +135,24 @@ export async function sendFirebaseSignupLink(email: string) {
     }
   }
   const url = new URL(actionPath, env.PUBLIC_BASE_URL);
-  url.searchParams.set('challenge', nonce);
+  url.searchParams.set('challenge', emailSecret);
   try {
-    await firebaseRequest('sendOobCode', {
-      requestType: 'EMAIL_SIGNIN',
-      email,
-      continueUrl: url.href,
-      canHandleCodeInApp: true,
-    });
+    if (env.FIREBASE_EMAIL_MODE === 'verification') {
+      const idToken = await firebaseVerificationIdToken(email);
+      await firebaseRequest('sendOobCode', {
+        requestType: 'VERIFY_EMAIL',
+        idToken,
+        continueUrl: url.href,
+        canHandleCodeInApp: false,
+      });
+    } else {
+      await firebaseRequest('sendOobCode', {
+        requestType: 'EMAIL_SIGNIN',
+        email,
+        continueUrl: url.href,
+        canHandleCodeInApp: true,
+      });
+    }
   } catch (error) {
     await prisma.signupEmailOtp.deleteMany({ where: { email, nonce } });
     throw error;
@@ -133,30 +174,46 @@ export function firebaseLinkChallenge(query: { challenge?: string; continueUrl?:
   }
 }
 
-export async function completeFirebaseSignupLink(email: string, nonce: string, oobCode: string) {
+export async function completeFirebaseSignupLink(
+  email: string,
+  nonce: string,
+  oobCode: string | undefined,
+  mode: 'signIn' | 'verifyEmail' = 'signIn',
+) {
   if (env.EMAIL_PROVIDER !== 'firebase' || !firebaseEmailReady()) throw unavailable();
+  if (mode !== firebaseEmailActionMode()) throw invalidLink();
   const challenge = await prisma.signupEmailOtp.findUnique({ where: { email } });
   if (
     !challenge ||
-    challenge.nonce !== nonce ||
+    challenge.nonce !== (mode === 'verifyEmail' ? emailSecretHash(email, nonce) : nonce) ||
     challenge.consumedAt ||
     challenge.expiresAt <= new Date()
   )
     throw invalidLink();
-  if (challenge.codeHash.startsWith(verifiedPrefix)) return;
-  if (!challenge.codeHash.startsWith(pendingPrefix)) throw invalidLink();
-  const result = await firebaseRequest('signInWithEmailLink', { email, oobCode });
-  if (result.email?.toLowerCase() !== email || !result.localId || !result.idToken)
-    throw invalidLink();
+  const pending = challengePendingPrefix();
+  const verified = challengeVerifiedPrefix();
+  if (challenge.codeHash.startsWith(verified)) return;
+  if (!challenge.codeHash.startsWith(pending)) throw invalidLink();
+  if (mode === 'verifyEmail') {
+    // Firebase's default widget applies its action code before continuing here.
+    // A prior emailVerified flag ALONE cannot authorize signup: the caller must
+    // first prove the fresh email-only secret above, then its separate app proof.
+    if (!(await firebaseMailboxIsVerified(email))) throw invalidLink();
+  } else {
+    if (!oobCode) throw invalidLink();
+    const result = await firebaseRequest('signInWithEmailLink', { email, oobCode });
+    if (result.email?.toLowerCase() !== email || !result.localId || !result.idToken)
+      throw invalidLink();
+  }
   const { count } = await prisma.signupEmailOtp.updateMany({
     where: {
       email,
-      nonce,
+      nonce: challenge.nonce,
       codeHash: challenge.codeHash,
       consumedAt: null,
       expiresAt: { gt: new Date() },
     },
-    data: { codeHash: verifiedPrefix + challenge.codeHash.slice(pendingPrefix.length) },
+    data: { codeHash: verified + challenge.codeHash.slice(pending.length) },
   });
   if (!count) throw invalidLink();
 }
@@ -175,7 +232,7 @@ export async function withFirebaseSignupEmail<T>(
     );
   const challenge = await prisma.signupEmailOtp.findUnique({ where: { email } });
   if (!challenge || challenge.consumedAt || challenge.expiresAt <= new Date()) throw invalidLink();
-  const expected = verifiedPrefix + proofHash(email, challenge.nonce, token);
+  const expected = challengeVerifiedPrefix() + proofHash(email, challenge.nonce, token);
   const actual = challenge.codeHash;
   if (
     actual.length !== expected.length ||
@@ -183,7 +240,9 @@ export async function withFirebaseSignupEmail<T>(
   ) {
     throw new ApiError(
       400,
-      'Email is not verified yet. Open the latest email link, confirm it, then return here.',
+      env.FIREBASE_EMAIL_MODE === 'verification'
+        ? 'Open the latest verification email, verify it on Firebase, tap Continue, then confirm your signup email on the Mittyverse page before returning here.'
+        : 'Email is not verified yet. Open the latest email link, confirm it, then return here.',
       'EMAIL_LINK_PENDING',
     );
   }

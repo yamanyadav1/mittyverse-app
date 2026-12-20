@@ -1,5 +1,17 @@
 # Security and notification release checklist
 
+## Current status — 20 December 2026
+
+- Android 1.2.0 is installed, existing signing key reused, and cleartext traffic disabled.
+  User confirmed phone test push receipt. Class/video and parent scheduled push delivery
+  still require separate device tests.
+- Firebase email-link delivery/browser confirmation worked in production using the
+  five/day Spark EMAIL_SIGNIN flow. The user now selected the free 1,000/day VERIFY_EMAIL
+  replacement; code is ready locally, but its server credential approval/configuration,
+  deployment and fresh real-inbox/app signup validation remain pending.
+- See `EMAIL-PUSH-SETUP.md` and `PROJECT-HANDOVER.md` for current activation instructions
+  and pending release checks; historical provider-setup items below are not all pending.
+
 Implemented: production signup requires email verification even when credentials are missing;
 5-minute OTP expiry, 60-second resend cooldown and five attempts; account/role checks on every
 authenticated request; revocable logout tokens; old sessions invalidated on admin password reset;
