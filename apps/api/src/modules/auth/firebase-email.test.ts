@@ -271,7 +271,7 @@ describe('Firebase signup email links', () => {
     const account = {
       name: 'Student',
       email,
-      password: 'test-password',
+      password: 'Test-account-123!',
       firebaseEmailToken: token,
     };
     expect(registerSchema.parse({ ...account, role: 'PARENT' }).firebaseEmailToken).toBe(token);

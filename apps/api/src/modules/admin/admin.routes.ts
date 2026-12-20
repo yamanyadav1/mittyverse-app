@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
+import { strongPassword } from '../../lib/password-policy.ts';
 
 import { authenticate, authorize } from '../../middlewares/authenticate.ts';
 import { validate } from '../../middlewares/validate.ts';
@@ -14,11 +15,7 @@ const usersQuery = z.object({
   search: z.string().trim().max(80).optional(),
 });
 const passwordSchema = z.object({
-  password: z
-    .string()
-    .min(10)
-    .max(128)
-    .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password is too long'),
+  password: strongPassword,
 });
 
 const controller = {

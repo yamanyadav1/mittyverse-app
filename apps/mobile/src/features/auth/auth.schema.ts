@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { strongPassword } from '@/utils/password-policy';
 
 import type { SignupTimeSlots } from '@/features/onboarding/onboarding.data';
 
@@ -15,7 +16,7 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(2, 'Name must be at least 2 characters'),
     email: z.email('Enter a valid email address').trim().toLowerCase(),
-    password: z.string().min(10, 'Password must be at least 10 characters'),
+    password: strongPassword,
     role: roleSchema,
     inviteCode: z.string().trim().optional(),
     /** Parents: optional; children are added after login. */

@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { HIT_TARGET, useAppTheme } from '@/theme';
+import { passwordRequirements, strongPassword } from '@/utils/password-policy';
 
 import { AppText } from './AppText';
 
@@ -99,6 +100,24 @@ export function TextField({
           </Pressable>
         ) : null}
       </View>
+      {isSecret && rest.autoComplete === 'new-password' && rest.editable !== false ? (
+        <View style={{ gap: 4 }}>
+          <AppText variant="caption" muted>
+            {strongPassword.safeParse(rest.value ?? '').success
+              ? 'Password requirements met'
+              : 'Create a strong password'}
+          </AppText>
+          {passwordRequirements.map(({ label: requirement, check }) => (
+            <AppText
+              key={requirement}
+              variant="caption"
+              color={check(rest.value ?? '') ? colors.primary : colors.textMuted}
+            >
+              {check(rest.value ?? '') ? '✓' : '○'} {requirement}
+            </AppText>
+          ))}
+        </View>
+      ) : null}
       {error ? (
         <AppText variant="caption" color={colors.danger}>
           {error}
