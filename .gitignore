@@ -3,8 +3,17 @@ node_modules/
 *.log
 .env
 .env.local
+.env.*
+!.env.example
 .neon
 **/*service-account*.json
 **/*firebase-adminsdk*.json
 **/credentials.json
 **/google-services.json
+*.archive.gz
+*.bson
+**/firebase-verification.json
+*.p12
+*.pfx
+*.jks
+*.keystore

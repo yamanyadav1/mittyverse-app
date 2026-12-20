@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Linking from 'expo-linking';
+import { isWebLink, openWebLink } from '@/utils/web-links';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -11,7 +11,7 @@ import type { Video } from '@/types/models';
 import { isExternalVideo } from './videos.api';
 
 function InlinePlayer({ url }: { url: string }) {
-  const player = useVideoPlayer(url, (p) => p.play());
+  const player = useVideoPlayer(isWebLink(url) ? url : null, (p) => p.play());
   return (
     <VideoView
       player={player}
@@ -28,7 +28,7 @@ export function VideoItem({ video }: { video: Video }) {
   const [playing, setPlaying] = useState(false);
   const external = isExternalVideo(video.url);
 
-  const onPress = () => (external ? void Linking.openURL(video.url) : setPlaying(true));
+  const onPress = () => (external ? void openWebLink(video.url) : setPlaying(true));
 
   return (
     <View style={{ gap: spacing.sm }}>

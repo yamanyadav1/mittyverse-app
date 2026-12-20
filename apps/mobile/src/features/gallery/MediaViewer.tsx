@@ -18,9 +18,10 @@ import { useDeleteGalleryItem, useUpdateGalleryItem } from '@/features/projects/
 import { useAppTheme } from '@/theme';
 import type { GalleryItem } from '@/types/models';
 import { formatDateTime } from '@/utils/format';
+import { isWebLink } from '@/utils/web-links';
 
 function Player({ url }: { url: string }) {
-  const player = useVideoPlayer(url, (p) => p.play());
+  const player = useVideoPlayer(isWebLink(url) ? url : null, (p) => p.play());
   return (
     <VideoView
       player={player}

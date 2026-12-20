@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import * as Linking from 'expo-linking';
+import { openWebLink } from '@/utils/web-links';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
@@ -247,7 +247,7 @@ function AchievementItem({
   const { colors, radius } = useAppTheme();
   return (
     <Pressable
-      onPress={onEdit ?? (() => x.url && void Linking.openURL(x.url))}
+      onPress={onEdit ?? (() => x.url && void openWebLink(x.url))}
       disabled={!onEdit && !x.url}
       style={[
         styles.row,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app.ts';
 import { env } from '../../config/env.ts';
@@ -39,12 +39,25 @@ it('applies a selected crop and rejects invalid crop coordinates', async () => {
     await expect(portrait(file, crop)).rejects.toMatchObject({ status: 400 });
 });
 it('blocks unauthenticated and student access to pickup records', async () => {
-  const app = createApp();
-  await request(app).get('/api/v1/pickups/notices').expect(401);
-  await request(app)
-    .get('/api/v1/pickups/notices')
-    .set('Authorization', 'Bearer ' + signAccessToken({ role: 'STUDENT', sub: 'test' }))
-    .expect(401);
+  // This unit check must not connect to Atlas or depend on a running test database.
+  const account = vi.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
+  const revoked = vi.spyOn(prisma.revokedSession, 'findUnique').mockResolvedValue(null);
+  try {
+    const app = createApp();
+    await request(app).get('/api/v1/pickups/notices').expect(401);
+    await request(app)
+      .get('/api/v1/pickups/notices')
+      .set('Authorization', 'Bearer ' + signAccessToken({ role: 'STUDENT', sub: 'test' }))
+      .expect(401);
+    account.mockResolvedValue({ role: 'STUDENT', sessionVersion: 0 } as never);
+    await request(app)
+      .get('/api/v1/pickups/notices')
+      .set('Authorization', 'Bearer ' + signAccessToken({ role: 'STUDENT', sub: 'test' }))
+      .expect(403);
+  } finally {
+    account.mockRestore();
+    revoked.mockRestore();
+  }
 });
 
 // Opt into the full flow only with an isolated, migrated local test database.

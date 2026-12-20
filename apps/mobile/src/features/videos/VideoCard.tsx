@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import * as Linking from 'expo-linking';
+import { openWebLink } from '@/utils/web-links';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -14,7 +14,7 @@ const MARK = require('../../../assets/brand/mark-white.png');
 
 /** Opens a video: YouTube/Drive links in their app, uploads in the in-app player. */
 export function openVideo(video: Video) {
-  if (isExternalVideo(video.url)) return void Linking.openURL(video.url);
+  if (isExternalVideo(video.url)) return void openWebLink(video.url);
   router.push({
     pathname: '/videos/[id]',
     params: { id: video.id, url: video.url, title: video.title },

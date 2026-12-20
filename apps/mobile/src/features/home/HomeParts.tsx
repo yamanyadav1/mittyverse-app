@@ -419,6 +419,26 @@ export function RecentClasses({
           <Ionicons name="chevron-down" size={16} color={colors.primary} />
         </Pressable>
       ) : null}
+      {visible.length > RECENT_STEP ? (
+        <Pressable
+          onPress={() => setLimit(RECENT_STEP)}
+          accessibilityRole="button"
+          accessibilityLabel="Show fewer recent classes"
+          style={({ pressed }) => [
+            styles.more,
+            {
+              borderColor: colors.outline,
+              borderRadius: radius.md,
+              backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+            },
+          ]}
+        >
+          <AppText variant="label" color={colors.primary}>
+            Show less
+          </AppText>
+          <Ionicons name="chevron-up" size={16} color={colors.primary} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
