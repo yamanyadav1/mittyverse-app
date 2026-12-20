@@ -1,17 +1,11 @@
 import { z } from 'zod';
+import { strongPassword } from '../../lib/password-policy.ts';
 
 import { ADULT_AGE, MAX_STUDENT_AGE, ageOn } from '../../lib/age.ts';
 import { slotCode, timeRange } from '../signup-time-slots/signup-time-slots.schema.ts';
 
 const email = z.email().trim().toLowerCase();
-const password = z
-  .string()
-  .min(10, 'Use at least 10 characters')
-  .max(128)
-  .refine(
-    (value) => Buffer.byteLength(value, 'utf8') <= 72,
-    'Password is too long; use at most 72 UTF-8 bytes',
-  );
+const password = strongPassword;
 const emailOtp = z
   .string()
   .regex(/^\d{6}$/, 'Enter the 6-digit email code')

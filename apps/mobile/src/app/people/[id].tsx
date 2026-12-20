@@ -1,3 +1,4 @@
+import { strongPassword } from '@/utils/password-policy';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
@@ -119,7 +120,8 @@ function ResetPassword({ id, name }: { id: string; name: string }) {
         autoCapitalize="none"
         value={password}
         onChangeText={setPassword}
-        hint="At least 10 characters. Share it with them privately."
+        autoComplete="new-password"
+        hint="Share the new password with them privately."
       />
       <View style={[styles.row, { gap: spacing.sm }]}>
         <View style={{ flex: 1 }}>
@@ -128,7 +130,7 @@ function ResetPassword({ id, name }: { id: string; name: string }) {
         <View style={{ flex: 1 }}>
           <Button
             title="Save password"
-            disabled={password.length < 10}
+            disabled={!strongPassword.safeParse(password).success}
             loading={set.isPending}
             onPress={() =>
               set.mutate(password, {

@@ -69,7 +69,7 @@ export default function MentorRegisterScreen() {
             value={values.password}
             onChangeText={update('password')}
             error={errors.password}
-            hint="At least 10 characters"
+            hint="Use a unique password you do not use elsewhere."
           />
           <TextField
             icon="key-outline"

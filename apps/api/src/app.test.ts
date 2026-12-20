@@ -89,7 +89,7 @@ describe('Student date of birth', () => {
   const account = {
     name: 'Test Student',
     email: 'student@example.test',
-    password: 'test-password',
+    password: 'Test-account-123!',
   };
 
   it('accepts a valid adult leap-day birthday for self-signup and a child DOB for parent signup', () => {

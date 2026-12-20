@@ -417,9 +417,9 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
             accessibilityState={{ disabled: !credentialsEnabled }}
             hint={
               child && emailMode === 'mine'
-                ? 'At least 10 characters. Keep it different from your own password.'
+                ? 'Keep it different from your own password.'
                 : credentialsEnabled
-                  ? 'At least 10 characters'
+                  ? 'Use a unique password you do not use elsewhere.'
                   : undefined
             }
             value={credentialsEnabled ? account.password : ''}
