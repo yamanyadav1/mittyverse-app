@@ -1,5 +1,19 @@
 # Security and notification release checklist
 
+## Demo-data cleanup and service resume — 20 December 2026
+
+- The owner confirmed that the application records were demo data and explicitly chose cleanup without a production backup. Render was suspended during the cleanup.
+- The production transaction removed 23 demo accounts, 4 parent-child links, 64 attendance records, 16 fee records, 17 gallery entries, and 7 GridFS files with their 7 chunks, along with the previewed demo classes, tasks, and related records. The single existing admin and the signup time-slot settings passed the transaction’s preservation checks.
+- Render resumed on `f49389c`. Health, database-backed signup slots, and Firebase email-verification policy passed afterward. Physical-device acceptance and a verified production backup for future real data remain open.
+
+## Production database and account security update — 20 December 2026
+
+- Render now connects to Atlas using a dedicated database user scoped to `readWrite@mittyverse` on `Cluster0`. Render redeployed the existing `f49389c` build. Health, database-backed signup slots and Firebase email-verification policy passed after the deployment went live.
+- The previous limited user remains active because both local connection configurations still use it. Migrate the local consumers before retiring the old credential. Verify the remaining Atlas admin user’s consumers before changing its access.
+- Two-factor authentication was verified on the Atlas, Render, Expo, GitHub and company Google accounts used for this release.
+- MongoDB Database Tools `100.20.1` passed a local synthetic backup and isolated restore with feature compatibility version `8.0`, including GridFS and checksum, document and index verification. The production archive and restore are pending. Run from a host that can resolve and reach Atlas during a window with production writers paused. Backup scheduling, retention and the protected off-device copy remain pending.
+- The Firebase console shows Spark. The live API reports required and available address verification. Actual verification-email consumption remains unverified. Demo-password resets, authenticated student/parent/admin acceptance and outstanding physical phone checks remain pending.
+
 ## Current status — 20 December 2026
 
 - Android 1.2.0 is installed, existing signing key reused, and cleartext traffic disabled.
