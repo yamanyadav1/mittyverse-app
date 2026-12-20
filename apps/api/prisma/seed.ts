@@ -1,11 +1,13 @@
 /* Demo data so the app has something to show right after setup. Run: npm run db:seed */
 import bcrypt from 'bcryptjs';
 import 'dotenv/config';
+import { demoPassword } from './demo-guard.ts';
 
 import { prisma } from '../src/lib/prisma.ts';
 
 async function main() {
-  const passwordHash = await bcrypt.hash('password123', 12);
+  const password = demoPassword();
+  const passwordHash = await bcrypt.hash(password, 12);
   const batch = await prisma.batch.upsert({
     where: { name: 'Innovators 2026' },
     update: {},

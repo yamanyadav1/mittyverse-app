@@ -1,47 +1,38 @@
 # Security operations — 20 December 2026
 
-## Latest verified status — backup and local sync
+## Verified engineering and live checks
 
-- Owner executed the guarded source sync successfully. Local tracked source matched GitHub `0fbbd74`; only unrelated `.impeccable/` and `.serena/` remained untracked. Safety branch and originals were retained.
-- Ignored local MongoDB configuration now parses with the current app username and expected database. The owner completed a real backup after adding an expiring /32 workstation allowlist entry; no all-IP rule was used.
-- Application database archive: `E:/mitty/backups/mongodb/mittyverse-MZRwfG/database.archive.gz`. Its SHA-256 matches the manifest; sourceUnchangedDuringBackup is true. This is a logical dump, not a transactional/PITR snapshot.
-- A byte-identical private local copy was restored with MongoDB **8.0.40** and Database Tools **100.20.1**, to a fresh random database on **127.0.0.1:27872**. All **27 collections, 30 documents, BSON digests and index definitions matched**. TTL processing was disabled only on that isolated server to preserve expiring records during comparison. The server was stopped afterward; private restored data was retained.
-- User confirmed a fresh setup is expected. The archive contains one admin and one student; empty class/fees/project/media collections are expected. GridFS collection structure was verified, but there were no media files/chunks to exercise media-byte recovery.
-- Restore proof is retained in the task workspace and was copied beside the original archive at `E:/mitty/backups/mongodb/mittyverse-MZRwfG/restore-verification.json` after its checksum guard passed. The co-located proof was independently read back.
-- **Still pending:** working recurring backup schedule, retention and encrypted off-device copy; parent/mentor live authorized-role acceptance; company Google MFA/recovery-storage checks; review/retirement of older DB credentials. The six-hour workstation allowance is temporary and does not provide a durable unattended-backup network path.
-- **Live ADMIN/STUDENT access acceptance completed:** 19/19 checks passed at 2026-12-20 11:52:56 UTC (17:22:56 IST). Evidence was read back from the owner's checker output file. Current-account login and own-profile reads succeeded; admin/staff boundaries, parent-only restrictions, student fees and admin-invite secrecy behaved as expected. Both test sessions logged out, and their old tokens returned 401. Passwords, emails and tokens were not stored in the evidence report. No parent/mentor accounts exist in this fresh backup, so those live flows remain pending; their isolated regressions are covered by the 153-test suite.
+- Live ADMIN/STUDENT acceptance: **19/19 checks passed** at 17:22:56 IST. Current-account login, own profiles, admin/staff restrictions, student fees and invite-code secrecy behaved as expected. Both test sessions logged out and their old tokens returned 401. Evidence contains no passwords, emails or tokens.
+- Another 15 live negative checks verified 401/no-store across protected modules and invalid bearer input.
+- API regression suite before the latest hardening: 153/153 passed with isolated MongoDB integration. The new demo-seed guard adds 14 checks: **167/167 tests across 22 files pass**, with API and script typechecks and lint passing. Both actual seed entrypoints reject an unsafe local live-database name before database operations.
+- New seed hardening: explicit development/test mode, ALLOW_DEMO_SEED=1, loopback-only URI and a disposable mittyverse_demo/test/development database are required. Atlas, remote hosts and the normal mittyverse database are refused. Demo passwords have no shared fallback and must meet the application's strong-password policy; output never prints them. See LOCAL-DEMO-SEED.md. No production seed was run.
+- Assistant cache directories .serena/ and .impeccable/ are ignored to avoid accidental uploads. No native/mobile API change or new APK is required for this hardening.
 
-This current status supersedes earlier blocked-backup/local-sync observations below.
+## Credentials and provider protection
 
-## Freshly verified
+- The owner rotated the exposed current application DB password, updated Render and the ignored local URI, and completed a real database backup with that local configuration. Fresh deployment/database-backed read checks passed. The current user mittyverse_render_20261220 is readWrite only on mittyverse and scoped to Cluster0. No new secret was read back.
+- GitHub, Atlas, Render and Expo MFA were inspected and enabled. Company Google two-step verification still requires an authenticated owner session. Recovery-code storage remains owner-controlled; no recovery codes were viewed/generated.
+- Older Atlas users mittyverse and mittyversemakerspace_db_user remain present, including the old admin-level user. Current LMS/known local configuration no longer uses them. **Owner does not know whether another company tool still depends on them.** No deletion, password change or privilege reduction was applied blindly. Confirm consumers with the company before retiring that access.
+- The current admin password's compliance with the new policy is unverified. A scoped owner-run reset helper was prepared, not run: it verifies the current admin against the API and database, validates the new password through the existing policy, updates only that existing admin transactionally, increments sessionVersion and removes that admin's push registrations. It checks old-session rejection and new login/logout. New passwords are entered privately by the owner, never supplied to this chat.
+- Windows ACL inspection showed broad-group access on the ignored API .env. A rollback-capable owner helper is prepared to restrict project secret files/configured signing key to the current owner, SYSTEM and Administrators and then verify the resulting ACL. In-sandbox fixture ACL changes did not persist, so actual owner-PowerShell application remains pending; no completion claim is made.
+- A fresh npm runtime-advisory request was blocked by automatic approval review because it would disclose private dependency names/versions to the public npm registry. The owner requested an explanation; **approval has not yet been given**. The check was not retried. No current clean advisory result is claimed.
 
-- Reviewed GitHub source revision: `4cb64b27fd73bc0bdad629cb653a1c52f9d0d0a7`.
-- All 405 tracked source files compared against GitHub blob hashes. Eight local files are stale/missing: logger and login-rate-limit tests, pickup test, notification preferences and four documents. A complete matching source snapshot and guarded update bundle were prepared under the task workspace `work/source-sync`.
-- `Sync-LocalSource.ps1 -CheckOnly` passed. Actual E: edits remain blocked by this session's write permissions. The owner-run script checks file hashes and staged work, saves originals and a safety branch, verifies the complete source tree, then aligns Git using a mixed reset and a fast-forward. It never hard-resets, cleans, deletes ignored settings or overwrites unexpected local edits.
-- Fresh API suite: **153/153 tests passed across 21 files**, including database integration, on an isolated loopback MongoDB replica set and `mittyverse_migration_test`. No production database was seeded/reset or used by this suite.
-- Live negative checks: 14 protected module routes and one invalid-bearer request returned **401** with no-store responses. Student, mentor and parent known-demo-password login attempts each returned 401. This does not establish whether those accounts exist or which passwords were rotated; no guesses/retries were attempted.
-- Browser MFA inspection: GitHub authenticator/Mobile configured; Atlas Authenticator App and Email enrolled; Render TOTP enabled; Expo TOTP enabled. No authentication/recovery secret was generated or downloaded. Company Google MFA remains unverified because that browser session is signed out.
-- Atlas unrestricted `0.0.0.0/0` remains absent. Two Render egress ranges, the retained owner /32 and a pre-existing expiring owner-workstation /32 are present. The expiring entry was not created or changed by this check.
-- Render currently uses a newer cluster-scoped database user, `mittyverse_render_20261220`, with readWrite access only to `mittyverse`. The ignored local API configuration still uses the older limited app user. The old limited user and an admin-level DB user remain present; verify their consumers before retirement.
+## Backup and source evidence
 
-## Credential rotation follow-up
+- Owner source sync completed from the old dirty checkout with a safety branch and saved originals. Tracked source was clean at 0fbbd74; subsequent changes are documented GitHub commits. The sync helper now fast-forwards already-synced clean checkouts without resetting them to the older baseline.
+- Full application DB backup: E:/mitty/backups/mongodb/mittyverse-MZRwfG/database.archive.gz. SHA-256 matches its manifest; sourceUnchangedDuringBackup=true. This is a logical dump, not a transactional/PITR snapshot.
+- A byte-identical private copy was restored using MongoDB 8.0.40 and Database Tools 100.20.1 into a fresh random local DB on 127.0.0.1:27872. **All 27 collections, 30 documents, BSON digests and indexes matched.** TTL processing was disabled only in that isolated drill to retain expiring records. The server was stopped; restored files retained.
+- Owner confirmed a fresh setup is expected: one admin and one student, with no classes, fees, projects or media. Empty GridFS structure was included; no media-byte recovery is claimed.
+- Restore evidence was copied beside the original archive and independently read back.
+- Atlas all-IP access remains removed; Render ranges and owner /32 entries are retained. The current owner added a six-hour /32 for the successful backup; temporary workstation entries expire automatically.
+- Automatic backup/offsite work was explicitly deferred by the owner. Do not create schedules, buy storage or provision AWS as part of this task.
 
-A browser accessibility response exposed the live application database credential during a masked-value inspection. The credential value is deliberately absent from this document, source files and logs written by these checks. The owner subsequently reported changing the Atlas password and saving the replacement Render MONGODB_URI. The resulting environment-triggered deployment of `8e57b6a` is Live, and a fresh database-backed GET /api/v1/signup-time-slots returned HTTP 200. No new secret was read back. Updating the ignored local configuration and independently confirming obsolete credential retirement remain pending. New-password entry/submission must be performed by the owner. Also review the older previously exposed credentials and retire or rotate obsolete access after verifying consumers. Do not change Firebase push or Android signing credentials as part of this operation.
+## Open security acceptance
 
-GitHub warns that recovery codes have not been downloaded/printed recently. The owner should verify recovery storage privately; no codes were viewed here.
+1. Owner application of local secret ACLs and an admin password reset/verification.
+2. Company Google MFA and private recovery-code storage verification.
+3. Confirm other consumers of old Atlas users before retirement/rotation.
+4. npm advisory metadata-transmission decision.
+5. Parent/mentor live flows when legitimate accounts exist; no such accounts exist in this fresh backup. Their isolated regressions pass.
 
-## Backup / restore status
-
-The previous official MongoDB Database Tools ZIP was found in Downloads and extracted into the task workspace. mongodump 100.20.1 runs. Local read-only Atlas connectivity failed with network EACCES on all three replica hosts, and the guarded production backup command failed before producing a verified archive. This agent sandbox cannot open the required database connections; a current public HTTP egress check also differed from the pre-existing temporary owner IP entry. Do not weaken the allowlist to work around the sandbox restriction. **No successful current production backup, restore drill, recurring schedule, retention or offsite copy is claimed.** Keep TLS and the restricted allowlist enabled. Diagnose the exact owner-workstation network path and current credentials before retrying; do not add an all-IP rule.
-
-An isolated test replica set was used only for regression tests. Passing its tests is not a production backup/restore drill. Match restore-server version/FCV to production before a real drill.
-
-## Remaining acceptance
-
-- Live application credential rotation is owner-reported with a successful fresh Render deployment and database read. Synchronize the ignored local configuration and review/retire older credentials.
-- Current full MongoDB backup, verified isolated restore, protected storage and a working backup schedule/retention/offsite copy.
-- Authorized student/parent/mentor/admin live acceptance using current owner-approved accounts. The old demo passwords were rejected, so only negative live access checks were completed.
-- Company Google MFA verification and owner recovery-code storage.
-- Execute the prepared source-sync script from the owner's normal PowerShell, then verify Git status and the current revision. Original E: files were preserved by this session.
-
-No paid service or AWS change was made.
+These are verified targeted hardening and acceptance checks, not a claim of exhaustive security certification. No paid service, AWS provisioning, production reset, import or demo seed was performed.
