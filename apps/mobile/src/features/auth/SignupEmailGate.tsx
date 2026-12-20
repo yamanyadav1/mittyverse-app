@@ -22,17 +22,18 @@ export function useSignupEmailProof() {
 }
 
 export const invalidSignupProof = (error: unknown) =>
-  error instanceof ApiError && ['EMAIL_OTP_INVALID', 'EMAIL_OTP_REQUIRED'].includes(error.code ?? '');
+  error instanceof ApiError &&
+  ['EMAIL_OTP_INVALID', 'EMAIL_OTP_REQUIRED'].includes(error.code ?? '');
 
 /** OTP is checked here before profile/onboarding; it never creates an account. */
 export function SignupEmailGate({
   email,
-  enabled,
+  validationError,
   proof,
   onVerified,
 }: {
   email: string;
-  enabled: boolean;
+  validationError?: string;
   proof?: VerifiedSignupEmail;
   onVerified: (proof: VerifiedSignupEmail) => void;
 }) {
@@ -45,6 +46,11 @@ export function SignupEmailGate({
     };
   }, []);
   const [code, setCode] = useState('');
+  const [showValidationError, setShowValidationError] = useState(false);
+  const validateAccount = () => {
+    setShowValidationError(true);
+    return !validationError;
+  };
   const [sent, setSent] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const [expiresAt, setExpiresAt] = useState(0);
@@ -129,25 +135,28 @@ export function SignupEmailGate({
           </AppText>
           <Button
             title="Verify & continue"
-            disabled={!enabled || code.length !== 6 || remaining === 0 || send.isPending}
+            disabled={code.length !== 6 || remaining === 0 || send.isPending}
             loading={verify.isPending}
-            onPress={() => verify.mutate()}
+            onPress={() => {
+              if (validateAccount()) verify.mutate();
+            }}
           />
         </>
       ) : null}
       <Button
         title={sent ? (cooldown ? `Resend in ${cooldown}s` : 'Resend code') : 'Verify email'}
         variant={sent ? 'outline' : 'primary'}
-        disabled={!enabled || cooldown > 0 || verify.isPending}
+        disabled={cooldown > 0 || verify.isPending}
         loading={send.isPending}
         onPress={() => {
+          if (!validateAccount()) return;
           verify.reset();
           send.mutate();
         }}
       />
-      {send.error || verify.error ? (
+      {(showValidationError && validationError) || send.error || verify.error ? (
         <AppText color={colors.danger} accessibilityLiveRegion="polite">
-          {verify.error?.message ?? send.error?.message}
+          {(showValidationError && validationError) || verify.error?.message || send.error?.message}
         </AppText>
       ) : null}
     </View>

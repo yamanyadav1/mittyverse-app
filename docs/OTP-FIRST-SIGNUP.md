@@ -38,3 +38,17 @@ Older clients can still consume a code directly at signup during the rollout; no
 schema migration/reset/seed is required. When Brevo is selected, Firebase link proofs
 cannot create accounts. Archive old provider keys only after verifying their consumers;
 the existing Firebase service account is also used for push and must not be deleted.
+
+## Verify email button correction — 20 December 2026
+
+Owner reported the verification button remained grey on phone. Previously signup
+validation silently disabled it (including name/DOB/password rules on student signup).
+The button now remains tappable and shows the exact first validation problem without
+sending an OTP until valid. Parent and mentor email checks normalize whitespace/case.
+OTP verification also checks the current form; pending requests and resend cooldown
+still disable repeat taps. Password rules and server-side verification remain enforced.
+
+Validation: mobile typecheck and lint passed (nine pre-existing lint warnings).
+An isolated component interaction check passed invalid-send, valid-send,
+invalid-verify, valid-verify and cooldown cases with mocked requests; no real OTP was sent.
+A new production runtime 1.2.0 OTA and owner phone acceptance are still required.

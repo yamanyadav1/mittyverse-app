@@ -164,6 +164,10 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const loginEmail = child && emailMode === 'mine' ? parentEmail : account.email;
   const normalizedEmail = loginEmail.trim().toLowerCase();
   const emailVerified = emailProof?.email === normalizedEmail;
+  const accountValidation = registerSchema.safeParse({ ...account, email: normalizedEmail });
+  const emailVerificationError =
+    dobProblem ??
+    (!accountValidation.success ? accountValidation.error.issues[0]?.message : undefined);
 
   const next = () => {
     if (step === 2) {
@@ -454,10 +458,7 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
               normalizedEmail + (emailProof?.email === normalizedEmail ? ':verified' : ':pending')
             }
             email={normalizedEmail}
-            enabled={
-              credentialsEnabled &&
-              registerSchema.safeParse({ ...account, email: normalizedEmail }).success
-            }
+            validationError={emailVerificationError}
             proof={emailProof}
             onVerified={(proof) => {
               setEmailProof(proof);

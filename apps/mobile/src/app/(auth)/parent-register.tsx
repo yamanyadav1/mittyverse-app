@@ -26,6 +26,14 @@ export default function ParentRegisterScreen() {
   });
   const [errors, setErrors] = useState<FieldErrors<RegisterInput>>({});
 
+  const emailValidation = registerSchema.shape.email.safeParse(values.email.trim().toLowerCase());
+  const passwordValidation = strongPassword.safeParse(values.password);
+  const emailVerificationError = !emailValidation.success
+    ? emailValidation.error.issues[0]?.message
+    : !passwordValidation.success
+      ? passwordValidation.error.issues[0]?.message
+      : undefined;
+
   const update = (key: keyof RegisterInput) => (text: string) =>
     setValues((v) => ({ ...v, [key]: text }));
 
@@ -95,10 +103,7 @@ export default function ParentRegisterScreen() {
               (emailProof?.email === values.email.trim().toLowerCase() ? ':verified' : ':pending')
             }
             email={values.email.trim().toLowerCase()}
-            enabled={
-              registerSchema.shape.email.safeParse(values.email).success &&
-              strongPassword.safeParse(values.password).success
-            }
+            validationError={emailVerificationError}
             proof={emailProof}
             onVerified={setEmailProof}
           />
