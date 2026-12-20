@@ -75,3 +75,14 @@ or a substitute for an independent production penetration test.
 - Targeted pattern scan reviewed 385 tracked files and 1,065 local Git-history blobs. No matching GitHub tokens, AWS access keys or private-key material were found; a private-key header in the Firebase credential validation schema is a literal validator. This is not an exhaustive secret or penetration audit.
 - Atlas connectivity is unavailable in this agent shell. Actual production archive, isolated restore, backup schedule/retention and off-device protection remain unverified. Do not run integration tests against production.
 - Exposed Atlas/demo credentials still require owner-controlled rotation, secure deployment configuration and retirement of obsolete access. Provider MFA requires the owner's authenticator/recovery storage. The company will handle AWS hosting; no AWS provisioning, domain purchase or paid Render upgrade is assigned to this agent.
+
+
+## Atlas network restriction applied — 20 December 2026
+
+- Connected Atlas session verified for project `Project 0`, cluster `Cluster0` (Free, MongoDB 8.0.40).
+- Added and waited for Active status on the Render service's currently advertised shared outbound ranges `74.220.50.0/24` and `74.220.58.0/24`. Removed the unrestricted `0.0.0.0/0` entry and verified it absent. The existing owner IP entry was retained. No database users, records or passwords were deleted or changed.
+- After the change, production `GET /api/v1/signup-time-slots` returned the expected time-slot data. This route performs a Prisma database read; no fresh-process/cold-connection or authenticated live-role acceptance is claimed.
+- These Render ranges are shared provider egress, not service-exclusive addresses. Database credentials and application authorization remain essential. Recheck egress addresses before the company's future hosting migration.
+- MongoDB account Login and Security shows Email enrolled and warns MFA setup is incomplete. Authenticator/security-key enrollment is still pending and requires owner interaction. Database password rotation and review of the remaining admin-level DB user remain pending; verify actual deployed credentials before any retirement.
+- Atlas managed backup UI requires a cluster upgrade. No paid upgrade was enabled. A local MongoDB 8.3 server executable was found, but dump/restore tools were not found in the checked locations. Official portable Database Tools 100.20.1 download was attempted; the browser environment disconnected and the download outcome is unconfirmed. No current production backup or isolated restore was completed.
+- The local/browser execution environment then became unavailable. GitHub documentation was updated through the remaining connector. Project Tracker Page update is blocked: its connector still returns page_read_forbidden. Resume the existing signed-in browser environment before continuing; do not repeat password changes, purchases, or an uncertain download blindly.
