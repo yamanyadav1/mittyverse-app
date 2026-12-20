@@ -4,11 +4,9 @@ The integration code is ready for configuration. Live email delivery and real-ph
 push are not complete until these external accounts/credentials are configured and tested.
 Use company-controlled accounts. Never paste API keys or private-key JSON into chat/Git.
 
-## Normal verification emails — 1,000/day Spark flow, activation pending
+## Normal verification emails — live, 20 December 2026
 
-The replacement is implemented and unit-tested locally. Until it is pushed, deployed
-and explicitly selected below, production still uses the previously verified
-passwordless flow with its five-email/day Spark limit. No Blaze upgrade was made.
+Commit `d5af263` is pushed and deployed. Production uses normal Firebase address verification. No Blaze upgrade was made.
 
 The new mode sends Firebase **VERIFY_EMAIL**, not EMAIL_SIGNIN. Firebase documents a
 Spark quota of **1,000 address-verification emails/day per project**, including resends
@@ -56,14 +54,13 @@ proofs prevent replay across the old/new flows. No schema/index migration or see
 User explicitly approved reusing the existing service-account key on Render. Secret File
 `firebase-verification.json` was saved without creating another key; temporary UI key
 values were cleared. The file path, project and `FIREBASE_EMAIL_MODE=verification` values
-were staged with Save only for the next deployment. The existing credential's Google
+were saved and applied by the successful d5af263 deployment. The existing credential's Google
 OAuth exchange and authenticated Firebase config read were verified. Template URL
 updates were rejected; the original Firebase hosted callback remains unchanged.
 
-Activation and live normal-verification delivery are **not yet complete**. The earlier
-live inbox test below verified EMAIL_SIGNIN, not this new VERIFY_EMAIL implementation.
+Live verification passed on 20 December 2026 after deploying `d5af263`: policy reports required/available true and `emailAction: verifyEmail`. A real VERIFY_EMAIL message arrived in company Gmail. Firebase verification, Continue and the Mittyverse confirmation form all succeeded. 37 auth tests and API typecheck/lint/build passed before push. Physical app signup/account creation and parent-created-child signup remain unverified; no quota load test was run. The older EMAIL_SIGNIN inbox test below is historical.
 
-## Firebase email links — current implementation, 20 December 2026
+## Historical Firebase passwordless flow — replaced by normal verification
 
 Firebase passwordless email links can verify signup mailboxes without a separate email
 sender, copying LMS passwords, or migrating existing MongoDB accounts. Select this

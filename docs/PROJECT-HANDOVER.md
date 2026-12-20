@@ -6,10 +6,7 @@ It contains no passwords, API keys or database connection credentials.
 ## Update — 20 December 2026
 
 - User selected normal Firebase verification to stay on free Spark with the documented
-  1,000 address-verification emails/day quota. Backend mode `verification` is implemented
-  locally. User approved existing-key reuse; the Render Secret File and verification
-  environment values are saved/staged. Deployment and a fresh inbox test remain pending.
-  Production is still on the five/day sign-in flow until explicitly switched.
+  1,000 address-verification emails/day quota. Commit `d5af263` is pushed/deployed; existing-key reuse on Render was approved and configured. Real company inbox receipt, Firebase verification, Continue and API confirmation passed.
   Existing MongoDB logins, role-specific passwords and app UI remain compatible; no
   new APK/OTA or database migration is required for the replacement.
 - Firebase rejects custom action URL updates (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`).
@@ -37,7 +34,7 @@ It contains no passwords, API keys or database connection credentials.
 
 ### Remaining validation/release work
 
-- Activate/test the normal-verification mode, including parent/student and parent-created
+- Complete physical normal-verification signup tests, including parent/student and parent-created
   child signup from the physical app, resend/expiry, and successful account creation.
 - Test real class/video delivery to students and the parent 15-minute/end alerts with
   the app backgrounded/closed. Only phone self-test push has been confirmed.
@@ -309,3 +306,12 @@ is unavailable; Resend remains supported for a verified owned domain. OTP expiry
 5 minutes. Parent session alerts include the linked child's name; phone settings have
 a self-test button. See `docs/EMAIL-PUSH-SETUP.md` for setup, validation and exact live status.
 Provider credentials and the new Firebase-configured APK are still pending.
+
+## Latest live status — 20 December 2026
+
+- `d5af263` deployed: normal Firebase VERIFY_EMAIL mode active on Spark (documented 1,000/day project quota; no billing upgrade).
+- Company inbox delivery, Firebase verification, Continue and Mittyverse email confirmation passed live. Existing app/runtime 1.2.0 is compatible; no new APK/OTA required.
+- Existing service-account key reused as a Render Secret File with user approval; no duplicate key created.
+- Physical app full signup and parent-created-child signup remain pending. No production LMS test account was created.
+- APK 1.2.0 installed; user confirmed phone test notification received. Class/video student and parent timed alerts still need physical tests. Render Free sleep remains a scheduling limitation.
+- Earlier pending/setup sections are historical; use this status and EMAIL-PUSH-SETUP.md for current email/push state. Private GridFS migration is complete. GitHub remains yamanyadav1/mittyverse-app; AWS/store launch remain outside scope.

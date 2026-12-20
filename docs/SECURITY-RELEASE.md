@@ -5,10 +5,7 @@
 - Android 1.2.0 is installed, existing signing key reused, and cleartext traffic disabled.
   User confirmed phone test push receipt. Class/video and parent scheduled push delivery
   still require separate device tests.
-- Firebase email-link delivery/browser confirmation worked in production using the
-  five/day Spark EMAIL_SIGNIN flow. The user now selected the free 1,000/day VERIFY_EMAIL
-  replacement; code is ready locally, but its server credential approval/configuration,
-  deployment and fresh real-inbox/app signup validation remain pending.
+- Normal Firebase VERIFY_EMAIL is deployed in `d5af263`. Real company inbox delivery, Firebase verification, Continue and API confirmation passed. Spark remains selected; the documented verification quota is 1,000/day. Physical signup/account creation remains pending.
 - See `EMAIL-PUSH-SETUP.md` and `PROJECT-HANDOVER.md` for current activation instructions
   and pending release checks; historical provider-setup items below are not all pending.
 
@@ -18,7 +15,7 @@ authenticated request; revocable logout tokens; old sessions invalidated on admi
 private-project gallery filtering; restricted batch enrollment; upload type/byte validation and
 image metadata removal; request/upload/link limits; secret redaction; patched dependency overrides.
 
-## Required provider setup (still pending)
+## Historical provider setup (Firebase setup completed)
 
 1. Follow `docs/EMAIL-PUSH-SETUP.md`. Without company DNS access, configure a verified
    Brevo company Gmail sender and set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `OTP_FROM_EMAIL`.
@@ -43,9 +40,18 @@ Sources: [Resend domains](https://resend.com/docs/dashboard/domains/introduction
 - Replace known demo passwords before using those accounts with real student data.
 - Enable MFA on GitHub, Render, Neon, email and Expo accounts; confirm backup/restore access.
 - MongoDB protected media migration is complete; see `docs/PRIVATE-MEDIA.md`.
-- Native Android cleartext networking must be disabled in the next Firebase-enabled APK.
-- Test OTP delivery in real inboxes, Firebase delivery/receipts and physical-device permissions.
+- Android 1.2.0 native cleartext networking is disabled; installed signer was verified.
+- Normal Firebase verification email delivery is tested. Complete physical app signup and class/video/session push checks.
 - Offline logout clears local credentials; server revocation requires connectivity.
 
 This is a targeted engineering review and regression suite, not a guarantee of complete security
 or a substitute for an independent production penetration test.
+
+## Additional checks — 20 December 2026
+
+- Targeted push, media, visibility and signup-slot suites: 17 passed, 4 database-dependent checks skipped. No production integration tests or data resets were run.
+- Live health and verification policy: HTTP 200. Unauthenticated private-media and pickup endpoints: HTTP 401 as expected.
+- Render Compute shows the lowest paid plan at $7/month (0.5 CPU, 512 MB RAM). Current service remains Free; no purchase or plan change was made. Blueprint currently pins `plan: free`; coordinate its change with an approved upgrade.
+- Phone ADB discovery did not respond in the agent shell. Physical signup, gallery/video, attendance, fees and pickup checks remain unverified.
+- Atlas password/demo-password rotation requires the owner to enter the new credentials securely. Do not send them in chat. MFA enrollment likewise requires the owner's authenticator and recovery-code storage.
+- No mongodump/mongorestore executable was found. Current MongoDB backup/restore has not been verified; the older PostgreSQL/media snapshots do not establish a current full MongoDB backup.
