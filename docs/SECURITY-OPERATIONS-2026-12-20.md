@@ -11,9 +11,9 @@
 - Atlas unrestricted `0.0.0.0/0` remains absent. Two Render egress ranges, the retained owner /32 and a pre-existing expiring owner-workstation /32 are present. The expiring entry was not created or changed by this check.
 - Render currently uses a newer cluster-scoped database user, `mittyverse_render_20261220`, with readWrite access only to `mittyverse`. The ignored local API configuration still uses the older limited app user. The old limited user and an admin-level DB user remain present; verify their consumers before retirement.
 
-## Immediate owner-controlled security step
+## Credential rotation follow-up
 
-A browser accessibility response exposed the live application database credential during a masked-value inspection. The credential value is deliberately absent from this document, source files and logs written by these checks. **Rotate that credential and update Render plus local ignored configuration securely before treating this review as complete.** New-password entry/submission must be performed by the owner. Also review the older previously exposed credentials and retire or rotate obsolete access after verifying consumers. Do not change Firebase push or Android signing credentials as part of this operation.
+A browser accessibility response exposed the live application database credential during a masked-value inspection. The credential value is deliberately absent from this document, source files and logs written by these checks. The owner subsequently reported changing the Atlas password and saving the replacement Render MONGODB_URI. The resulting environment-triggered deployment of `8e57b6a` is Live, and a fresh database-backed GET /api/v1/signup-time-slots returned HTTP 200. No new secret was read back. Updating the ignored local configuration and independently confirming obsolete credential retirement remain pending. New-password entry/submission must be performed by the owner. Also review the older previously exposed credentials and retire or rotate obsolete access after verifying consumers. Do not change Firebase push or Android signing credentials as part of this operation.
 
 GitHub warns that recovery codes have not been downloaded/printed recently. The owner should verify recovery storage privately; no codes were viewed here.
 
@@ -25,7 +25,7 @@ An isolated test replica set was used only for regression tests. Passing its tes
 
 ## Remaining acceptance
 
-- Owner-controlled database credential rotation and synchronized ignored configuration.
+- Live application credential rotation is owner-reported with a successful fresh Render deployment and database read. Synchronize the ignored local configuration and review/retire older credentials.
 - Current full MongoDB backup, verified isolated restore, protected storage and a working backup schedule/retention/offsite copy.
 - Authorized student/parent/mentor/admin live acceptance using current owner-approved accounts. The old demo passwords were rejected, so only negative live access checks were completed.
 - Company Google MFA verification and owner recovery-code storage.
