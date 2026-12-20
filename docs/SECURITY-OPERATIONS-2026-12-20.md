@@ -5,6 +5,7 @@
 - Live ADMIN/STUDENT acceptance: **19/19 checks passed** at 17:22:56 IST. Current-account login, own profiles, admin/staff restrictions, student fees and invite-code secrecy behaved as expected. Both test sessions logged out and their old tokens returned 401. Evidence contains no passwords, emails or tokens.
 - Another 15 live negative checks verified 401/no-store across protected modules and invalid bearer input.
 - API regression suite before the latest hardening: 153/153 passed with isolated MongoDB integration. The new demo-seed guard adds 14 checks: **167/167 tests across 22 files pass**, with API and script typechecks and lint passing. Both actual seed entrypoints reject an unsafe local live-database name before database operations.
+- PR #7 merged as `5c6a4746dc8b33e22da293fd91d458509d4bf1f2` after API/mobile CI success. Owner local source fast-forward is included in the prepared completion command.
 - New seed hardening: explicit development/test mode, ALLOW_DEMO_SEED=1, loopback-only URI and a disposable mittyverse_demo/test/development database are required. Atlas, remote hosts and the normal mittyverse database are refused. Demo passwords have no shared fallback and must meet the application's strong-password policy; output never prints them. See LOCAL-DEMO-SEED.md. No production seed was run.
 - Assistant cache directories .serena/ and .impeccable/ are ignored to avoid accidental uploads. No native/mobile API change or new APK is required for this hardening.
 
@@ -13,9 +14,10 @@
 - The owner rotated the exposed current application DB password, updated Render and the ignored local URI, and completed a real database backup with that local configuration. Fresh deployment/database-backed read checks passed. The current user mittyverse_render_20261220 is readWrite only on mittyverse and scoped to Cluster0. No new secret was read back.
 - GitHub, Atlas, Render and Expo MFA were inspected and enabled. Company Google two-step verification still requires an authenticated owner session. Recovery-code storage remains owner-controlled; no recovery codes were viewed/generated.
 - Older Atlas users mittyverse and mittyversemakerspace_db_user remain present, including the old admin-level user. Current LMS/known local configuration no longer uses them. **Owner does not know whether another company tool still depends on them.** No deletion, password change or privilege reduction was applied blindly. Confirm consumers with the company before retiring that access.
+- A targeted scan of 406 tracked files found only a private-key header literal used by the Firebase credential validator; no matching real Brevo/GitHub/AWS token or private-key payload was reported. This scan is not exhaustive.
 - The current admin password's compliance with the new policy is unverified. A scoped owner-run reset helper was prepared, not run: it verifies the current admin against the API and database, validates the new password through the existing policy, updates only that existing admin transactionally, increments sessionVersion and removes that admin's push registrations. It checks old-session rejection and new login/logout. New passwords are entered privately by the owner, never supplied to this chat.
 - Windows ACL inspection showed broad-group access on the ignored API .env. A rollback-capable owner helper is prepared to restrict project secret files/configured signing key to the current owner, SYSTEM and Administrators and then verify the resulting ACL. In-sandbox fixture ACL changes did not persist, so actual owner-PowerShell application remains pending; no completion claim is made.
-- A fresh npm runtime-advisory request was blocked by automatic approval review because it would disclose private dependency names/versions to the public npm registry. The owner requested an explanation; **approval has not yet been given**. The check was not retried. No current clean advisory result is claimed.
+- Automatic approval review initially blocked the npm advisory metadata transmission. After the owner explicitly approved sending dependency names/versions (without code/account data/secrets), the official npm bulk advisory check completed: **697 unique runtime package names checked, zero advisory-package results returned**. This is a known-advisory check, not proof that dependencies have no weaknesses.
 
 ## Backup and source evidence
 
@@ -32,7 +34,7 @@
 1. Owner application of local secret ACLs and an admin password reset/verification.
 2. Company Google MFA and private recovery-code storage verification.
 3. Confirm other consumers of old Atlas users before retirement/rotation.
-4. npm advisory metadata-transmission decision.
+4. Fresh npm advisory check is complete with the owner's explicit approval; continue routine dependency monitoring.
 5. Parent/mentor live flows when legitimate accounts exist; no such accounts exist in this fresh backup. Their isolated regressions pass.
 
 These are verified targeted hardening and acceptance checks, not a claim of exhaustive security certification. No paid service, AWS provisioning, production reset, import or demo seed was performed.
