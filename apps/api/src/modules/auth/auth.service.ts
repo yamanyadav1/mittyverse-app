@@ -17,6 +17,7 @@ export const authService = {
     childCode,
     emailOtp,
     firebaseEmailToken,
+    emailVerificationToken,
     ...input
   }: RegisterInput) {
     if (input.role === 'MENTOR' && inviteCode !== env.MENTOR_INVITE_CODE) {
@@ -49,6 +50,7 @@ export const authService = {
           select: publicUserSelect,
         }),
       firebaseEmailToken,
+      emailVerificationToken,
     );
     return { user, accessToken: signAccessToken({ sub: user.id, role: user.role }) };
   },

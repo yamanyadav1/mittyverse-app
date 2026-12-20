@@ -5,7 +5,7 @@ import request from 'supertest';
 import { createApp } from '../../app.ts';
 import { env } from '../../config/env.ts';
 import { prisma } from '../../lib/prisma.ts';
-import { sendSignupCode, withSignupEmail } from './email-otp.ts';
+import { sendSignupCode, verifySignupCode, withSignupEmail } from './email-otp.ts';
 
 vi.mock('../../lib/prisma.ts', () => ({
   prisma: {
@@ -78,6 +78,10 @@ describe('Signup email verification', () => {
     expect(message.sender.email).toBe(env.OTP_FROM_EMAIL);
     expect(message.to).toEqual([{ email }]);
     expect(message.textContent).toMatch(/code is \d{6}\. It expires in 5 minutes/);
+    expect(message.sender.name).toBe('Mittyverse Makerspace');
+    expect(message.htmlContent).toContain('/api/v1/brand/mittyverse-logo.png');
+    expect(message.htmlContent).toContain('EMAIL VERIFICATION');
+    expect(message.htmlContent).not.toContain('/email-link/');
     env.BREVO_API_KEY = undefined;
     await expect(sendSignupCode(email)).rejects.toMatchObject({ code: 'EMAIL_OTP_UNAVAILABLE' });
     expect(send).toHaveBeenCalledTimes(1);
@@ -182,5 +186,73 @@ describe('Signup email verification', () => {
       code: 'EMAIL_OTP_INVALID',
     });
     expect(create).toHaveBeenCalledExactlyOnceWith(prisma, expect.any(Date));
+  });
+
+  it('exchanges an OTP for a hashed, expiring signup proof without creating an account', async () => {
+    vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue(record());
+    vi.mocked(prisma.signupEmailOtp.updateMany).mockResolvedValue({ count: 1 });
+    vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+      if (typeof callback !== 'function') throw new Error('Expected interactive transaction');
+      return callback(prisma);
+    });
+    const verified = await verifySignupCode(email, code);
+    expect(verified.expiresAfterSeconds).toBe(1800);
+    expect(verified.emailVerificationToken).toMatch(/^[\da-f-]{36}$/);
+    const saved = vi.mocked(prisma.signupEmailOtp.updateMany).mock.calls[1]![0].data!;
+    expect(saved.codeHash).toMatch(/^otp-verified:[\da-f]{64}$/);
+    expect(JSON.stringify(saved)).not.toContain(verified.emailVerificationToken);
+    expect(JSON.stringify(verified)).not.toContain(code);
+
+    vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue(record(saved));
+    const create = vi.fn().mockResolvedValue('created');
+    expect(
+      await withSignupEmail(email, undefined, create, undefined, verified.emailVerificationToken),
+    ).toBe('created');
+    vi.mocked(prisma.signupEmailOtp.updateMany).mockResolvedValue({ count: 0 });
+    await expect(
+      withSignupEmail(email, undefined, create, undefined, verified.emailVerificationToken),
+    ).rejects.toMatchObject({ code: 'EMAIL_OTP_INVALID' });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot exchange a code without an OTP sender configured', async () => {
+    env.RESEND_API_KEY = undefined;
+    env.NODE_ENV = 'development';
+    await expect(verifySignupCode(email, code)).rejects.toMatchObject({
+      code: 'EMAIL_OTP_UNAVAILABLE',
+    });
+    expect(prisma.signupEmailOtp.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not accept a raw OTP or Firebase proof as an early-verification ticket', async () => {
+    vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue(record());
+    const create = vi.fn();
+    await expect(
+      withSignupEmail(email, undefined, create, undefined, 'fake-ticket'),
+    ).rejects.toMatchObject({ code: 'EMAIL_OTP_INVALID' });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('binds onboarding tickets to the email and rejects expired or consumed tickets', async () => {
+    const ticket = '00000000-0000-4000-8000-000000000000';
+    const verified = record({
+      codeHash:
+        'otp-verified:' +
+        createHmac('sha256', env.JWT_SECRET)
+          .update(`signup-verified-email:${nonce}:${email}:${ticket}`)
+          .digest('hex'),
+    });
+    const create = vi.fn();
+    vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue(verified);
+    await expect(
+      withSignupEmail('other@example.test', undefined, create, undefined, ticket),
+    ).rejects.toMatchObject({ code: 'EMAIL_OTP_INVALID' });
+    for (const extra of [{ expiresAt: new Date(0) }, { consumedAt: new Date() }, { attempts: 5 }]) {
+      vi.mocked(prisma.signupEmailOtp.findUnique).mockResolvedValue({ ...verified, ...extra });
+      await expect(
+        withSignupEmail(email, undefined, create, undefined, ticket),
+      ).rejects.toMatchObject({ code: 'EMAIL_OTP_INVALID' });
+    }
+    expect(create).not.toHaveBeenCalled();
   });
 });

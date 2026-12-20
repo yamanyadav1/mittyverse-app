@@ -6,10 +6,19 @@ import { logger } from '../../lib/logger.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { ApiError } from '../../utils/ApiError.ts';
 import { firebaseEmailReady, withFirebaseSignupEmail } from './firebase-email.ts';
+import { signupOtpEmail } from './otp-email-template.ts';
 
 const expiresAfterSeconds = 300;
 const resendAfterSeconds = 60;
 const maxAttempts = 5;
+const proofLifetimeSeconds = 30 * 60;
+const verifiedPrefix = 'otp-verified:';
+
+function proofHash(email: string, nonce: string, token: string) {
+  return createHmac('sha256', env.JWT_SECRET)
+    .update(`signup-verified-email:${nonce}:${email}:${token}`)
+    .digest('hex');
+}
 
 export const signupEmailDeliveryReady = () =>
   env.EMAIL_PROVIDER === 'firebase'
@@ -80,6 +89,10 @@ export async function sendSignupCode(email: string) {
 
   try {
     const text = `Your Mittyverse signup code is ${code}. It expires in ${expiresAfterSeconds / 60} minutes. If you did not request this code, you can ignore this email.`;
+    const html = signupOtpEmail(
+      code,
+      new URL('/api/v1/brand/mittyverse-logo.png', env.PUBLIC_BASE_URL).href,
+    );
     const brevo = env.EMAIL_PROVIDER === 'brevo';
     const result = await fetch(
       brevo ? 'https://api.brevo.com/v3/smtp/email' : 'https://api.resend.com/emails',
@@ -97,16 +110,18 @@ export async function sendSignupCode(email: string) {
         body: JSON.stringify(
           brevo
             ? {
-                sender: { name: 'Mittyverse', email: env.OTP_FROM_EMAIL },
+                sender: { name: 'Mittyverse Makerspace', email: env.OTP_FROM_EMAIL },
                 to: [{ email }],
-                subject: 'Your Mittyverse signup code',
+                subject: 'Verify your email · Mittyverse Makerspace',
                 textContent: text,
+                htmlContent: html,
               }
             : {
-                from: `Mittyverse <${env.OTP_FROM_EMAIL}>`,
+                from: `Mittyverse Makerspace <${env.OTP_FROM_EMAIL}>`,
                 to: [email],
-                subject: 'Your Mittyverse signup code',
+                subject: 'Verify your email · Mittyverse Makerspace',
                 text,
+                html,
               },
         ),
         signal: AbortSignal.timeout(8_000),
@@ -128,6 +143,7 @@ export async function withSignupEmail<T>(
   code: string | undefined,
   create: (db: Prisma.TransactionClient, verifiedAt?: Date) => Promise<T>,
   firebaseEmailToken?: string,
+  emailVerificationToken?: string,
 ) {
   if (env.EMAIL_PROVIDER === 'firebase')
     return withFirebaseSignupEmail(email, firebaseEmailToken, create);
@@ -138,7 +154,7 @@ export async function withSignupEmail<T>(
       'Email verification is being set up. Please try again later.',
       'EMAIL_OTP_UNAVAILABLE',
     );
-  if (!code)
+  if (!code && !emailVerificationToken)
     throw new ApiError(
       400,
       'Verify your email before creating your account.',
@@ -162,8 +178,17 @@ export async function withSignupEmail<T>(
     consumedAt: null,
     attempts: { lt: maxAttempts },
   };
-  const expected = Buffer.from(challenge.codeHash, 'hex');
-  const actual = Buffer.from(codeHash(email, challenge.nonce, code), 'hex');
+  if (emailVerificationToken && !challenge.codeHash.startsWith(verifiedPrefix)) throw invalidCode();
+  const expected = Buffer.from(
+    emailVerificationToken ? challenge.codeHash.slice(verifiedPrefix.length) : challenge.codeHash,
+    'hex',
+  );
+  const actual = Buffer.from(
+    emailVerificationToken
+      ? proofHash(email, challenge.nonce, emailVerificationToken)
+      : codeHash(email, challenge.nonce, code!),
+    'hex',
+  );
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     await prisma.signupEmailOtp.updateMany({ where, data: { attempts: { increment: 1 } } });
     throw invalidCode();
@@ -177,5 +202,31 @@ export async function withSignupEmail<T>(
     });
     if (!count) throw invalidCode();
     return create(tx, verifiedAt);
+  });
+}
+
+/** Verify before onboarding, without creating an LMS account. Store only a single-use proof hash. */
+export async function verifySignupCode(email: string, code: string) {
+  if (env.EMAIL_PROVIDER === 'firebase' || !signupEmailDeliveryReady())
+    throw new ApiError(
+      503,
+      'Email code verification is being set up. Please try again shortly.',
+      'EMAIL_OTP_UNAVAILABLE',
+    );
+  const token = randomUUID();
+  const nonce = randomUUID();
+  return withSignupEmail(email, code, async (db, verifiedAt) => {
+    const { count } = await db.signupEmailOtp.updateMany({
+      where: { email, consumedAt: verifiedAt },
+      data: {
+        nonce,
+        codeHash: verifiedPrefix + proofHash(email, nonce, token),
+        consumedAt: null,
+        attempts: 0,
+        expiresAt: new Date(Date.now() + proofLifetimeSeconds * 1000),
+      },
+    });
+    if (!count) throw invalidCode();
+    return { emailVerificationToken: token, expiresAfterSeconds: proofLifetimeSeconds };
   });
 }

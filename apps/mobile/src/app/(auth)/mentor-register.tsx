@@ -4,7 +4,12 @@ import { KeyboardAvoidingView, View } from 'react-native';
 
 import { AppText, Button, Logo, Screen, TextField } from '@/components/ui';
 import { registerSchema, useRegister, type RegisterInput } from '@/features/auth';
-import { useSignupEmailVerification } from '@/features/auth/SignupEmailVerification';
+import {
+  SignupEmailGate,
+  useSignupEmailProof,
+  invalidSignupProof,
+} from '@/features/auth/SignupEmailGate';
+import { strongPassword } from '@/utils/password-policy';
 import { useAppTheme } from '@/theme';
 import { validate, type FieldErrors } from '@/utils/form';
 
@@ -12,9 +17,7 @@ import { validate, type FieldErrors } from '@/utils/form';
 export default function MentorRegisterScreen() {
   const { spacing, colors } = useAppTheme();
   const register = useRegister();
-  const emailVerification = useSignupEmailVerification((input: RegisterInput, proof) =>
-    register.mutateAsync({ ...input, ...proof }),
-  );
+  const { proof: emailProof, setProof: setEmailProof } = useSignupEmailProof();
   const [values, setValues] = useState<RegisterInput>({
     name: '',
     email: '',
@@ -31,7 +34,20 @@ export default function MentorRegisterScreen() {
     const result = validate(registerSchema, values);
     if (result.errors) return setErrors(result.errors);
     setErrors({});
-    emailVerification.start(result.data);
+    if (
+      !emailProof ||
+      emailProof.email !== values.email.trim().toLowerCase() ||
+      emailProof.expiresAt <= Date.now()
+    )
+      return setErrors({ email: 'Verify your email first.' });
+    register.mutate(
+      { ...result.data, emailVerificationToken: emailProof.emailVerificationToken },
+      {
+        onError: (error) => {
+          if (invalidSignupProof(error)) setEmailProof(undefined);
+        },
+      },
+    );
   };
 
   return (
@@ -71,6 +87,19 @@ export default function MentorRegisterScreen() {
             error={errors.password}
             hint="Use a unique password you do not use elsewhere."
           />
+          <SignupEmailGate
+            key={
+              values.email.trim().toLowerCase() +
+              (emailProof?.email === values.email.trim().toLowerCase() ? ':verified' : ':pending')
+            }
+            email={values.email.trim().toLowerCase()}
+            enabled={
+              registerSchema.shape.email.safeParse(values.email).success &&
+              strongPassword.safeParse(values.password).success
+            }
+            proof={emailProof}
+            onVerified={setEmailProof}
+          />
           <TextField
             icon="key-outline"
             placeholder="Mentor invite code"
@@ -82,16 +111,15 @@ export default function MentorRegisterScreen() {
           />
         </View>
 
-        {emailVerification.error ? (
-          <AppText color={colors.danger}>{emailVerification.error.message}</AppText>
-        ) : null}
+        {register.error ? <AppText color={colors.danger}>{register.error.message}</AppText> : null}
 
         <Button
           title="Create Account"
           iconRight="arrow-forward"
           size="lg"
           onPress={onSubmit}
-          loading={emailVerification.starting}
+          disabled={!emailProof || emailProof.email !== values.email.trim().toLowerCase()}
+          loading={register.isPending}
         />
 
         <Link href="/login" style={{ alignSelf: 'center', padding: spacing.sm }}>
@@ -102,7 +130,6 @@ export default function MentorRegisterScreen() {
             </AppText>
           </AppText>
         </Link>
-        {emailVerification.dialog}
       </Screen>
     </KeyboardAvoidingView>
   );

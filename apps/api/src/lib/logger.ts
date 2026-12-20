@@ -16,6 +16,7 @@ export const loggerRedactPaths = [
   'passwordHash',
   'emailOtp',
   'firebaseEmailToken',
+  'emailVerificationToken',
   'verificationToken',
   'oobCode',
   'FIREBASE_WEB_API_KEY',

@@ -36,6 +36,7 @@ export type SignupInput = RegisterInput & {
   onboarding?: OnboardingAnswers;
   emailOtp?: string;
   firebaseEmailToken?: string;
+  emailVerificationToken?: string;
 };
 
 /** Answers from the student sign-up quiz (all optional). */
