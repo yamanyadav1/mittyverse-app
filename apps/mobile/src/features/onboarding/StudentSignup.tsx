@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -21,7 +22,11 @@ import {
   type OnboardingAnswers,
   type RegisterInput,
 } from '@/features/auth';
-import { useSignupEmailVerification } from '@/features/auth/SignupEmailVerification';
+import {
+  SignupEmailGate,
+  useSignupEmailProof,
+  invalidSignupProof,
+} from '@/features/auth/SignupEmailGate';
 import { useCreateChild } from '@/features/parents/parents.api';
 import { QuizFooter, QuizLayout } from './QuizLayout';
 import {
@@ -45,6 +50,7 @@ const TOTAL = 5;
 const HERO = require('../../../assets/brand/innovator.jpg');
 type StudentSignupInput = RegisterInput & {
   onboarding: OnboardingAnswers & { dateOfBirth: string };
+  emailVerificationToken: string;
 };
 
 const toggle = <T,>(list: T[], item: T) =>
@@ -89,21 +95,30 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const { colors, spacing, radius } = useAppTheme();
   const register = useRegister();
   const createChild = useCreateChild();
-  const emailVerification = useSignupEmailVerification(async (input: StudentSignupInput, proof) => {
-    if (!forChild) return register.mutateAsync({ ...input, ...proof });
-    const { dateOfBirth, ...onboarding } = input.onboarding;
-    const { name, email, password } = input;
-    const created = await createChild.mutateAsync({
-      name,
-      email,
-      password,
-      ...proof,
-      dateOfBirth,
-      grade: onboarding.grade,
-      onboarding,
-    });
-    forChild.onDone({ name: created.name, email });
+  const emailVerification = useMutation({
+    mutationFn: async (input: StudentSignupInput) => {
+      if (!forChild) return register.mutateAsync(input);
+      const { dateOfBirth, ...onboarding } = input.onboarding;
+      const { name, email, password } = input;
+      const created = await createChild.mutateAsync({
+        name,
+        email,
+        password,
+        emailVerificationToken: input.emailVerificationToken,
+        dateOfBirth,
+        grade: onboarding.grade,
+        onboarding,
+      });
+      forChild.onDone({ name: created.name, email });
+    },
+    onError: (error) => {
+      if (invalidSignupProof(error)) {
+        setEmailProof(undefined);
+        setStep(2);
+      }
+    },
   });
+  const { proof: emailProof, setProof: setEmailProof } = useSignupEmailProof();
   const parentEmail = useAuthStore((s) => s.user?.email) ?? '';
   const [emailMode, setEmailMode] = useState<'mine' | 'other'>('mine');
   const [step, setStep] = useState(1);
@@ -147,6 +162,8 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
   const back = () =>
     step > 1 ? setStep(step - 1) : forChild ? forChild.onCancel() : router.back();
   const loginEmail = child && emailMode === 'mine' ? parentEmail : account.email;
+  const normalizedEmail = loginEmail.trim().toLowerCase();
+  const emailVerified = emailProof?.email === normalizedEmail;
 
   const next = () => {
     if (step === 2) {
@@ -154,10 +171,13 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
       if (dobProblem) return setErrors({});
       const result = validate(registerSchema, { ...account, email: loginEmail });
       if (result.errors) return setErrors(result.errors);
+      if (!emailVerified || !emailProof)
+        return setErrors({ email: 'Verify your email to continue.' });
       setErrors({});
     }
     if (step < TOTAL) return setStep(step + 1);
     if (!isoDob || dobProblem) return setStep(2);
+    if (!emailVerified || !emailProof) return setStep(2);
     if (!signupTimings.data) return;
     const answers = {
       grade,
@@ -166,10 +186,11 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
       learningNeeds: needs,
       availability: { ...toAvailability(slots), timeSlots: signupTimings.data },
     };
-    emailVerification.start({
+    emailVerification.mutate({
       ...account,
       name: account.name.trim(),
       email: loginEmail.trim().toLowerCase(),
+      emailVerificationToken: emailProof.emailVerificationToken,
       onboarding: { dateOfBirth: isoDob, ...answers },
     });
   };
@@ -196,8 +217,8 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
         onNext={next}
         nextLabel={step === TOTAL ? 'Finish' : 'Next'}
         nextIcon={step === TOTAL ? 'checkmark' : 'arrow-forward'}
-        loading={emailVerification.starting}
-        disabled={step === TOTAL && !signupTimings.data}
+        loading={emailVerification.isPending}
+        disabled={(step === 2 && !emailVerified) || (step === TOTAL && !signupTimings.data)}
       />
     ),
   };
@@ -428,6 +449,22 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
             }
             error={errors.password}
           />
+          <SignupEmailGate
+            key={
+              normalizedEmail + (emailProof?.email === normalizedEmail ? ':verified' : ':pending')
+            }
+            email={normalizedEmail}
+            enabled={
+              credentialsEnabled &&
+              registerSchema.safeParse({ ...account, email: normalizedEmail }).success
+            }
+            proof={emailProof}
+            onVerified={(proof) => {
+              setEmailProof(proof);
+              setErrors({});
+              setStep(3);
+            }}
+          />
         </View>
       </QuizLayout>
     );
@@ -556,7 +593,6 @@ export function StudentSignup({ forChild }: { forChild?: ForChild }) {
       {emailVerification.error ? (
         <AppText color={colors.danger}>{emailVerification.error.message}</AppText>
       ) : null}
-      {emailVerification.dialog}
     </QuizLayout>
   );
 }

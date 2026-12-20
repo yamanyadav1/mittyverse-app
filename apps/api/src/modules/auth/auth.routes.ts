@@ -13,6 +13,7 @@ import {
   loginSchema,
   registerSchema,
   sendSignupCodeSchema,
+  verifySignupCodeSchema,
   firebaseLinkQuerySchema,
   firebaseLinkCompleteSchema,
   type LoginInput,
@@ -28,6 +29,7 @@ import {
 import { firebaseEmailPage } from './firebase-email-page.ts';
 import {
   sendSignupCode,
+  verifySignupCode,
   signupEmailVerificationRequired,
   signupEmailDeliveryReady,
 } from './email-otp.ts';
@@ -141,6 +143,15 @@ export const authRoutes = Router()
     const { email } = validated<z.infer<typeof sendSignupCodeSchema>>(req, 'body');
     ok(res, await sendSignupCode(email));
   })
+  .post(
+    '/email-otp/verify',
+    authLimiter,
+    validate({ body: verifySignupCodeSchema }),
+    async (req, res) => {
+      const { email, code } = validated<z.infer<typeof verifySignupCodeSchema>>(req, 'body');
+      ok(res, await verifySignupCode(email, code));
+    },
+  )
   .post('/register', authLimiter, validate({ body: registerSchema }), authController.register)
   .post(
     '/login',

@@ -108,7 +108,15 @@ export const parentsService = {
   /** Create and link an under-18 student's account in one operation. */
   async createChild(
     parentId: string,
-    { password, dateOfBirth, onboarding, emailOtp, firebaseEmailToken, ...input }: CreateChildInput,
+    {
+      password,
+      dateOfBirth,
+      onboarding,
+      emailOtp,
+      firebaseEmailToken,
+      emailVerificationToken,
+      ...input
+    }: CreateChildInput,
   ) {
     // The parent may use their own email: the child logs in on the Student tab.
     await assertEmailFree(input.email, 'STUDENT');
@@ -129,6 +137,7 @@ export const parentsService = {
           select: childSelect,
         }),
       firebaseEmailToken,
+      emailVerificationToken,
     );
   },
 

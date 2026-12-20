@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler.ts';
 import { mediaResponses } from './lib/media-access.ts';
 import { apiRouter } from './routes.ts';
 import rateLimit from 'express-rate-limit';
+import { fileURLToPath } from 'node:url';
 
 export function createApp() {
   const app = express();
@@ -57,6 +58,11 @@ export function createApp() {
   );
 
   // Temporary uploads are never served publicly.
+  // Only this fixed, public company logo is exposed; never uploaded user media.
+  app.get('/api/v1/brand/mittyverse-logo.png', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.sendFile(fileURLToPath(new URL('../assets/email-logo.png', import.meta.url)));
+  });
   app.use('/api/v1', mediaResponses);
   app.use('/api/v1', apiRouter);
 
