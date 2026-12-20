@@ -15,6 +15,7 @@ import {
   sendSignupCodeSchema,
   firebaseLinkQuerySchema,
   firebaseLinkCompleteSchema,
+  type LoginInput,
 } from './auth.schema.ts';
 import { env } from '../../config/env.ts';
 import { ApiError } from '../../utils/ApiError.ts';
@@ -32,12 +33,37 @@ import {
 } from './email-otp.ts';
 
 // Slow down brute-force attempts on auth endpoints.
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true });
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+});
+// Account failures are also counted across client IPs and login role tabs.
+// Keep the existing IP limiter to bound attempts across many different accounts.
+const loginAccountLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => validated<LoginInput>(req, 'body').email,
+  message: {
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many login attempts. Try again later.',
+    },
+  },
+});
 const otpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 8,
   standardHeaders: true,
-  message: { error: { code: 'RATE_LIMITED', message: 'Too many code requests. Try again later.' } },
+  message: {
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many code requests. Try again later.',
+    },
+  },
 });
 
 export const authRoutes = Router()
@@ -116,7 +142,13 @@ export const authRoutes = Router()
     ok(res, await sendSignupCode(email));
   })
   .post('/register', authLimiter, validate({ body: registerSchema }), authController.register)
-  .post('/login', authLimiter, validate({ body: loginSchema }), authController.login)
+  .post(
+    '/login',
+    authLimiter,
+    validate({ body: loginSchema }),
+    loginAccountLimiter,
+    authController.login,
+  )
   .post('/logout', authenticate, async (req, res) => {
     const token = req.headers.authorization!.slice(7);
     const payload = jwt.decode(token) as jwt.JwtPayload;

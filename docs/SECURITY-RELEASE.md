@@ -65,3 +65,13 @@ or a substitute for an independent production penetration test.
 - Backup commands and isolated-restore guards implemented; see BACKUP-RESTORE.md. Actual backup execution stopped because mongodump is unavailable; the shell also cannot connect to Atlas. No current full backup or restore verification is claimed.
 - Release source includes existing local hardening and Show Less changes plus an isolated pickup-access unit test. Fresh local suite: 118 passed, 13 integration checks skipped; API typecheck/lint/build passed. Deployment and runtime 1.2.0 production OTA remain separate checks. No new APK is required.
 - Atlas/demo-password rotation and provider MFA remain owner-operated steps. Hosting is planned for AWS; no Render purchase made.
+
+## Follow-up security review — 20 December 2026
+
+- Owner confirmed Show More / Show Less works on the physical phone after Android runtime 1.2.0 OTA group `b8c2f254-d8ce-42d5-8f4f-1129024715c9`.
+- Redact complete request queries, original URLs, Referer headers and redirect Location headers so verification codes and media tickets are not captured by HTTP logging. Regression test exercises real request/response logging with fake secrets.
+- Login now has a normalized-email failure allowance shared across client IPs and role tabs, in addition to the existing IP limit. Ten failed attempts per 15 minutes are allowed; successful logins do not consume the account allowance. Counters remain process-local and reset on restart; use a shared store before running multiple API instances.
+- Local API suite: 121 passed, 13 database integration checks skipped; typecheck/lint/build passed. CI and production delivery are recorded separately.
+- Targeted pattern scan reviewed 385 tracked files and 1,065 local Git-history blobs. No matching GitHub tokens, AWS access keys or private-key material were found; a private-key header in the Firebase credential validation schema is a literal validator. This is not an exhaustive secret or penetration audit.
+- Atlas connectivity is unavailable in this agent shell. Actual production archive, isolated restore, backup schedule/retention and off-device protection remain unverified. Do not run integration tests against production.
+- Exposed Atlas/demo credentials still require owner-controlled rotation, secure deployment configuration and retirement of obsolete access. Provider MFA requires the owner's authenticator/recovery storage. AWS provisioning requires account access, a reviewed HTTPS setup and explicit cost approval.
