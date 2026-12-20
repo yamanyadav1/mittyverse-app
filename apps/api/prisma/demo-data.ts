@@ -8,18 +8,18 @@
  * dates relative to today, so "today's class" is always today.
  *
  * Run: MONGODB_URI=... npx tsx prisma/demo-data.ts
- * Logins (password Demo@1234): yaman@mitty.in (student), mentor@mitty.in (mentor),
+ * Demo passwords must be supplied privately through DEMO_PASSWORD.
  *                               parent@mitty.in (parent of Yaman and Ananya)
  */
 import bcrypt from 'bcryptjs';
 import 'dotenv/config';
+import { demoPassword } from './demo-guard.ts';
 
 import { prisma } from '../src/lib/prisma.ts';
 
 const DOMAIN = '@mitty.in';
 /** Older demo runs used this domain; still cleaned up. */
 const OLD_DOMAIN = '@demo.mittyverse.com';
-const PASSWORD = 'Demo@1234';
 const BATCH = 'Innovators - Robotics B1';
 const IMG = (name: string) => `https://www.mittyverse.com/images/program/${name}.jpg`;
 const YT = (id: string) => `https://www.youtube.com/watch?v=${id}`;
@@ -222,8 +222,9 @@ async function wipe() {
 }
 
 async function main() {
+  const password = demoPassword();
   await wipe();
-  const passwordHash = await bcrypt.hash(PASSWORD, 12);
+  const passwordHash = await bcrypt.hash(password, 12);
   const batch = await prisma.batch.create({
     data: { name: BATCH, startDate: day(60) },
   });
@@ -585,7 +586,7 @@ async function main() {
     `Demo data ready: ${STUDENTS.length} students, ${MENTORS.length} mentors, ${SESSIONS.length} sessions in "${BATCH}".`,
   );
   console.log(
-    `Logins: yaman${DOMAIN} (student) · mentor${DOMAIN} (mentor) · parent${DOMAIN} (parent) · Password: ${PASSWORD}`,
+    `Logins: yaman${DOMAIN} (student) · mentor${DOMAIN} (mentor) · parent${DOMAIN} (parent)`,
   );
 }
 
