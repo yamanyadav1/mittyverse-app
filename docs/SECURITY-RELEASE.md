@@ -1,5 +1,11 @@
 # Security and notification release checklist
 
+## Demo-data cleanup and service resume — 20 December 2026
+
+- The owner confirmed that the application records were demo data and explicitly chose cleanup without a production backup. Render was suspended during the cleanup.
+- The production transaction removed 23 demo accounts, 4 parent-child links, 64 attendance records, 16 fee records, 17 gallery entries, and 7 GridFS files with their 7 chunks, along with the previewed demo classes, tasks, and related records. The single existing admin and the signup time-slot settings passed the transaction’s preservation checks.
+- Render resumed on `f49389c`. Health, database-backed signup slots, and Firebase email-verification policy passed afterward. Physical-device acceptance and a verified production backup for future real data remain open.
+
 ## Production database and account security update — 20 December 2026
 
 - Render now connects to Atlas using a dedicated database user scoped to `readWrite@mittyverse` on `Cluster0`. Render redeployed the existing `f49389c` build. Health, database-backed signup slots and Firebase email-verification policy passed after the deployment went live.
