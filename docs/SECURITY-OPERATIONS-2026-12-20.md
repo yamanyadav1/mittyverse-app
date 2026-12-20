@@ -1,5 +1,18 @@
 # Security operations — 20 December 2026
 
+## Latest verified status — backup and local sync
+
+- Owner executed the guarded source sync successfully. Local tracked source matched GitHub `0fbbd74`; only unrelated `.impeccable/` and `.serena/` remained untracked. Safety branch and originals were retained.
+- Ignored local MongoDB configuration now parses with the current app username and expected database. The owner completed a real backup after adding an expiring /32 workstation allowlist entry; no all-IP rule was used.
+- Application database archive: `E:/mitty/backups/mongodb/mittyverse-MZRwfG/database.archive.gz`. Its SHA-256 matches the manifest; sourceUnchangedDuringBackup is true. This is a logical dump, not a transactional/PITR snapshot.
+- A byte-identical private local copy was restored with MongoDB **8.0.40** and Database Tools **100.20.1**, to a fresh random database on **127.0.0.1:27872**. All **27 collections, 30 documents, BSON digests and index definitions matched**. TTL processing was disabled only on that isolated server to preserve expiring records during comparison. The server was stopped afterward; private restored data was retained.
+- User confirmed a fresh setup is expected. The archive contains one admin and one student; empty class/fees/project/media collections are expected. GridFS collection structure was verified, but there were no media files/chunks to exercise media-byte recovery.
+- Restore proof is in the task workspace `private-backups/archive-mittyverse-MZRwfG/restore-verification.json`; the prepared owner command copies it beside the original archive only after checking its checksum.
+- **Still pending:** working recurring backup schedule, retention and encrypted off-device copy; live authorized-role acceptance; company Google MFA/recovery-storage checks; review/retirement of older DB credentials. The six-hour workstation allowance is temporary and does not provide a durable unattended-backup network path.
+- A secure owner-run ADMIN/STUDENT access checker was prepared and validated with 19 mocked requests, including logout/revoked-session checks. Real current-account execution is still pending. No parent/mentor accounts exist in this fresh backup, so those live flows remain pending; their isolated regressions are covered by the 153-test suite.
+
+This current status supersedes earlier blocked-backup/local-sync observations below.
+
 ## Freshly verified
 
 - Reviewed GitHub source revision: `4cb64b27fd73bc0bdad629cb653a1c52f9d0d0a7`.
